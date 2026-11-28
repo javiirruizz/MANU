@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_colors.dart';
+import '../../data/clase_repository.dart';
+import '../../models/clase.dart';
 import '../../models/paso.dart';
 import '../../models/tarea.dart';
 import '../../models/usuario.dart';
@@ -9,7 +11,7 @@ import '../../models/menu.dart';
 import '../../core/app_theme.dart';
 import '../widgets/pictograma_imagen.dart';
 
-enum TipoAsignacion { individual, grupal, recurrente }
+enum TipoAsignacion { individual, grupal, clase, recurrente }
 
 enum FrecuenciaRecurrencia { diario, semanal, diasLectivos }
 
@@ -64,11 +66,20 @@ class GestorTareasPage extends StatefulWidget {
 class _GestorTareasPageState extends State<GestorTareasPage> {
   // ---- Filtros del Cronograma ----
   late DateTime _fechaSeleccionada;
+  List<Clase> _clases = [];
 
   @override
   void initState() {
     super.initState();
     _fechaSeleccionada = widget.fechaSeleccionada;
+    _cargarClases();
+  }
+
+  Future<void> _cargarClases() async {
+    try {
+      final lista = await ClaseRepository().getClases();
+      if (mounted) setState(() => _clases = lista);
+    } catch (_) {}
   }
 
   String? _filtroAlumnoId;
@@ -92,6 +103,7 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
   FrecuenciaRecurrencia _frecuencia = FrecuenciaRecurrencia.semanal;
 
   String? _alumnoSeleccionadoId;
+  String? _claseSeleccionadaId;
   final Set<String> _alumnosGrupalesIds = {};
 
   TimeOfDay _horaInicio = const TimeOfDay(hour: 9, minute: 0);
@@ -293,6 +305,7 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
       _tareaEnEdicion = null;
       _pasos = [];
       _alumnoSeleccionadoId = null;
+      _claseSeleccionadaId = null;
       _audioUrl = null;
       _videoUrl = null;
       _alumnosGrupalesIds.clear();
@@ -323,10 +336,12 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
       if (tarea.alumnoIds.length == 1) {
         _tipoAsignacion = TipoAsignacion.individual;
         _alumnoSeleccionadoId = tarea.alumnoIds.first;
+        _claseSeleccionadaId = null;
         _alumnosGrupalesIds.clear();
       } else {
         _tipoAsignacion = TipoAsignacion.grupal;
         _alumnoSeleccionadoId = null;
+        _claseSeleccionadaId = null;
         _alumnosGrupalesIds.clear();
         _alumnosGrupalesIds.addAll(tarea.alumnoIds);
       }
@@ -389,18 +404,28 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
     return DateTime(fecha.year, fecha.month, fecha.day, hora.hour, hora.minute);
   }
 
+  List<String> _obtenerAlumnosSeleccionados() {
+    return switch (_tipoAsignacion) {
+      TipoAsignacion.individual =>
+        _alumnoSeleccionadoId != null ? [_alumnoSeleccionadoId!] : [],
+      TipoAsignacion.grupal ||
+      TipoAsignacion.recurrente => _alumnosGrupalesIds.toList(),
+      TipoAsignacion.clase => _claseSeleccionadaId == null
+          ? []
+          : widget.alumnos
+                .where((a) => a.claseId == _claseSeleccionadaId)
+                .map((a) => a.id)
+                .toList(),
+    };
+  }
+
   List<Tarea> _obtenerSolapamientos() {
     final nuevaInicio = _combinarFechaYHora(_fechaSeleccionada, _horaInicio);
     final nuevaFin = _combinarFechaYHora(_fechaSeleccionada, _horaFin);
 
     if (!nuevaFin.isAfter(nuevaInicio)) return [];
 
-    final List<String> alumnosAfectados = switch (_tipoAsignacion) {
-      TipoAsignacion.individual =>
-        _alumnoSeleccionadoId != null ? [_alumnoSeleccionadoId!] : [],
-      TipoAsignacion.grupal ||
-      TipoAsignacion.recurrente => _alumnosGrupalesIds.toList(),
-    };
+    final List<String> alumnosAfectados = _obtenerAlumnosSeleccionados();
 
     if (alumnosAfectados.isEmpty) return [];
 
@@ -1044,6 +1069,11 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
                     icon: Icon(Icons.groups_outlined),
                   ),
                   ButtonSegment(
+                    value: TipoAsignacion.clase,
+                    label: Text('Clase'),
+                    icon: Icon(Icons.class_outlined),
+                  ),
+                  ButtonSegment(
                     value: TipoAsignacion.recurrente,
                     label: Text('Recurrente'),
                     icon: Icon(Icons.repeat),
@@ -1054,6 +1084,7 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
                   setState(() {
                     _tipoAsignacion = val.first;
                     _alumnoSeleccionadoId = null;
+                    _claseSeleccionadaId = null;
                     _alumnosGrupalesIds.clear();
                   });
                 },
@@ -1567,6 +1598,54 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
       );
     }
 
+    if (_tipoAsignacion == TipoAsignacion.clase) {
+      if (_clases.isEmpty) {
+        return Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: p.cardTint,
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Text(
+            'No hay clases cargadas en la base de datos.',
+            style: TextStyle(color: p.textSoft, fontSize: 15),
+          ),
+        );
+      }
+
+      final alumnosEnClase = _claseSeleccionadaId == null
+          ? <Usuario>[]
+          : widget.alumnos
+                .where((a) => a.claseId == _claseSeleccionadaId)
+                .toList();
+
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          DropdownButtonFormField<String>(
+            initialValue: _claseSeleccionadaId,
+            style: TextStyle(fontSize: 18, color: p.textDark),
+            decoration: _deco(p, 'Selecciona la Clase *'),
+            items: _clases
+                .map((c) => DropdownMenuItem(value: c.id, child: Text(c.nombre)))
+                .toList(),
+            onChanged: (val) => setState(() => _claseSeleccionadaId = val),
+            validator: (val) =>
+                val == null ? 'Debes seleccionar una clase' : null,
+          ),
+          if (_claseSeleccionadaId != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              alumnosEnClase.isEmpty
+                  ? 'Esta clase no tiene alumnos asignados.'
+                  : 'Se asignará a ${alumnosEnClase.length} alumno(s): ${alumnosEnClase.map((a) => a.nombre).join(', ')}',
+              style: TextStyle(fontSize: 14, color: p.textSoft),
+            ),
+          ],
+        ],
+      );
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1769,12 +1848,7 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
   Future<void> _ejecutarGuardado() async {
     if (!_formKey.currentState!.validate()) return;
 
-    final List<String> alumnosAsignados = switch (_tipoAsignacion) {
-      TipoAsignacion.individual =>
-        _alumnoSeleccionadoId != null ? [_alumnoSeleccionadoId!] : [],
-      TipoAsignacion.grupal ||
-      TipoAsignacion.recurrente => _alumnosGrupalesIds.toList(),
-    };
+    final List<String> alumnosAsignados = _obtenerAlumnosSeleccionados();
 
     if (alumnosAsignados.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(

@@ -236,6 +236,7 @@ class UsuarioRepository {
     String? email,
     String? telefonoContacto,
     DateTime? fechaNacimiento,
+    String? claseId,
     List<String> alumnoIds = const [],
   }) async {
     verificarAcceso(
@@ -297,6 +298,7 @@ class UsuarioRepository {
           ? null
           : telefonoContacto.trim(),
       fechaNacimiento: fechaNacimiento,
+      claseId: rol == RolUsuario.alumno ? claseId : null,
       debeCambiarPassword: true,
       alumnoIds: rol == RolUsuario.familiar ? alumnoIds : const [],
     );
@@ -327,6 +329,8 @@ class UsuarioRepository {
     String? telefonoContacto,
     DateTime? fechaNacimiento,
     bool limpiarFechaNacimiento = false,
+    String? claseId,
+    bool limpiarClase = false,
     List<String>? alumnoIds,
   }) async {
     verificarAcceso(
@@ -383,6 +387,7 @@ class UsuarioRepository {
       preferenciaVisualizacion: actual.preferenciaVisualizacion,
       preferenciaEnvios: actual.preferenciaEnvios,
       comedorId: actual.comedorId,
+      claseId: limpiarClase ? null : (claseId ?? actual.claseId),
       debeCambiarPassword: actual.debeCambiarPassword,
       alumnoIds: actual.rol == RolUsuario.familiar
           ? (alumnoIds ?? actual.alumnoIds)
@@ -402,6 +407,28 @@ class UsuarioRepository {
         .update(actualizado.toMap());
 
     return actualizado;
+  }
+
+  /// Asigna o desasigna una clase a un alumno.
+  Future<void> asignarClase({
+    required Usuario solicitante,
+    required String alumnoId,
+    required String? claseId,
+  }) async {
+    verificarAcceso(
+      usuario: solicitante,
+      permisoRequerido: PermisoUsuario.gestionarUsuarios,
+      accion: 'asignar clase a un alumno',
+    );
+
+    final idx = _usuariosLocales.indexWhere((u) => u.id == alumnoId);
+    if (idx != -1) {
+      _usuariosLocales[idx] = _usuariosLocales[idx].copyWith(claseId: claseId);
+    }
+
+    await _db?.collection('usuarios').doc(alumnoId).update({
+      'claseId': claseId,
+    });
   }
 
   /// Genera una contraseña temporal de un solo uso y fuerza el cambio en el próximo acceso.

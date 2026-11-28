@@ -114,6 +114,8 @@ class Usuario {
     this.preferenciaVisualizacion = '',
     this.preferenciaEnvios = '',
     this.comedorId,
+    this.claseId,
+    this.sensaciones,
     this.debeCambiarPassword = false,
     this.fotoUrl,
     this.alumnoIds = const [],
@@ -133,6 +135,8 @@ class Usuario {
   final String preferenciaVisualizacion;
   final String preferenciaEnvios;
   final String? comedorId;
+  final String? claseId;
+  final String? sensaciones;
   final bool debeCambiarPassword;
   final String? fotoUrl; // HU 06: foto o pictograma de perfil
   final List<String> alumnoIds; // Alumnos vinculados si el rol es familiar
@@ -177,6 +181,8 @@ class Usuario {
     String? preferenciaVisualizacion,
     String? preferenciaEnvios,
     String? comedorId,
+    String? claseId,
+    String? sensaciones,
     bool? debeCambiarPassword,
     String? fotoUrl,
     List<String>? alumnoIds,
@@ -197,6 +203,8 @@ class Usuario {
           preferenciaVisualizacion ?? this.preferenciaVisualizacion,
       preferenciaEnvios: preferenciaEnvios ?? this.preferenciaEnvios,
       comedorId: comedorId ?? this.comedorId,
+      claseId: claseId ?? this.claseId,
+      sensaciones: sensaciones ?? this.sensaciones,
       debeCambiarPassword: debeCambiarPassword ?? this.debeCambiarPassword,
       fotoUrl: fotoUrl ?? this.fotoUrl,
       alumnoIds: alumnoIds ?? this.alumnoIds,
@@ -251,6 +259,8 @@ class Usuario {
       preferenciaVisualizacion: m['preferenciaVisualizacion'] ?? '',
       preferenciaEnvios: m['preferenciaEnvios'] ?? '',
       comedorId: m['comedorId'],
+      claseId: m['claseId'],
+      sensaciones: m['sensaciones'],
       debeCambiarPassword: m['debeCambiarPassword'] ?? false,
       fotoUrl: m['fotoUrl'] as String?,
       alumnoIds: List<String>.from(m['alumnoIds'] ?? []),
@@ -274,6 +284,8 @@ class Usuario {
     'preferenciaVisualizacion': preferenciaVisualizacion,
     'preferenciaEnvios': preferenciaEnvios,
     'comedorId': comedorId,
+    'claseId': claseId,
+    'sensaciones': sensaciones,
     'debeCambiarPassword': debeCambiarPassword,
     if (fotoUrl != null) 'fotoUrl': fotoUrl,
     'alumnoIds': alumnoIds,

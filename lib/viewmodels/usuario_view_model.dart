@@ -128,6 +128,7 @@ class UsuarioViewModel extends ChangeNotifier {
     String? email,
     String? telefonoContacto,
     DateTime? fechaNacimiento,
+    String? claseId,
     List<String> alumnoIds = const [],
   }) async {
     _mensajeError = null;
@@ -144,6 +145,7 @@ class UsuarioViewModel extends ChangeNotifier {
         dni: dni,
         telefonoContacto: telefonoContacto,
         fechaNacimiento: fechaNacimiento,
+        claseId: claseId,
         email: email,
         alumnoIds: alumnoIds,
       );
@@ -179,6 +181,8 @@ class UsuarioViewModel extends ChangeNotifier {
     String? telefonoContacto,
     DateTime? fechaNacimiento,
     bool limpiarFechaNacimiento = false,
+    String? claseId,
+    bool limpiarClase = false,
     List<String>? alumnoIds,
   }) async {
     _mensajeError = null;
@@ -196,6 +200,8 @@ class UsuarioViewModel extends ChangeNotifier {
         telefonoContacto: telefonoContacto,
         fechaNacimiento: fechaNacimiento,
         limpiarFechaNacimiento: limpiarFechaNacimiento,
+        claseId: claseId,
+        limpiarClase: limpiarClase,
         alumnoIds: alumnoIds,
       );
       _reemplazar(actualizado);
@@ -211,6 +217,39 @@ class UsuarioViewModel extends ChangeNotifier {
       _mensajeError = e.message.toString();
     } catch (e) {
       _mensajeError = 'Error al modificar el usuario: $e';
+    } finally {
+      _cargando = false;
+      notifyListeners();
+    }
+    return false;
+  }
+
+  /// Asigna o retira una clase de un alumno.
+  Future<bool> asignarClase({
+    required String alumnoId,
+    required String? claseId,
+  }) async {
+    _mensajeError = null;
+    _mensajeExito = null;
+    _cargando = true;
+    notifyListeners();
+
+    try {
+      await _repository.asignarClase(
+        solicitante: _solicitante,
+        alumnoId: alumnoId,
+        claseId: claseId,
+      );
+      final actual = await _repository.obtenerUsuarioPorId(alumnoId);
+      if (actual != null) {
+        _reemplazar(actual);
+      }
+      _mensajeExito = 'Clase actualizada correctamente.';
+      return true;
+    } on AccesoDenegadoException catch (e) {
+      _mensajeError = e.mensaje;
+    } catch (e) {
+      _mensajeError = 'Error al asignar la clase: $e';
     } finally {
       _cargando = false;
       notifyListeners();

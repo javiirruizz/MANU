@@ -1,8 +1,11 @@
+import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../core/app_colors.dart';
+import '../data/clase_repository.dart';
+import '../models/clase.dart';
 import '../models/usuario.dart';
 import 'widgets/avatar_usuario.dart';
 import '../viewmodels/usuario_view_model.dart';
@@ -25,10 +28,23 @@ class _AltaUsuarioPageState extends State<AltaUsuarioPage> {
   RolUsuario _rol = RolUsuario.alumno;
   DateTime? _fechaNacimiento;
   final Set<String> _alumnosSeleccionadosIds = {};
+  String? _claseSeleccionadaId;
   String? _errorLocal;
+
+  late final StreamSubscription<List<Clase>> _clasesSub;
+  List<Clase> _clases = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _clasesSub = ClaseRepository().getClasesStream().listen((clases) {
+      if (mounted) setState(() => _clases = clases);
+    });
+  }
 
   @override
   void dispose() {
+    _clasesSub.cancel();
     _busquedaCtrl.dispose();
     _nombreCtrl.dispose();
     _usuarioCtrl.dispose();
@@ -78,6 +94,7 @@ class _AltaUsuarioPageState extends State<AltaUsuarioPage> {
       telefonoContacto: _telefonoCtrl.text,
       email: _emailCtrl.text,
       fechaNacimiento: _fechaNacimiento,
+      claseId: _rol == RolUsuario.alumno ? _claseSeleccionadaId : null,
       alumnoIds: _alumnosSeleccionadosIds.toList(),
     );
 
@@ -139,6 +156,7 @@ class _AltaUsuarioPageState extends State<AltaUsuarioPage> {
     setState(() {
       _rol = RolUsuario.alumno;
       _fechaNacimiento = null;
+      _claseSeleccionadaId = null;
       _alumnosSeleccionadosIds.clear();
     });
   }
@@ -147,14 +165,111 @@ class _AltaUsuarioPageState extends State<AltaUsuarioPage> {
     final vm = context.read<UsuarioViewModel>();
     final guardado = await showDialog<bool>(
       context: context,
-      builder: (_) =>
-          _EditarUsuarioDialog(usuario: u, alumnos: vm.alumnos, vm: vm),
+      builder: (_) => _EditarUsuarioDialog(
+        usuario: u,
+        alumnos: vm.alumnos,
+        clases: _clases,
+        vm: vm,
+      ),
     );
 
     if (guardado == true && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(vm.mensajeExito ?? 'Datos del usuario actualizados.'),
+        ),
+      );
+    }
+  }
+
+  Future<void> _asignarClase(Usuario u) async {
+    String? claseElegidaId = u.claseId;
+    final guardar = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: Row(
+            children: [
+              const Icon(Icons.school_outlined, color: AppColors.primary),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Asignar clase a ${u.nombre}',
+                  style: const TextStyle(fontSize: 18),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Selecciona la clase o aula a la que pertenece este alumno:',
+                style: TextStyle(fontSize: 13, color: AppColors.textSoft),
+              ),
+              const SizedBox(height: 16),
+              if (_clases.isEmpty)
+                const Text(
+                  'No hay clases creadas. Puedes crear clases desde el panel de administración.',
+                  style: TextStyle(color: AppColors.orange, fontSize: 13),
+                )
+              else
+                DropdownButtonFormField<String?>(
+                  value: _clases.any((c) => c.id == claseElegidaId)
+                      ? claseElegidaId
+                      : null,
+                  decoration: const InputDecoration(
+                    labelText: 'Clase',
+                    prefixIcon: Icon(Icons.meeting_room_outlined),
+                    border: OutlineInputBorder(),
+                  ),
+                  items: [
+                    const DropdownMenuItem(
+                      value: null,
+                      child: Text('(Sin clase asignada)'),
+                    ),
+                    ..._clases.map(
+                      (c) => DropdownMenuItem(
+                        value: c.id,
+                        child: Text(c.nombre),
+                      ),
+                    ),
+                  ],
+                  onChanged: (val) =>
+                      setDialogState(() => claseElegidaId = val),
+                ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: const Text('Cancelar'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: const Text('Guardar'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (guardar == true && mounted) {
+      final vm = context.read<UsuarioViewModel>();
+      final ok = await vm.asignarClase(
+        alumnoId: u.id,
+        claseId: claseElegidaId,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            ok
+                ? (vm.mensajeExito ?? 'Clase asignada correctamente.')
+                : (vm.mensajeError ?? 'No se pudo asignar la clase.'),
+          ),
         ),
       );
     }
@@ -376,6 +491,13 @@ class _AltaUsuarioPageState extends State<AltaUsuarioPage> {
                         separatorBuilder: (_, _) => const Divider(height: 1),
                         itemBuilder: (_, index) {
                           final u = vm.usuarios[index];
+                          final clase =
+                              u.rol == RolUsuario.alumno && u.claseId != null
+                                  ? _clases
+                                      .where((c) => c.id == u.claseId)
+                                      .firstOrNull
+                                  : null;
+
                           return ListTile(
                             leading: AvatarUsuario(
                               nombre: u.nombre,
@@ -390,6 +512,7 @@ class _AltaUsuarioPageState extends State<AltaUsuarioPage> {
                             ),
                             subtitle: Text(
                               '${u.nombreUsuario} · ${_nombreRol(u.rol)}'
+                              '${u.rol == RolUsuario.alumno ? (clase != null ? ' · Clase: ${clase.nombre}' : ' · Sin clase') : ''}'
                               '${u.dni != null ? ' · DNI: ${u.dni}' : ''}'
                               '${u.estado == EstadoCuenta.suspendida ? ' · SUSPENDIDA' : ''}'
                               '${u.estado == EstadoCuenta.baja ? ' · BAJA' : ''}',
@@ -397,6 +520,15 @@ class _AltaUsuarioPageState extends State<AltaUsuarioPage> {
                             trailing: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
+                                if (u.rol == RolUsuario.alumno &&
+                                    u.estado != EstadoCuenta.baja)
+                                  IconButton(
+                                    tooltip: 'Asignar / Cambiar clase',
+                                    icon: const Icon(Icons.school_outlined),
+                                    onPressed: vm.cargando
+                                        ? null
+                                        : () => _asignarClase(u),
+                                  ),
                                 IconButton(
                                   tooltip: 'Editar usuario',
                                   icon: const Icon(Icons.edit_outlined),
@@ -502,8 +634,36 @@ class _AltaUsuarioPageState extends State<AltaUsuarioPage> {
                       if (_rol != RolUsuario.familiar) {
                         _alumnosSeleccionadosIds.clear();
                       }
+                      if (_rol != RolUsuario.alumno) {
+                        _claseSeleccionadaId = null;
+                      }
                     }),
                   ),
+                  if (_rol == RolUsuario.alumno) ...[
+                    const SizedBox(height: 12),
+                    DropdownButtonFormField<String?>(
+                      value: _claseSeleccionadaId,
+                      decoration: const InputDecoration(
+                        labelText: 'Clase asignada (opcional)',
+                        prefixIcon: Icon(Icons.school_outlined),
+                        border: OutlineInputBorder(),
+                      ),
+                      items: [
+                        const DropdownMenuItem(
+                          value: null,
+                          child: Text('Sin clase asignada'),
+                        ),
+                        ..._clases.map(
+                          (c) => DropdownMenuItem(
+                            value: c.id,
+                            child: Text(c.nombre),
+                          ),
+                        ),
+                      ],
+                      onChanged: (val) =>
+                          setState(() => _claseSeleccionadaId = val),
+                    ),
+                  ],
                   if (_rol == RolUsuario.familiar) ...[
                     const SizedBox(height: 12),
                     Container(
@@ -646,11 +806,13 @@ class _EditarUsuarioDialog extends StatefulWidget {
   const _EditarUsuarioDialog({
     required this.usuario,
     required this.alumnos,
+    this.clases = const [],
     required this.vm,
   });
 
   final Usuario usuario;
   final List<Usuario> alumnos;
+  final List<Clase> clases;
   final UsuarioViewModel vm;
 
   @override
@@ -662,6 +824,7 @@ class _EditarUsuarioDialogState extends State<_EditarUsuarioDialog> {
   late final TextEditingController _dniCtrl;
   late final TextEditingController _telefonoCtrl;
   DateTime? _fechaNacimiento;
+  String? _claseId;
   late final Set<String> _alumnosIds;
   String? _errorDialogo;
   bool _guardando = false;
@@ -675,6 +838,7 @@ class _EditarUsuarioDialogState extends State<_EditarUsuarioDialog> {
       text: widget.usuario.telefonoContacto ?? '',
     );
     _fechaNacimiento = widget.usuario.fechaNacimiento;
+    _claseId = widget.usuario.claseId;
     _alumnosIds = Set.of(widget.usuario.alumnoIds);
   }
 
@@ -721,6 +885,8 @@ class _EditarUsuarioDialogState extends State<_EditarUsuarioDialog> {
       telefonoContacto: _telefonoCtrl.text,
       fechaNacimiento: _fechaNacimiento,
       limpiarFechaNacimiento: _fechaNacimiento == null,
+      claseId: widget.usuario.rol == RolUsuario.alumno ? _claseId : null,
+      limpiarClase: widget.usuario.rol == RolUsuario.alumno && _claseId == null,
       alumnoIds: widget.usuario.rol == RolUsuario.familiar
           ? _alumnosIds.toList()
           : null,
@@ -803,6 +969,32 @@ class _EditarUsuarioDialogState extends State<_EditarUsuarioDialog> {
                     ),
                 ],
               ),
+              if (widget.usuario.rol == RolUsuario.alumno) ...[
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String?>(
+                  value: widget.clases.any((c) => c.id == _claseId)
+                      ? _claseId
+                      : null,
+                  decoration: const InputDecoration(
+                    labelText: 'Clase asignada',
+                    prefixIcon: Icon(Icons.school_outlined),
+                    border: OutlineInputBorder(),
+                  ),
+                  items: [
+                    const DropdownMenuItem(
+                      value: null,
+                      child: Text('(Sin clase asignada)'),
+                    ),
+                    ...widget.clases.map(
+                      (c) => DropdownMenuItem(
+                        value: c.id,
+                        child: Text(c.nombre),
+                      ),
+                    ),
+                  ],
+                  onChanged: (val) => setState(() => _claseId = val),
+                ),
+              ],
               if (widget.usuario.rol == RolUsuario.familiar) ...[
                 const SizedBox(height: 12),
                 Container(

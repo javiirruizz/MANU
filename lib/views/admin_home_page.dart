@@ -20,6 +20,7 @@ import 'widgets/perfil_dialog.dart';
 import 'alta_usuario_page.dart';
 import 'profesor/gestor_tareas_screen.dart';
 import 'widgets/enviar_notificacion_dialog.dart';
+import 'widgets/crear_clase_dialog.dart';
 import 'widgets/gestion_menu_dialog.dart';
 import 'widgets/gestion_roles_dialog.dart';
 import 'widgets/pictograma_selector_dialog.dart';
@@ -122,6 +123,21 @@ class AdminHomePage extends StatelessWidget {
                 child: const AltaUsuarioPage(),
               ),
             ),
+          ),
+        ),
+
+      // --- Crear y Gestionar Clases ---
+      if (user.esAdministrador ||
+          user.tienePermiso(PermisoUsuario.gestionarAulas))
+        _Acceso(
+          icono: Icons.school_outlined,
+          titulo: 'Crear clase',
+          detalle: 'Añadir y gestionar clases',
+          fondo: p.greenSoft,
+          color: p.greenDark,
+          onTap: () => showDialog<void>(
+            context: context,
+            builder: (_) => const CrearClaseDialog(),
           ),
         ),
 
