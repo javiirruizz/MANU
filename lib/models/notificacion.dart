@@ -4,6 +4,7 @@ class Notificacion {
   String idNotificacion;
   String idTarea;
   List<String> idAlumnos; // Vector de alumnos a los que va dirigida
+  List<String> idFamiliares; // Vector de familiares a los que va dirigida
   DateTime fecha;
   DateTime hora;
   String? periodicidad;
@@ -22,7 +23,8 @@ class Notificacion {
   Notificacion({
     required this.idNotificacion,
     this.idTarea = '',
-    required this.idAlumnos,
+    this.idAlumnos = const [],
+    this.idFamiliares = const [],
     required this.fecha,
     DateTime? hora,
     this.periodicidad,
@@ -37,7 +39,7 @@ class Notificacion {
     this.leidaPor = const [],
   }) : hora = hora ?? fecha;
 
-  bool estaLeidaPor(String alumnoId) => leidaPor.contains(alumnoId);
+  bool estaLeidaPor(String usuarioId) => leidaPor.contains(usuarioId);
 
   static DateTime _parseFecha(dynamic val) {
     if (val is Timestamp) return val.toDate();
@@ -50,6 +52,7 @@ class Notificacion {
       idNotificacion: docId ?? json['idNotificacion'] ?? '',
       idTarea: json['idTarea'] ?? '',
       idAlumnos: List<String>.from(json['idAlumnos'] ?? []),
+      idFamiliares: List<String>.from(json['idFamiliares'] ?? []),
       fecha: _parseFecha(json['fecha']),
       hora: _parseFecha(json['hora'] ?? json['fecha']),
       periodicidad: json['periodicidad'],
@@ -73,6 +76,7 @@ class Notificacion {
       'idNotificacion': idNotificacion,
       'idTarea': idTarea,
       'idAlumnos': idAlumnos,
+      'idFamiliares': idFamiliares,
       'fecha': Timestamp.fromDate(fecha),
       'hora': Timestamp.fromDate(hora),
       'periodicidad': periodicidad,

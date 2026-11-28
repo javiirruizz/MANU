@@ -35,23 +35,48 @@ class NotificacionService {
         .where('idAlumnos', arrayContains: idAlumno)
         .snapshots()
         .map((snap) {
-      final lista = snap.docs
-          .map((d) => Notificacion.fromMap(
-                d.id,
-                Map<String, dynamic>.from(d.data()),
-              ))
-          .toList()
-        ..sort((a, b) => b.fecha.compareTo(a.fecha));
-      return lista;
-    });
+          final lista = snap.docs
+              .map(
+                (d) => Notificacion.fromMap(
+                  d.id,
+                  Map<String, dynamic>.from(d.data()),
+                ),
+              )
+              .toList()
+            ..sort((a, b) => b.fecha.compareTo(a.fecha));
+          return lista;
+        });
   }
 
-  /// Marca una notificación como leída/vista por [idAlumno].
-  Future<void> marcarComoLeida(String idNotificacion, String idAlumno) async {
+  /// Escucha en tiempo real todas las notificaciones dirigidas a [idFamiliar].
+  Stream<List<Notificacion>> watchNotificacionesFamiliar(String idFamiliar) {
     final db = _db;
-    if (db == null || idNotificacion.isEmpty || idAlumno.isEmpty) return;
+    if (db == null) return Stream.value(const []);
+
+    return db
+        .collection('notificaciones')
+        .where('idFamiliares', arrayContains: idFamiliar)
+        .snapshots()
+        .map((snap) {
+          final lista = snap.docs
+              .map(
+                (d) => Notificacion.fromMap(
+                  d.id,
+                  Map<String, dynamic>.from(d.data()),
+                ),
+              )
+              .toList()
+            ..sort((a, b) => b.fecha.compareTo(a.fecha));
+          return lista;
+        });
+  }
+
+  /// Marca una notificación como leída/vista por [usuarioId] (alumno o familiar).
+  Future<void> marcarComoLeida(String idNotificacion, String usuarioId) async {
+    final db = _db;
+    if (db == null || idNotificacion.isEmpty || usuarioId.isEmpty) return;
     await db.collection('notificaciones').doc(idNotificacion).update({
-      'leidaPor': FieldValue.arrayUnion([idAlumno]),
+      'leidaPor': FieldValue.arrayUnion([usuarioId]),
     });
   }
 
@@ -65,10 +90,35 @@ class NotificacionService {
         .where('idAlumnos', arrayContains: idAlumno)
         .get();
     final lista = snap.docs
-        .map((d) => Notificacion.fromMap(
-              d.id,
-              Map<String, dynamic>.from(d.data()),
-            ))
+        .map(
+          (d) => Notificacion.fromMap(
+            d.id,
+            Map<String, dynamic>.from(d.data()),
+          ),
+        )
+        .toList()
+      ..sort((a, b) => b.fecha.compareTo(a.fecha));
+    return lista;
+  }
+
+  /// Descarga puntual de las notificaciones de un familiar.
+  Future<List<Notificacion>> cargarNotificacionesFamiliar(
+    String idFamiliar,
+  ) async {
+    final db = _db;
+    if (db == null) return const [];
+
+    final snap = await db
+        .collection('notificaciones')
+        .where('idFamiliares', arrayContains: idFamiliar)
+        .get();
+    final lista = snap.docs
+        .map(
+          (d) => Notificacion.fromMap(
+            d.id,
+            Map<String, dynamic>.from(d.data()),
+          ),
+        )
         .toList()
       ..sort((a, b) => b.fecha.compareTo(a.fecha));
     return lista;

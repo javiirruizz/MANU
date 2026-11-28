@@ -2,14 +2,17 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/app_theme.dart';
+import '../../data/notificacion_repository.dart';
 import '../../data/tarea_repository.dart';
 import '../../data/usuario_repository.dart';
+import '../../models/notificacion.dart';
 import '../../models/tarea.dart';
 import '../../models/usuario.dart';
 import '../../viewmodels/auth_view_model.dart';
 import '../widgets/confirmar_salida.dart';
 import '../widgets/insignia_mensajes.dart';
 import '../widgets/pictograma_imagen.dart';
+import 'buzon_familiar_page.dart';
 import 'conversaciones_page.dart';
 
 /// Pantalla principal del rol Familiar (HU 34: gestión de tareas domésticas).
@@ -23,6 +26,7 @@ class FamiliarHomePage extends StatefulWidget {
 class _FamiliarHomePageState extends State<FamiliarHomePage> {
   final _tareaRepo = TareaRepository();
   final _usuarioRepo = UsuarioRepository();
+  final _notificacionService = NotificacionService();
 
   List<Usuario> _alumnosAsignados = [];
   String? _alumnoSeleccionadoId;
@@ -427,6 +431,40 @@ class _FamiliarHomePageState extends State<FamiliarHomePage> {
 
   // ------------------------------------------------------------ interfaz
 
+  Widget _botonBuzonNotificaciones(Usuario familiar, AppPalette p) {
+    return StreamBuilder<List<Notificacion>>(
+      stream: _notificacionService.watchNotificacionesFamiliar(familiar.id),
+      builder: (context, snap) {
+        final sinLeer = (snap.data ?? [])
+            .where((n) => !n.estaLeidaPor(familiar.id))
+            .length;
+
+        return IconButton(
+          tooltip: 'Buzón de avisos',
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => BuzonFamiliarPage(familiar: familiar),
+            ),
+          ),
+          icon: Badge(
+            isLabelVisible: sinLeer > 0,
+            label: Text(
+              sinLeer > 99 ? '99+' : '$sinLeer',
+              style: const TextStyle(fontWeight: FontWeight.w800),
+            ),
+            child: Icon(
+              sinLeer > 0
+                  ? Icons.notifications_active
+                  : Icons.notifications_outlined,
+              color: p.primary,
+              size: 28,
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   Widget _tarjetaMensajes(Usuario familiar, AppPalette p) {
     return InsigniaMensajes(
       uid: familiar.id,
@@ -762,6 +800,7 @@ class _FamiliarHomePageState extends State<FamiliarHomePage> {
           style: TextStyle(color: p.primary, fontWeight: FontWeight.w800),
         ),
         actions: [
+          _botonBuzonNotificaciones(familiar, p),
           TextButton.icon(
             onPressed: () => confirmarCerrarSesion(context),
             icon: const Icon(Icons.logout),
