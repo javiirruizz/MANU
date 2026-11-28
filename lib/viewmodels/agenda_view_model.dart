@@ -5,14 +5,18 @@ import '../data/agenda_repository.dart';
 import '../data/audio_service.dart';
 import '../data/notification_service.dart';
 import '../data/tarea_repository.dart';
+import '../data/usuario_repository.dart';
 import '../models/meal_item.dart';
 import '../models/mood_option.dart';
 import '../models/tarea.dart';
+import '../models/usuario.dart';
 import '../models/valoracion.dart';
 
 enum AgendaPeriod { morning, afternoon }
 
 enum FiltroTareas { todas, actuales, pendientes, completadas }
+
+enum VistaAgenda { diaria, semanal }
 
 /// Estado y lógica de la pantalla "Día a día".
 class AgendaViewModel extends ChangeNotifier {
@@ -21,9 +25,13 @@ class AgendaViewModel extends ChangeNotifier {
     required AgendaRepository repository,
     required TareaRepository tareaRepository,
     required NotificationService notificaciones,
+    UsuarioRepository? usuarioRepository,
+    bool vistaSemanalHabilitada = false,
     DateTime? today,
   }) : _tareaRepo = tareaRepository,
        _notificaciones = notificaciones,
+       _usuarioRepo = usuarioRepository,
+       _vistaSemanalHabilitada = vistaSemanalHabilitada,
        _now = today ?? DateTime.now(),
        _meals = repository.getMeals(),
        _moods = repository.getMoods(),
@@ -31,6 +39,13 @@ class AgendaViewModel extends ChangeNotifier {
     // Reloj interno: cada minuto recalcula la tarea actual (Archivo 2)
     _reloj = Timer.periodic(const Duration(minutes: 1), (_) => _tick());
     _inicializarAgenda();
+    // Mantiene la preferencia al día aunque se cambie desde otro dispositivo
+    _subUsuario = usuarioRepository?.streamUsuario(alumnoId).listen((u) {
+      if (u == null) return;
+      _vistaSemanalHabilitada = u.vistaSemanalHabilitada;
+      if (!_vistaSemanalHabilitada) _vista = VistaAgenda.diaria;
+      notifyListeners();
+    });
   }
 
   static const _weekdays = [
@@ -59,11 +74,14 @@ class AgendaViewModel extends ChangeNotifier {
 
   final String alumnoId;
   final TareaRepository _tareaRepo;
+  final UsuarioRepository? _usuarioRepo;
   final NotificationService _notificaciones;
   final AudioService _audioService = AudioService();
 
   late final Timer _reloj;
   StreamSubscription<List<Tarea>>? _sub;
+  StreamSubscription<List<Tarea>>? _subSemana;
+  StreamSubscription<Object?>? _subUsuario;
   bool _disposed = false;
 
   DateTime _now;
@@ -77,6 +95,14 @@ class AgendaViewModel extends ChangeNotifier {
   bool _dayCompleted = false;
   String? _error;
   String? _aviso;
+
+  // Vista semanal
+  VistaAgenda _vista = VistaAgenda.diaria;
+  bool _vistaSemanalHabilitada;
+  DateTime? _lunes;
+  DateTime? _diaSeleccionado;
+  List<Tarea> _tareasSemana = [];
+  bool _cargandoSemana = false;
 
   // ---- Datos para la vista ----
   List<Tarea> get tasks => List.unmodifiable(_tareas.where(_cumpleFiltro));
@@ -113,6 +139,42 @@ class AgendaViewModel extends ChangeNotifier {
 
   static bool _mismoDia(DateTime a, DateTime b) =>
       a.year == b.year && a.month == b.month && a.day == b.day;
+
+  // ---- Vista semanal ----
+  VistaAgenda get vista => _vista;
+  bool get vistaSemanalHabilitada => _vistaSemanalHabilitada;
+  bool get cargandoSemana => _cargandoSemana;
+
+  DateTime get lunes => _lunes ?? _lunesDe(_now);
+  DateTime get diaSeleccionado => _diaSeleccionado ?? _soloFecha(_now);
+
+  List<DateTime> get diasSemana => [
+    for (var i = 0; i < 7; i++)
+      DateTime(lunes.year, lunes.month, lunes.day + i),
+  ];
+
+  bool esHoy(DateTime dia) => _mismoDia(dia, _now);
+
+  List<Tarea> tareasDe(DateTime dia) =>
+      _tareasSemana.where((t) => _mismoDia(t.fecha, dia)).toList();
+
+  List<Tarea> get tareasDiaSeleccionado => tareasDe(diaSeleccionado);
+
+  String get textoSemana {
+    final dom = diasSemana.last;
+    final mesL = _months[lunes.month - 1].toLowerCase();
+    final mesD = _months[dom.month - 1].toLowerCase();
+    return lunes.month == dom.month
+        ? 'Del ${lunes.day} al ${dom.day} de $mesD'
+        : 'Del ${lunes.day} de $mesL al ${dom.day} de $mesD';
+  }
+
+  String nombreDia(DateTime dia) => _weekdays[dia.weekday - 1];
+
+  static DateTime _soloFecha(DateTime d) => DateTime(d.year, d.month, d.day);
+
+  static DateTime _lunesDe(DateTime d) =>
+      DateTime(d.year, d.month, d.day - (d.weekday - 1));
 
   // ---- Fecha ----
   String get weekdayName => _weekdays[_now.weekday - 1];
@@ -193,6 +255,78 @@ class AgendaViewModel extends ChangeNotifier {
   }
 
   // ---- Acciones ----
+  /// El alumno activa o quita la vista semanal desde "Mi espacio".
+  Future<bool> cambiarVistaSemanalHabilitada(bool activar) async {
+    final anterior = _vistaSemanalHabilitada;
+    final anteriorVista = _vista;
+    _vistaSemanalHabilitada = activar;
+    if (!activar) setVista(VistaAgenda.diaria);
+    notifyListeners();
+    try {
+      await _usuarioRepo?.actualizarPreferenciaVisualizacion(
+        alumnoId,
+        activar ? Usuario.vistaSemanal : '',
+      );
+      return true;
+    } catch (e) {
+      _vistaSemanalHabilitada = anterior;
+      if (anterior) setVista(anteriorVista);
+      _avisar('No se ha podido guardar el cambio', e);
+      return false;
+    }
+  }
+
+  void setVista(VistaAgenda vista) {
+    if (vista == VistaAgenda.semanal && !_vistaSemanalHabilitada) return;
+    if (_vista == vista) return;
+    _vista = vista;
+    if (vista == VistaAgenda.semanal) {
+      // Al abrirla se empieza siempre por la semana actual y el día de hoy
+      _lunes = _lunesDe(_now);
+      _diaSeleccionado = _soloFecha(_now);
+      _escucharSemana();
+    } else {
+      _subSemana?.cancel();
+      _subSemana = null;
+    }
+    notifyListeners();
+  }
+
+  void seleccionarDia(DateTime dia) {
+    _diaSeleccionado = _soloFecha(dia);
+    notifyListeners();
+  }
+
+  /// [semanas] = 1 para la siguiente, -1 para la anterior.
+  void cambiarSemana(int semanas) {
+    final l = lunes;
+    final d = diaSeleccionado;
+    _lunes = DateTime(l.year, l.month, l.day + 7 * semanas);
+    _diaSeleccionado = DateTime(d.year, d.month, d.day + 7 * semanas);
+    _escucharSemana();
+    notifyListeners();
+  }
+
+  void _escucharSemana() {
+    _subSemana?.cancel();
+    _tareasSemana = [];
+    _cargandoSemana = true;
+    _subSemana = _tareaRepo
+        .streamTareasAlumnoSemana(alumnoId, lunes)
+        .listen(
+          (lista) {
+            _tareasSemana = lista;
+            _cargandoSemana = false;
+            notifyListeners();
+          },
+          onError: (Object e) {
+            debugPrint('Error cargando la semana: $e');
+            _cargandoSemana = false;
+            notifyListeners();
+          },
+        );
+  }
+
   void setFiltro(FiltroTareas filtro) {
     _filtro = filtro;
     notifyListeners();
@@ -350,6 +484,8 @@ class AgendaViewModel extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _sub?.cancel();
+    _subSemana?.cancel();
+    _subUsuario?.cancel();
     _reloj.cancel();
     _notificaciones.cancelarTodos(); // Limpieza al salir
     super.dispose();

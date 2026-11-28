@@ -5,6 +5,7 @@ import '../../data/audio_service.dart';
 import '../../data/notificacion_repository.dart';
 import '../../models/notificacion.dart';
 import '../../models/usuario.dart';
+import '../../viewmodels/agenda_view_model.dart';
 import '../../viewmodels/auth_view_model.dart';
 import 'menu_perfil.dart';
 import 'pictograma_imagen.dart';
@@ -13,16 +14,13 @@ import '../../core/tamanos.dart';
 
 /// Barra superior: logo, pestañas y el botón de "Mi espacio" (perfil).
 class TopBar extends StatelessWidget {
-  const TopBar({super.key, this.selectedIndex = 0});
-
-  final int selectedIndex;
-
-  static const _tabs = ['Hoy', 'Mes y festivos', 'Fin de semana'];
+  const TopBar({super.key});
 
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthViewModel>();
     final usuario = auth.usuario;
+    final agenda = context.watch<AgendaViewModel>();
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
@@ -54,11 +52,20 @@ class TopBar extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  for (var i = 0; i < _tabs.length; i++)
+                  Expanded(
+                    child: _TabItem(
+                      label: 'Hoy',
+                      selected: agenda.vista == VistaAgenda.diaria,
+                      onTap: () => agenda.setVista(VistaAgenda.diaria),
+                    ),
+                  ),
+                  // Solo si el alumno la tiene activada en "Mi espacio"
+                  if (agenda.vistaSemanalHabilitada)
                     Expanded(
                       child: _TabItem(
-                        label: _tabs[i],
-                        selected: i == selectedIndex,
+                        label: 'Semana',
+                        selected: agenda.vista == VistaAgenda.semanal,
+                        onTap: () => agenda.setVista(VistaAgenda.semanal),
                       ),
                     ),
                 ],
@@ -220,10 +227,15 @@ class _ReceptorNotificacionesState extends State<_ReceptorNotificaciones> {
 }
 
 class _TabItem extends StatelessWidget {
-  const _TabItem({required this.label, required this.selected});
+  const _TabItem({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
 
   final String label;
   final bool selected;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -232,26 +244,30 @@ class _TabItem extends StatelessWidget {
       selected: selected,
       label: label,
       excludeSemantics: true,
-      child: Container(
-        height: context.medida(56),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: selected
-              ? context.palette.primary
-              : Colors.transparent, // Cambio dinámico
-          borderRadius: BorderRadius.circular(11),
-        ),
-        padding: const EdgeInsets.symmetric(horizontal: 6),
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: context.letra(Letra.detalle),
-              fontWeight: FontWeight.w700,
-              color: selected
-                  ? Colors.white
-                  : context.palette.textDark, // Cambio dinámico
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: Container(
+          height: context.medida(56),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: selected
+                ? context.palette.primary
+                : Colors.transparent, // Cambio dinámico
+            borderRadius: BorderRadius.circular(11),
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: context.letra(Letra.detalle),
+                fontWeight: FontWeight.w700,
+                color: selected
+                    ? Colors.white
+                    : context.palette.textDark, // Cambio dinámico
+              ),
             ),
           ),
         ),

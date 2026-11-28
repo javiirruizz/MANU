@@ -237,7 +237,7 @@ class _RoutineSectionState extends State<RoutineSection> {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    _Flecha(
+                    FlechaPagina(
                       icono: Icons.chevron_left,
                       etiqueta: 'Tareas anteriores',
                       onTap: pagina > 0 ? () => _irA(pagina - 1) : null,
@@ -247,7 +247,7 @@ class _RoutineSectionState extends State<RoutineSection> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Flexible(
-                            child: _Puntos(
+                            child: PuntosPagina(
                               total: paginas,
                               actual: pagina,
                               onTap: _irA,
@@ -270,7 +270,7 @@ class _RoutineSectionState extends State<RoutineSection> {
                         ],
                       ),
                     ),
-                    _Flecha(
+                    FlechaPagina(
                       icono: Icons.chevron_right,
                       etiqueta: 'Tareas siguientes',
                       onTap: pagina < paginas - 1
@@ -302,7 +302,7 @@ class _RoutineSectionState extends State<RoutineSection> {
   }
 
   Widget _tarjeta(AgendaViewModel vm, Tarea t, int indice) {
-    return _TareaCard(
+    return TareaCard(
       key: ValueKey(t.id),
       tarea: t,
       indice: indice,
@@ -436,8 +436,13 @@ class _BotonEscuchar extends StatelessWidget {
 }
 
 /// Botón < o > para pasar de página (abajo, junto a los puntos).
-class _Flecha extends StatelessWidget {
-  const _Flecha({required this.icono, required this.etiqueta, this.onTap});
+class FlechaPagina extends StatelessWidget {
+  const FlechaPagina({
+    super.key,
+    required this.icono,
+    required this.etiqueta,
+    this.onTap,
+  });
 
   final IconData icono;
   final String etiqueta;
@@ -472,8 +477,9 @@ class _Flecha extends StatelessWidget {
   }
 }
 
-class _Puntos extends StatelessWidget {
-  const _Puntos({
+class PuntosPagina extends StatelessWidget {
+  const PuntosPagina({
+    super.key,
     required this.total,
     required this.actual,
     required this.onTap,
@@ -512,14 +518,15 @@ class _Puntos extends StatelessWidget {
 /// Una tarea en vertical: dibujo arriba, hora y nombre en el centro y el
 /// botón de "hecha" abajo. En los temas de varios colores cada tarjeta lleva
 /// un color pastel distinto.
-class _TareaCard extends StatelessWidget {
-  const _TareaCard({
+class TareaCard extends StatelessWidget {
+  const TareaCard({
     super.key,
     required this.tarea,
     required this.indice,
     required this.actual,
     required this.completada,
     required this.onToggle,
+    this.mostrarBotonHecha = true,
   });
 
   final Tarea tarea;
@@ -527,6 +534,9 @@ class _TareaCard extends StatelessWidget {
   final bool actual;
   final bool completada;
   final VoidCallback? onToggle;
+
+  /// En la vista semanal las tareas solo se consultan.
+  final bool mostrarBotonHecha;
 
   static String _hora(DateTime d) =>
       '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
@@ -682,8 +692,10 @@ class _TareaCard extends StatelessWidget {
                           child: _textosAjustados(context, c),
                         ),
                 ),
-                const SizedBox(height: 8),
-                _botonHecha(context, altoBoton),
+                if (mostrarBotonHecha) ...[
+                  const SizedBox(height: 8),
+                  _botonHecha(context, altoBoton),
+                ],
               ],
             );
           },

@@ -141,6 +141,11 @@ class Usuario {
       ? Set.unmodifiable(_permisos)
       : PermisoUsuario.permisosPorDefecto(rol);
 
+  static const vistaSemanal = 'semanal';
+
+  /// Si el profesor le ha activado la vista semanal de la agenda.
+  bool get vistaSemanalHabilitada => preferenciaVisualizacion == vistaSemanal;
+
   bool get esAdministrador => rol == RolUsuario.administrador;
 
   bool tienePermiso(PermisoUsuario permiso) {

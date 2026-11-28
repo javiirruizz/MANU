@@ -6,6 +6,7 @@ import '../../core/tamanos.dart';
 import '../../data/notificacion_repository.dart';
 import '../../models/notificacion.dart';
 import '../../models/usuario.dart';
+import '../../viewmodels/agenda_view_model.dart';
 import '../../viewmodels/auth_view_model.dart';
 import '../notificaciones_page.dart';
 import 'avatar_usuario.dart';
@@ -120,9 +121,16 @@ class _Globito extends StatelessWidget {
 
 /// "Mi espacio": todas las opciones personales en un mismo sitio.
 Future<void> mostrarMenuPerfil(BuildContext context) {
+  // El diálogo no ve los providers de la agenda, así que se le pasa a mano
+  final agenda = context.read<AgendaViewModel?>();
   return showDialog<void>(
     context: context,
-    builder: (_) => const _MenuPerfil(),
+    builder: (_) => agenda == null
+        ? const _MenuPerfil()
+        : ChangeNotifierProvider.value(
+            value: agenda,
+            child: const _MenuPerfil(),
+          ),
   );
 }
 
@@ -135,6 +143,7 @@ class _MenuPerfil extends StatelessWidget {
     final usuario = context.watch<AuthViewModel>().usuario;
     if (usuario == null) return const SizedBox.shrink();
     final esAlumno = usuario.rol == RolUsuario.alumno;
+    final agenda = context.watch<AgendaViewModel?>();
 
     // Cierra este menú y abre la opción elegida
     void abrir(Future<void> Function(BuildContext) accion) {
@@ -161,6 +170,20 @@ class _MenuPerfil extends StatelessWidget {
                 builder: (_) => NotificacionesPage(alumno: usuario),
               ),
             ),
+          ),
+        ),
+      if (esAlumno && agenda != null)
+        _Opcion(
+          // El dibujo hace de interruptor: encendido o apagado
+          icono: agenda.vistaSemanalHabilitada
+              ? Icons.toggle_on
+              : Icons.toggle_off_outlined,
+          texto: 'Semana',
+          color: agenda.vistaSemanalHabilitada
+              ? const Color(0xFFB3E5FC)
+              : const Color(0xFFE0E0E0),
+          onTap: () => agenda.cambiarVistaSemanalHabilitada(
+            !agenda.vistaSemanalHabilitada,
           ),
         ),
       _Opcion(

@@ -5,12 +5,14 @@ import '../core/app_theme.dart';
 import '../data/agenda_repository.dart';
 import '../data/notification_service.dart';
 import '../data/tarea_repository.dart';
+import '../data/usuario_repository.dart';
 import '../models/usuario.dart';
 import '../viewmodels/agenda_view_model.dart';
 import '../viewmodels/auth_view_model.dart';
 import 'widgets/date_bar.dart';
 import 'widgets/routine_section.dart';
 import 'widgets/top_bar.dart';
+import 'widgets/vista_semanal.dart';
 
 /// Pantalla "Día a día" para tablet en horizontal.
 /// El cuerpo es solo el horario; el menú y el fin de día están en su cabecera.
@@ -34,9 +36,14 @@ class AgendaPage extends StatelessWidget {
         repository: AgendaRepository(),
         tareaRepository: tareaRepository ?? TareaRepository(),
         notificaciones: NotificationService(),
+        usuarioRepository: UsuarioRepository(),
+        vistaSemanalHabilitada:
+            ctx.read<AuthViewModel>().usuario?.vistaSemanalHabilitada ?? false,
       ),
       child: Builder(
         builder: (context) {
+          final semanal =
+              context.watch<AgendaViewModel>().vista == VistaAgenda.semanal;
           return Scaffold(
             body: SafeArea(
               child: Padding(
@@ -92,9 +99,13 @@ class AgendaPage extends StatelessWidget {
                     ],
                     const TopBar(),
                     const SizedBox(height: 10),
-                    const DateBar(),
-                    const SizedBox(height: 12),
-                    const Expanded(child: RoutineSection()),
+                    if (semanal)
+                      const Expanded(child: VistaSemanal())
+                    else ...[
+                      const DateBar(),
+                      const SizedBox(height: 12),
+                      const Expanded(child: RoutineSection()),
+                    ],
                   ],
                 ),
               ),

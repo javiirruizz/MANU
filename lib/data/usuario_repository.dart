@@ -110,6 +110,43 @@ class UsuarioRepository {
     await db.collection('usuarios').doc(usuarioId).update({'fotoUrl': url});
   }
 
+  /// Guarda cómo puede ver su agenda el alumno ('' = solo diaria, 'semanal').
+  Future<void> actualizarPreferenciaVisualizacion(
+    String usuarioId,
+    String valor,
+  ) async {
+    final idx = _usuariosLocales.indexWhere((u) => u.id == usuarioId);
+    if (idx != -1) {
+      _usuariosLocales[idx] = _usuariosLocales[idx].copyWith(
+        preferenciaVisualizacion: valor,
+      );
+    }
+    final db = _db;
+    if (db == null) return;
+    await db.collection('usuarios').doc(usuarioId).update({
+      'preferenciaVisualizacion': valor,
+    });
+  }
+
+  /// Datos de un usuario en tiempo real.
+  Stream<Usuario?> streamUsuario(String id) {
+    final db = _db;
+    if (db == null) {
+      return Stream.value(
+        _usuariosLocales.where((u) => u.id == id).firstOrNull,
+      );
+    }
+    return db
+        .collection('usuarios')
+        .doc(id)
+        .snapshots()
+        .map(
+          (d) => d.exists && d.data() != null
+              ? Usuario.fromMap(d.id, d.data()!)
+              : null,
+        );
+  }
+
   Future<List<Usuario>> listarUsuarios({RolUsuario? filtroRol}) async {
     final db = _db;
     if (db != null) {
