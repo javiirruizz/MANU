@@ -152,6 +152,25 @@ class TareaRepository {
     });
   }
 
+  /// El tutor da la tarea por terminada para todos sus alumnos.
+  Future<void> cerrarTarea(String tareaId, List<String> alumnoIds) async {
+    final db = _firestore;
+    if (db == null || alumnoIds.isEmpty) return;
+    await db.collection('tareas').doc(tareaId).update({
+      for (final id in alumnoIds)
+        'completadaPor.$id': FieldValue.serverTimestamp(),
+    });
+  }
+
+  /// Deshace el cierre manual.
+  Future<void> reabrirTarea(String tareaId, List<String> alumnoIds) async {
+    final db = _firestore;
+    if (db == null || alumnoIds.isEmpty) return;
+    await db.collection('tareas').doc(tareaId).update({
+      for (final id in alumnoIds) 'completadaPor.$id': FieldValue.delete(),
+    });
+  }
+
   Stream<List<Tarea>> streamTareasAlumnoDesde(String alumnoId, DateTime desde) {
     final db = _firestore;
     if (db == null) return Stream.value(const []);

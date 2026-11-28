@@ -174,6 +174,32 @@ class GestorTareasViewModel extends ChangeNotifier {
     }
   }
 
+  Future<bool> cerrarTarea(Tarea tarea) async {
+    try {
+      _actualizarIUCargando();
+      await _tareaRepo.cerrarTarea(tarea.id, tarea.alumnoIds);
+      _tareas = await _tareaRepo.getTareasPorFecha(_fechaSeleccionada);
+      return true;
+    } catch (e) {
+      return false;
+    } finally {
+      _actualizarIUTieneInformacion();
+    }
+  }
+
+  Future<bool> reabrirTarea(Tarea tarea) async {
+    try {
+      _actualizarIUCargando();
+      await _tareaRepo.reabrirTarea(tarea.id, tarea.alumnoIds);
+      _tareas = await _tareaRepo.getTareasPorFecha(_fechaSeleccionada);
+      return true;
+    } catch (e) {
+      return false;
+    } finally {
+      _actualizarIUTieneInformacion();
+    }
+  }
+
   List<Tarea> _generarRecurrencias(Tarea base, FrecuenciaRecurrencia frecuencia) {
     final List<Tarea> resultado = [];
 

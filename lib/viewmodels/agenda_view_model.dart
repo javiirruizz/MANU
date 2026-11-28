@@ -93,7 +93,9 @@ class AgendaViewModel extends ChangeNotifier {
   bool get dayCompleted => _dayCompleted;
 
   // ---- Estado de cada tarea ----
-  bool esCompletada(Tarea t) => t.completadaPor.containsKey(alumnoId);
+  bool esCompletada(Tarea t) => t.estaFinalizadaPara(alumnoId, _now);
+
+  bool esCerradaAutomaticamente(Tarea t) => t.cerradaAutomaticamente(_now);
 
   bool esActual(Tarea t) =>
       !esCompletada(t) &&
@@ -209,6 +211,8 @@ class AgendaViewModel extends ChangeNotifier {
     final i = _tareas.indexWhere((t) => t.id == id);
     if (i == -1) return false;
     final original = _tareas[i];
+    // Si ya se ha cerrado sola, el alumno no puede desmarcarla
+    if (esCerradaAutomaticamente(original)) return false;
 
     // --- 1. Actualización optimista de la UI ---
     final mapa = {...original.completadaPor};

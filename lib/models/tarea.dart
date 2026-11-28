@@ -28,6 +28,7 @@ class Tarea {
     this.audioUrl,
     this.videoUrl,
     this.enlaceWeb,
+    this.cierreAutomatico = false,
   });
 
   final String id;
@@ -49,6 +50,8 @@ class Tarea {
   final String? audioUrl;
   final String? videoUrl;
   final String? enlaceWeb;
+
+  final bool cierreAutomatico; // Se cierra sola al acabar su franja
 
   /// Pictograma de la tarea = el del último paso
   /// (si solo hay uno, es ese mismo).
@@ -79,6 +82,7 @@ class Tarea {
     String? audioUrl,
     String? videoUrl,
     String? enlaceWeb,
+    bool? cierreAutomatico,
   }) {
     return Tarea(
       id: id ?? this.id,
@@ -100,6 +104,7 @@ class Tarea {
       audioUrl: audioUrl ?? this.audioUrl,
       videoUrl: videoUrl ?? this.videoUrl,
       enlaceWeb: enlaceWeb ?? this.enlaceWeb,
+      cierreAutomatico: cierreAutomatico ?? this.cierreAutomatico,
     );
   }
 
@@ -175,11 +180,19 @@ class Tarea {
       audioUrl: m['audioUrl'] as String?,
       videoUrl: m['videoUrl'] as String?,
       enlaceWeb: m['enlaceWeb'] as String?,
+      cierreAutomatico: m['cierreAutomatico'] as bool? ?? false,
     );
   }
 
   bool estaCompletadaPor(String idAlumno) =>
       completadaPor.containsKey(idAlumno);
+
+  bool cerradaAutomaticamente(DateTime ahora) =>
+      cierreAutomatico && !ahora.isBefore(horaFinal);
+
+  /// Completada a mano o cerrada automáticamente.
+  bool estaFinalizadaPara(String idAlumno, DateTime ahora) =>
+      estaCompletadaPor(idAlumno) || cerradaAutomaticamente(ahora);
 
   Duration get duracion => horaFinal.difference(horaInicio);
 
@@ -269,5 +282,6 @@ class Tarea {
     if (audioUrl != null) 'audioUrl': audioUrl,
     if (videoUrl != null) 'videoUrl': videoUrl,
     if (enlaceWeb != null) 'enlaceWeb': enlaceWeb,
+    'cierreAutomatico': cierreAutomatico,
   };
 }

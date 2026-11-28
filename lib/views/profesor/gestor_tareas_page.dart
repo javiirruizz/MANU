@@ -25,6 +25,8 @@ class GestorTareasPage extends StatefulWidget {
     this.onGuardarTarea,
     this.onActualizarTarea,
     this.onEliminarTarea,
+    this.onCerrarTarea,
+    this.onReabrirTarea,
     this.onFechaCambiada,
     this.subiendoMultimedia = false,
     this.onSubirVideo,
@@ -50,6 +52,8 @@ class GestorTareasPage extends StatefulWidget {
   onGuardarTarea;
   final Future<void> Function(Tarea tareaActualizada)? onActualizarTarea;
   final Future<void> Function(String tareaId)? onEliminarTarea;
+  final Future<bool> Function(Tarea tarea)? onCerrarTarea;
+  final Future<bool> Function(Tarea tarea)? onReabrirTarea;
   final Future<void> Function(DateTime nuevaFecha)? onFechaCambiada;
   final DateTime fechaSeleccionada;
 
@@ -93,6 +97,7 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
   TimeOfDay _horaInicio = const TimeOfDay(hour: 9, minute: 0);
   TimeOfDay _horaFin = const TimeOfDay(hour: 10, minute: 0);
 
+  bool _cierreAutomatico = false;
   bool _guardando = false;
 
   DateTime _lunesDe(DateTime f) =>
@@ -295,6 +300,7 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
       _frecuencia = FrecuenciaRecurrencia.semanal;
       _horaInicio = const TimeOfDay(hour: 9, minute: 0);
       _horaFin = const TimeOfDay(hour: 10, minute: 0);
+      _cierreAutomatico = false;
     });
   }
 
@@ -312,6 +318,7 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
       _videoUrl = tarea.videoUrl;
       _horaInicio = TimeOfDay.fromDateTime(tarea.horaInicio);
       _horaFin = TimeOfDay.fromDateTime(tarea.horaFinal);
+      _cierreAutomatico = tarea.cierreAutomatico;
 
       if (tarea.alumnoIds.length == 1) {
         _tipoAsignacion = TipoAsignacion.individual;
@@ -897,12 +904,17 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
                                         final ids = _filtroAlumnoId != null
                                             ? [_filtroAlumnoId!]
                                             : tarea.alumnoIds;
+                                        final cerradaSola = tarea
+                                            .cerradaAutomaticamente(
+                                              DateTime.now(),
+                                            );
                                         final hechos = ids
                                             .where(tarea.estaCompletadaPor)
                                             .length;
                                         final todas =
-                                            ids.isNotEmpty &&
-                                            hechos == ids.length;
+                                            cerradaSola ||
+                                            (ids.isNotEmpty &&
+                                                hechos == ids.length);
                                         return Row(
                                           children: [
                                             Icon(
@@ -917,7 +929,9 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
                                             ),
                                             const SizedBox(width: 6),
                                             Text(
-                                              todas
+                                              cerradaSola
+                                                  ? 'Cerrada automáticamente'
+                                                  : todas
                                                   ? 'Completada'
                                                   : hechos > 0
                                                   ? 'Completada por $hechos de ${ids.length}'
@@ -937,6 +951,8 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
                                   ],
                                 ),
                               ),
+                              if (!tarea.cerradaAutomaticamente(DateTime.now()))
+                                _botonCerrar(tarea),
                               IconButton(
                                 icon: const Icon(
                                   Icons.delete_outline,
@@ -1097,6 +1113,23 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
                   'Aula / Espacio escolar',
                   hint: 'Ej. Aula TEA, Gimnasio, Aula 3',
                   icono: Icons.room_outlined,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Material(
+                type: MaterialType.transparency,
+                child: SwitchListTile(
+                  value: _cierreAutomatico,
+                  onChanged: (v) => setState(() => _cierreAutomatico = v),
+                  contentPadding: EdgeInsets.zero,
+                  secondary: Icon(Icons.timer_outlined, color: p.primary),
+                  title: const Text(
+                    'Cierre automático',
+                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+                  ),
+                  subtitle: const Text(
+                    'Se da por terminada al acabar su hora, sin que el alumno la marque.',
+                  ),
                 ),
               ),
               const SizedBox(height: 20),
@@ -1615,6 +1648,40 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
     }
   }
 
+  /// Cierra la tarea para todos sus alumnos, o la reabre si ya estaba cerrada.
+  Widget _botonCerrar(Tarea tarea) {
+    final p = context.palette;
+    final cerrada =
+        tarea.alumnoIds.isNotEmpty &&
+        tarea.alumnoIds.every(tarea.estaCompletadaPor);
+
+    return IconButton(
+      icon: Icon(
+        cerrada ? Icons.replay : Icons.task_alt,
+        color: cerrada ? p.orange : p.greenDark,
+        size: 28,
+      ),
+      tooltip: cerrada ? 'Reabrir tarea' : 'Cerrar tarea para todos',
+      onPressed: () async {
+        final accion = cerrada ? widget.onReabrirTarea : widget.onCerrarTarea;
+        if (accion == null) return;
+        final ok = await accion(tarea);
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              !ok
+                  ? 'No se ha podido guardar el cambio.'
+                  : cerrada
+                  ? 'Tarea reabierta.'
+                  : 'Tarea cerrada para todos los alumnos.',
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   Future<void> _confirmarEliminacion(Tarea tarea) async {
     final bool esFiltroEspecifico = _filtroAlumnoId != null;
 
@@ -1754,6 +1821,7 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
       audioUrl: _audioUrl,
       videoUrl: _videoUrl,
       enlaceWeb: enlaceTexto.isEmpty ? null : enlaceTexto,
+      cierreAutomatico: _cierreAutomatico,
     );
 
     setState(() => _guardando = true);

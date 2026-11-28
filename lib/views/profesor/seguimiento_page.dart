@@ -348,8 +348,9 @@ class _SeguimientoPageState extends State<SeguimientoPage> {
       ]);
     }
 
+    final ahora = DateTime.now();
     final totalHechas = _historial
-        .where((t) => t.completadaPor.containsKey(alumno.id))
+        .where((t) => t.estaFinalizadaPara(alumno.id, ahora))
         .length;
     final pendientes = _historial.length - totalHechas;
     final porcentaje = _historial.isEmpty
@@ -645,7 +646,7 @@ class _FilaTarea extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    final hecha = tarea.completadaPor.containsKey(alumnoId);
+    final hecha = tarea.estaFinalizadaPara(alumnoId, DateTime.now());
     final v = tarea.valoraciones[alumnoId];
 
     return Container(

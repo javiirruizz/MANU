@@ -308,7 +308,10 @@ class _RoutineSectionState extends State<RoutineSection> {
       indice: indice,
       actual: vm.esActual(t),
       completada: vm.esCompletada(t),
-      onToggle: () => vm.toggleTask(t.id),
+      // Si se ha cerrado sola el botón queda desactivado
+      onToggle: vm.esCerradaAutomaticamente(t)
+          ? null
+          : () => vm.toggleTask(t.id),
     );
   }
 }
@@ -523,7 +526,7 @@ class _TareaCard extends StatelessWidget {
   final int indice;
   final bool actual;
   final bool completada;
-  final VoidCallback onToggle;
+  final VoidCallback? onToggle;
 
   static String _hora(DateTime d) =>
       '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
@@ -693,7 +696,11 @@ class _TareaCard extends StatelessWidget {
     final p = context.palette;
     return Semantics(
       button: true,
-      label: completada ? 'Marcar como pendiente' : 'Marcar como hecha',
+      label: onToggle == null
+          ? 'Tarea terminada'
+          : completada
+          ? 'Marcar como pendiente'
+          : 'Marcar como hecha',
       excludeSemantics: true,
       child: Material(
         color: completada ? p.green : p.checkEmpty,
