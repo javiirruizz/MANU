@@ -23,6 +23,7 @@ class Tarea {
     this.contingenciaIds = const [],
     this.completadaPor = const {},
     this.valoraciones = const {},
+    this.pasosHechos = const {},
     this.pictogramas = const [],
     this.imagenAdjuntaUrl,
     this.audioUrl,
@@ -44,7 +45,10 @@ class Tarea {
   final List<String> alumnoIds; // "se asigna a"
   final List<String> contingenciaIds; // "prepara"
   final Map<String, DateTime> completadaPor; // idAlumno -> timestamp
-  final Map<String, ValoracionTarea> valoraciones; // idAlumno -> emoción y estrellas (HU 22)
+  final Map<String, ValoracionTarea>
+  valoraciones; // idAlumno -> emoción y estrellas (HU 22)
+  final Map<String, List<String>>
+  pasosHechos; // idAlumno -> ids de sus pasos hechos
   final List<Pictograma> pictogramas; // relación muchos a muchos (* a *)
   final String? imagenAdjuntaUrl;
   final String? audioUrl;
@@ -77,6 +81,7 @@ class Tarea {
     List<String>? contingenciaIds,
     Map<String, DateTime>? completadaPor,
     Map<String, ValoracionTarea>? valoraciones,
+    Map<String, List<String>>? pasosHechos,
     List<Pictograma>? pictogramas,
     String? imagenAdjuntaUrl,
     String? audioUrl,
@@ -99,6 +104,7 @@ class Tarea {
       contingenciaIds: contingenciaIds ?? this.contingenciaIds,
       completadaPor: completadaPor ?? this.completadaPor,
       valoraciones: valoraciones ?? this.valoraciones,
+      pasosHechos: pasosHechos ?? this.pasosHechos,
       pictogramas: pictogramas ?? this.pictogramas,
       imagenAdjuntaUrl: imagenAdjuntaUrl ?? this.imagenAdjuntaUrl,
       audioUrl: audioUrl ?? this.audioUrl,
@@ -145,6 +151,18 @@ class Tarea {
       });
     }
 
+    final pasosHechos = <String, List<String>>{};
+    final rawPasosHechos = m['pasosHechos'];
+    if (rawPasosHechos is Map) {
+      rawPasosHechos.forEach((alumnoId, v) {
+        if (v is List) {
+          pasosHechos[alumnoId.toString()] = v
+              .map((e) => e.toString())
+              .toList();
+        }
+      });
+    }
+
     return Tarea(
       id: id,
       nombre: m['nombre'] ?? '',
@@ -176,6 +194,7 @@ class Tarea {
       pictogramas: parsedPictogramas,
       completadaPor: completadaPor,
       valoraciones: ValoracionTarea.mapaDesde(m['valoraciones']),
+      pasosHechos: pasosHechos,
       imagenAdjuntaUrl: m['imagenAdjuntaUrl'] as String?,
       audioUrl: m['audioUrl'] as String?,
       videoUrl: m['videoUrl'] as String?,
@@ -193,6 +212,48 @@ class Tarea {
   /// Completada a mano o cerrada automáticamente.
   bool estaFinalizadaPara(String idAlumno, DateTime ahora) =>
       estaCompletadaPor(idAlumno) || cerradaAutomaticamente(ahora);
+
+  /// Pasos que tiene que seguir el alumno. Un único paso con el mismo
+  /// nombre que la tarea solo sirve para darle pictograma, así que no cuenta.
+  List<Paso> get pasosSecuencia {
+    if (pasos.length == 1 && pasos.first.descripcion == nombre) return const [];
+    return List.of(pasos)..sort((a, b) => a.orden.compareTo(b.orden));
+  }
+
+  bool get tienePasos => pasosSecuencia.isNotEmpty;
+
+  /// Id con el que se guarda la propia tarea cuando no tiene pasos.
+  static const idPasoUnico = 'tarea';
+
+  /// Lo que el alumno marca dentro de la tarea. Si no tiene pasos, la propia
+  /// tarea es el único paso.
+  List<Paso> get pasosParaHacer => tienePasos
+      ? pasosSecuencia
+      : [
+          Paso(
+            id: idPasoUnico,
+            descripcion: nombre,
+            orden: 1,
+            pictogramaId: pictogramaId,
+          ),
+        ];
+
+  /// Se compara por id: si el profesor reordena los pasos, lo hecho se mantiene.
+  bool pasoHecho(String idAlumno, String pasoId) =>
+      pasosHechos[idAlumno]?.contains(pasoId) ?? false;
+
+  int numPasosHechos(String idAlumno) =>
+      pasosParaHacer.where((p) => pasoHecho(idAlumno, p.id)).length;
+
+  /// El primer paso que le queda al alumno; es el único que puede marcar.
+  Paso? siguientePaso(String idAlumno) =>
+      pasosParaHacer.where((p) => !pasoHecho(idAlumno, p.id)).firstOrNull;
+
+  /// El último que ha marcado; es el único que puede desmarcar.
+  Paso? ultimoPasoHecho(String idAlumno) =>
+      pasosParaHacer.where((p) => pasoHecho(idAlumno, p.id)).lastOrNull;
+
+  bool todosLosPasosHechos(String idAlumno) => siguientePaso(idAlumno) == null;
 
   Duration get duracion => horaFinal.difference(horaInicio);
 

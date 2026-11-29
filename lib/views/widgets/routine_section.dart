@@ -6,12 +6,12 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/app_theme.dart'; // Importante: extensión del tema
 import '../../core/tamanos.dart';
-import '../../models/paso.dart';
 import '../../models/tarea.dart';
 import '../../models/usuario.dart';
 import '../../viewmodels/agenda_view_model.dart';
 import '../../viewmodels/auth_view_model.dart';
 import 'barra_progreso_tarea.dart';
+import '../tarea_detalle_page.dart';
 import 'crear_tarea_dialog.dart';
 import 'menu_section.dart';
 import 'pictograma_imagen.dart';
@@ -312,6 +312,8 @@ class _RoutineSectionState extends State<RoutineSection> {
       onToggle: vm.esCerradaAutomaticamente(t)
           ? null
           : () => vm.toggleTask(t.id),
+      pasosHechos: t.numPasosHechos(vm.alumnoId),
+      onAbrir: () => abrirTarea(context, t),
     );
   }
 }
@@ -527,6 +529,8 @@ class TareaCard extends StatelessWidget {
     required this.completada,
     required this.onToggle,
     this.mostrarBotonHecha = true,
+    this.pasosHechos = 0,
+    this.onAbrir,
   });
 
   final Tarea tarea;
@@ -534,6 +538,12 @@ class TareaCard extends StatelessWidget {
   final bool actual;
   final bool completada;
   final VoidCallback? onToggle;
+
+  /// Cuántos pasos lleva hechos el alumno (para el "2 de 6 pasos").
+  final int pasosHechos;
+
+  /// Al pulsar la tarjeta se entra en la tarea.
+  final VoidCallback? onAbrir;
 
   /// En la vista semanal las tareas solo se consultan.
   final bool mostrarBotonHecha;
@@ -596,20 +606,15 @@ class TareaCard extends StatelessWidget {
     final tieneAudio = tarea.audioUrl != null && tarea.audioUrl!.isNotEmpty;
     final tieneVideo = tarea.videoUrl != null && tarea.videoUrl!.isNotEmpty;
     final tieneEnlace = tarea.enlaceWeb != null && tarea.enlaceWeb!.isNotEmpty;
-    final pasosOrdenados = List.of(tarea.pasos)
-      ..sort((a, b) => a.orden.compareTo(b.orden));
-    // Un único paso igual al nombre es solo el pictograma de la tarea
-    final mostrarPasos =
-        pasosOrdenados.isNotEmpty &&
-        !(pasosOrdenados.length == 1 &&
-            pasosOrdenados.first.descripcion == tarea.nombre);
-    final hayExtras = mostrarPasos || tieneAudio || tieneVideo || tieneEnlace;
+    // Todas las tareas pendientes llevan un botón para entrar en ellas
+    final mostrarEntrar = onAbrir != null && !completada;
+    final hayExtras = mostrarEntrar || tieneAudio || tieneVideo || tieneEnlace;
 
     final fondo = completada
         ? p.background
         : (p.acentos.isNotEmpty ? p.acento(indice) : p.surface);
 
-    return Opacity(
+    final tarjeta = Opacity(
       opacity: completada ? 0.75 : 1,
       child: Container(
         // El borde de la tarea de ahora es más grueso: se resta del relleno
@@ -632,7 +637,7 @@ class TareaCard extends StatelessWidget {
               // sitio ni cambia de tamaño entre la tarea de ahora y las demás
               c.maxHeight * 0.23,
             );
-            final altoBoton = context.medida(58);
+            final altoBoton = context.medida(76);
 
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -665,8 +670,10 @@ class TareaCard extends StatelessWidget {
                                   crossAxisAlignment:
                                       CrossAxisAlignment.stretch,
                                   children: [
-                                    if (mostrarPasos)
-                                      _pasos(context, pasosOrdenados),
+                                    if (mostrarEntrar) ...[
+                                      const SizedBox(height: 4),
+                                      _botonEntrar(context),
+                                    ],
                                     if (tieneAudio) ...[
                                       const SizedBox(height: 8),
                                       ReproductorAudioWidget(
@@ -701,6 +708,14 @@ class TareaCard extends StatelessWidget {
           },
         ),
       ),
+    );
+
+    if (onAbrir == null) return tarjeta;
+    // Los botones de dentro (hecha, audio, vídeo) siguen funcionando igual
+    return GestureDetector(
+      onTap: onAbrir,
+      behavior: HitTestBehavior.opaque,
+      child: tarjeta,
     );
   }
 
@@ -832,52 +847,47 @@ class TareaCard extends StatelessWidget {
     );
   }
 
-  Widget _pasos(BuildContext context, List<Paso> pasos) {
+  /// Botón grande que invita a entrar en la tarea.
+  Widget _botonEntrar(BuildContext context) {
     final p = context.palette;
-    return Container(
-      margin: const EdgeInsets.only(top: 8),
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: p.surface.withValues(alpha: 0.7),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: p.divider),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          for (final paso in pasos)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 3),
+    final empezada = pasosHechos > 0;
+    return Semantics(
+      container: true,
+      button: true,
+      label: empezada ? 'Seguir con la tarea' : 'Empezar la tarea',
+      excludeSemantics: true,
+      child: Material(
+        color: p.primary,
+        borderRadius: BorderRadius.circular(30),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(30),
+          onTap: onAbrir,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 14),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
               child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  CircleAvatar(
-                    radius: context.medida(13),
-                    backgroundColor: p.primary,
-                    child: Text(
-                      '${paso.orden}',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: context.letra(Letra.detalle) * 0.75,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
+                  Icon(
+                    Icons.touch_app_rounded,
+                    size: context.medida(46),
+                    color: Colors.white,
                   ),
                   const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      paso.descripcion,
-                      style: TextStyle(
-                        fontSize: context.letra(Letra.detalle) * 0.9,
-                        fontWeight: FontWeight.w600,
-                        color: completada ? p.textSoft : p.textDark,
-                      ),
+                  Text(
+                    empezada ? 'Seguir' : '¡Empezar!',
+                    style: TextStyle(
+                      fontSize: context.letra(Letra.destacado),
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
                     ),
                   ),
                 ],
               ),
             ),
-        ],
+          ),
+        ),
       ),
     );
   }

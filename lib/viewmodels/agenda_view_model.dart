@@ -12,8 +12,6 @@ import '../models/tarea.dart';
 import '../models/usuario.dart';
 import '../models/valoracion.dart';
 
-enum AgendaPeriod { morning, afternoon }
-
 enum FiltroTareas { todas, actuales, pendientes, completadas }
 
 enum VistaAgenda { diaria, semanal }
@@ -26,11 +24,13 @@ class AgendaViewModel extends ChangeNotifier {
     required TareaRepository tareaRepository,
     required NotificationService notificaciones,
     UsuarioRepository? usuarioRepository,
+    AudioService? audioService,
     bool vistaSemanalHabilitada = false,
     DateTime? today,
   }) : _tareaRepo = tareaRepository,
        _notificaciones = notificaciones,
        _usuarioRepo = usuarioRepository,
+       _audioService = audioService ?? AudioService(),
        _vistaSemanalHabilitada = vistaSemanalHabilitada,
        _now = today ?? DateTime.now(),
        _meals = repository.getMeals(),
@@ -76,7 +76,7 @@ class AgendaViewModel extends ChangeNotifier {
   final TareaRepository _tareaRepo;
   final UsuarioRepository? _usuarioRepo;
   final NotificationService _notificaciones;
-  final AudioService _audioService = AudioService();
+  final AudioService _audioService;
 
   late final Timer _reloj;
   StreamSubscription<List<Tarea>>? _sub;
@@ -91,7 +91,6 @@ class AgendaViewModel extends ChangeNotifier {
   final String _reminder;
 
   FiltroTareas _filtro = FiltroTareas.todas;
-  AgendaPeriod _period = AgendaPeriod.morning;
   bool _dayCompleted = false;
   String? _error;
   String? _aviso;
@@ -115,7 +114,6 @@ class AgendaViewModel extends ChangeNotifier {
   int get completedCount => _tareas.where(esCompletada).length;
 
   FiltroTareas get filtro => _filtro;
-  AgendaPeriod get period => _period;
   bool get dayCompleted => _dayCompleted;
 
   // ---- Estado de cada tarea ----
@@ -377,6 +375,55 @@ class AgendaViewModel extends ChangeNotifier {
     }
   }
 
+  Tarea? tareaPorId(String id) => _tareas.where((t) => t.id == id).firstOrNull;
+
+  /// Marca un paso. Solo se permite el siguiente que le toca al alumno,
+  /// para que siga la secuencia en orden.
+  Future<bool> marcarPaso(String tareaId, String pasoId) async {
+    final t = tareaPorId(tareaId);
+    if (t == null || t.siguientePaso(alumnoId)?.id != pasoId) return false;
+    _audioService.reproducirExito();
+    return _cambiarPaso(t, pasoId, hecho: true);
+  }
+
+  /// Desmarca un paso. Solo el último marcado, por si se ha equivocado.
+  Future<bool> desmarcarPaso(String tareaId, String pasoId) async {
+    final t = tareaPorId(tareaId);
+    if (t == null || t.ultimoPasoHecho(alumnoId)?.id != pasoId) return false;
+    return _cambiarPaso(t, pasoId, hecho: false);
+  }
+
+  Future<bool> _cambiarPaso(
+    Tarea original,
+    String pasoId, {
+    required bool hecho,
+  }) async {
+    final mios = [...?original.pasosHechos[alumnoId]];
+    hecho ? mios.add(pasoId) : mios.remove(pasoId);
+    _reemplazar(
+      original.copyWith(pasosHechos: {...original.pasosHechos, alumnoId: mios}),
+    );
+    notifyListeners();
+
+    try {
+      if (hecho) {
+        await _tareaRepo.marcarPaso(original.id, alumnoId, pasoId);
+      } else {
+        await _tareaRepo.desmarcarPaso(original.id, alumnoId, pasoId);
+      }
+      return true;
+    } catch (e) {
+      _reemplazar(original);
+      _avisar('No se ha podido guardar el paso', e);
+      return false;
+    }
+  }
+
+  void _reemplazar(Tarea tarea) {
+    final i = _tareas.indexWhere((t) => t.id == tarea.id);
+    if (i != -1) _tareas[i] = tarea;
+  }
+
   /// HU 22: guarda emoción y estrellas de una tarea terminada
   /// (y la deja completada en la misma escritura).
   Future<bool> guardarValoracion(
@@ -456,11 +503,6 @@ class AgendaViewModel extends ChangeNotifier {
   void clearError() {
     _error = null;
     _iniciarStream();
-    notifyListeners();
-  }
-
-  void setPeriod(AgendaPeriod period) {
-    _period = period;
     notifyListeners();
   }
 

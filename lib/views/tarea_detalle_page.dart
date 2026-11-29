@@ -1,0 +1,669 @@
+import 'dart:math' as math;
+
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+import '../core/app_theme.dart';
+import '../core/tamanos.dart';
+import '../models/paso.dart';
+import '../models/tarea.dart';
+import '../viewmodels/agenda_view_model.dart';
+import 'widgets/pictograma_imagen.dart';
+import 'widgets/routine_section.dart';
+
+/// Abre la tarea a pantalla completa. La pantalla nueva no ve los providers
+/// de la agenda, así que se le pasa el ViewModel.
+Future<void> abrirTarea(BuildContext context, Tarea tarea) {
+  final vm = context.read<AgendaViewModel>();
+  return Navigator.of(context).push(
+    MaterialPageRoute(
+      builder: (_) => ChangeNotifierProvider.value(
+        value: vm,
+        child: TareaDetallePage(tareaId: tarea.id),
+      ),
+    ),
+  );
+}
+
+/// Dentro de una tarea: sus pasos en fila, con el mismo aspecto que "Hoy".
+/// Solo se puede marcar el paso que toca. Si no tiene pasos, se ve la
+/// tarea en grande.
+class TareaDetallePage extends StatefulWidget {
+  const TareaDetallePage({super.key, required this.tareaId});
+
+  final String tareaId;
+
+  @override
+  State<TareaDetallePage> createState() => _TareaDetallePageState();
+}
+
+class _TareaDetallePageState extends State<TareaDetallePage> {
+  static const _separacion = 12.0;
+
+  int _pagina = 0;
+  int? _hechosAntes;
+
+  void _irA(int pagina) => setState(() => _pagina = pagina);
+
+  Future<void> _terminar(AgendaViewModel vm, Tarea tarea) async {
+    final ok = await vm.completarTarea(tarea.id);
+    if (ok && mounted) Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final vm = context.watch<AgendaViewModel>();
+    final p = context.palette;
+    final tarea = vm.tareaPorId(widget.tareaId);
+
+    return Scaffold(
+      backgroundColor: p.background,
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: tarea == null
+              ? Center(
+                  child: Text(
+                    'Esta tarea ya no está en tu agenda.',
+                    style: TextStyle(fontSize: context.letra(Letra.normal)),
+                  ),
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _Cabecera(tarea: tarea, vm: vm),
+                    const SizedBox(height: 12),
+                    Expanded(
+                      child: tarea.tienePasos
+                          ? _pasos(context, vm, tarea)
+                          : _sinPasos(context, vm, tarea),
+                    ),
+                  ],
+                ),
+        ),
+      ),
+    );
+  }
+
+  /// Sin pasos: la propia tarea es el único paso. Primero se marca con su
+  /// botón y después "¡Terminé!" la cierra y vuelve a la agenda.
+  Widget _sinPasos(BuildContext context, AgendaViewModel vm, Tarea tarea) {
+    final p = context.palette;
+    final terminada = vm.esCompletada(tarea);
+    final hecha = terminada || tarea.pasoHecho(vm.alumnoId, Tarea.idPasoUnico);
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: p.surface,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: context.medida(820)),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: TareaCard(
+                  tarea: tarea,
+                  indice: 0,
+                  actual: vm.esActual(tarea),
+                  completada: hecha,
+                  onToggle: terminada
+                      ? null
+                      : () => hecha
+                            ? vm.desmarcarPaso(tarea.id, Tarea.idPasoUnico)
+                            : vm.marcarPaso(tarea.id, Tarea.idPasoUnico),
+                ),
+              ),
+              const SizedBox(width: _separacion),
+              Expanded(
+                child: _FinalCard(
+                  hecha: terminada,
+                  toca: hecha && !terminada,
+                  onTerminar: () => _terminar(vm, tarea),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _pasos(BuildContext context, AgendaViewModel vm, Tarea tarea) {
+    final p = context.palette;
+    final alumno = vm.alumnoId;
+    final pasos = tarea.pasosSecuencia;
+    final hechos = tarea.numPasosHechos(alumno);
+    final siguiente = tarea.siguientePaso(alumno);
+    final ultimo = tarea.ultimoPasoHecho(alumno);
+    final terminada = vm.esCompletada(tarea);
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+      decoration: BoxDecoration(
+        color: p.surface,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: LayoutBuilder(
+        builder: (context, c) {
+          final anchoMinimo = context.medida(260);
+          final porPagina =
+              ((c.maxWidth + _separacion) / (anchoMinimo + _separacion))
+                  .floor()
+                  .clamp(1, 4);
+          // Después de los pasos va uno más: terminar la tarea
+          final total = pasos.length + 1;
+          final paginas = (total / porPagina).ceil();
+
+          // Al marcar un paso, se pasa sola a la página del siguiente
+          if (_hechosAntes != hechos) {
+            _hechosAntes = hechos;
+            final i = siguiente == null
+                ? pasos.length
+                : pasos.indexOf(siguiente);
+            _pagina = i ~/ porPagina;
+          }
+          final pagina = _pagina.clamp(0, paginas - 1);
+          final inicio = pagina * porPagina;
+          final fin = math.min(inicio + porPagina, total);
+
+          return GestureDetector(
+            onHorizontalDragEnd: (d) {
+              final v = d.primaryVelocity ?? 0;
+              if (v < -200 && pagina < paginas - 1) _irA(pagina + 1);
+              if (v > 200 && pagina > 0) _irA(pagina - 1);
+            },
+            child: Column(
+              children: [
+                Expanded(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (var i = 0; i < porPagina; i++) ...[
+                        if (i > 0) const SizedBox(width: _separacion),
+                        Expanded(
+                          child: inicio + i >= fin
+                              ? const SizedBox.shrink()
+                              : inicio + i == pasos.length
+                              ? _FinalCard(
+                                  hecha: terminada,
+                                  toca: siguiente == null && !terminada,
+                                  onTerminar: () => _terminar(vm, tarea),
+                                )
+                              : _paso(
+                                  vm,
+                                  tarea,
+                                  pasos[inicio + i],
+                                  inicio + i,
+                                  siguiente: siguiente,
+                                  ultimo: ultimo,
+                                ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 10),
+                SizedBox(
+                  height: context.medida(60),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      FlechaPagina(
+                        icono: Icons.chevron_left,
+                        etiqueta: 'Pasos anteriores',
+                        onTap: pagina > 0 ? () => _irA(pagina - 1) : null,
+                      ),
+                      Expanded(
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Flexible(
+                              child: PuntosPagina(
+                                total: paginas,
+                                actual: pagina,
+                                onTap: _irA,
+                              ),
+                            ),
+                            const SizedBox(width: 16),
+                            Text(
+                              '$hechos de ${pasos.length} pasos',
+                              style: TextStyle(
+                                fontSize: context.letra(Letra.detalle),
+                                fontWeight: FontWeight.w700,
+                                color: p.textSoft,
+                              ),
+                            ),
+                            const SizedBox(width: 16),
+                            _BotonEscuchar(
+                              onTap: () => vm.readAloud(
+                                siguiente == null
+                                    ? '¡Has hecho todos los pasos! Pulsa '
+                                          'terminar.'
+                                    : 'Paso ${pasos.indexOf(siguiente) + 1}. '
+                                          '${siguiente.descripcion}',
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      FlechaPagina(
+                        icono: Icons.chevron_right,
+                        etiqueta: 'Pasos siguientes',
+                        onTap: pagina < paginas - 1
+                            ? () => _irA(pagina + 1)
+                            : null,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _paso(
+    AgendaViewModel vm,
+    Tarea tarea,
+    Paso paso,
+    int indice, {
+    required Paso? siguiente,
+    required Paso? ultimo,
+  }) {
+    return _PasoCard(
+      key: ValueKey(paso.id),
+      paso: paso,
+      numero: indice + 1,
+      hecho: tarea.pasoHecho(vm.alumnoId, paso.id),
+      toca: paso.id == siguiente?.id,
+      onMarcar: () => vm.marcarPaso(tarea.id, paso.id),
+      onDesmarcar: paso.id == ultimo?.id
+          ? () => vm.desmarcarPaso(tarea.id, paso.id)
+          : null,
+    );
+  }
+}
+
+/// Arriba: volver, el dibujo y el nombre de la tarea, y su hora.
+class _Cabecera extends StatelessWidget {
+  const _Cabecera({required this.tarea, required this.vm});
+
+  final Tarea tarea;
+  final AgendaViewModel vm;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: p.surface,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Row(
+        children: [
+          Material(
+            color: p.tabTrack,
+            borderRadius: BorderRadius.circular(16),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(16),
+              onTap: () => Navigator.of(context).pop(),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 10,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.arrow_back_rounded,
+                      size: context.medida(34),
+                      color: p.primary,
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      'Volver',
+                      style: TextStyle(
+                        fontSize: context.letra(Letra.normal),
+                        fontWeight: FontWeight.w800,
+                        color: p.primary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 16),
+          PictogramaImagen(
+            url: tarea.pictogramas.isNotEmpty
+                ? tarea.pictogramas.first.urlResuelta
+                : null,
+            id: tarea.pictogramaId,
+            consulta: tarea.nombre,
+            size: context.medida(64),
+            iconoReserva: Icons.event_note_outlined,
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Text(
+              tarea.nombre,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: context.letra(Letra.titulo),
+                fontWeight: FontWeight.w800,
+                color: p.textDark,
+              ),
+            ),
+          ),
+          Text(
+            '${Tarea.hhmm(tarea.horaInicio)} - ${Tarea.hhmm(tarea.horaFinal)}',
+            style: TextStyle(
+              fontSize: context.letra(Letra.normal),
+              fontWeight: FontWeight.w800,
+              color: p.primary,
+            ),
+          ),
+          if (vm.esCompletada(tarea)) ...[
+            const SizedBox(width: 12),
+            Icon(Icons.check_circle, color: p.green, size: context.medida(40)),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Un paso: número y dibujo arriba, el texto en medio y el botón abajo.
+/// Hecho: verde y tachado. El que toca: borde de color. Los demás: con candado.
+class _PasoCard extends StatelessWidget {
+  const _PasoCard({
+    super.key,
+    required this.paso,
+    required this.numero,
+    required this.hecho,
+    required this.toca,
+    required this.onMarcar,
+    required this.onDesmarcar,
+  });
+
+  final Paso paso;
+  final int numero;
+  final bool hecho;
+  final bool toca;
+  final VoidCallback onMarcar;
+  final VoidCallback? onDesmarcar;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final bloqueado = !hecho && !toca;
+
+    return Semantics(
+      label:
+          'Paso $numero: ${paso.descripcion}. '
+          '${hecho ? 'Hecho' : (toca ? 'Es el que toca' : 'Todavía no')}',
+      child: Opacity(
+        opacity: bloqueado ? 0.45 : 1,
+        child: Container(
+          padding: EdgeInsets.all(toca ? 12 - 2.5 : 12),
+          decoration: BoxDecoration(
+            color: hecho ? p.greenSoft : (toca ? p.cardTint : p.background),
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(
+              color: hecho ? p.green : (toca ? p.primary : p.divider),
+              width: toca ? 4 : 1.5,
+            ),
+          ),
+          child: LayoutBuilder(
+            builder: (context, c) {
+              final picto = math.min(c.maxWidth * 0.62, c.maxHeight * 0.38);
+              final altoBoton = context.medida(84);
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      CircleAvatar(
+                        radius: context.medida(20),
+                        backgroundColor: hecho ? p.green : p.primary,
+                        child: Text(
+                          '$numero',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: context.letra(Letra.detalle),
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                      const Spacer(),
+                      if (bloqueado)
+                        Icon(
+                          Icons.lock_outline,
+                          size: context.medida(30),
+                          color: p.textSoft,
+                        ),
+                    ],
+                  ),
+                  Center(
+                    child: PictogramaImagen(
+                      id: paso.pictogramaId,
+                      consulta: paso.descripcion,
+                      size: picto,
+                      iconoReserva: Icons.checklist,
+                      opacidad: hecho ? 0.6 : 1,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Expanded(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.topCenter,
+                      child: SizedBox(
+                        width: c.maxWidth,
+                        child: Text(
+                          paso.descripcion,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: context.letra(Letra.destacado),
+                            fontWeight: FontWeight.w800,
+                            height: 1.1,
+                            color: hecho ? p.textSoft : p.textDark,
+                            decoration: hecho
+                                ? TextDecoration.lineThrough
+                                : TextDecoration.none,
+                            decorationThickness: 3,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  _boton(context, altoBoton),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _boton(BuildContext context, double alto) {
+    final p = context.palette;
+    final onTap = hecho ? onDesmarcar : (toca ? onMarcar : null);
+    return Semantics(
+      container: true,
+      button: true,
+      enabled: onTap != null,
+      label: hecho
+          ? (onDesmarcar != null ? 'Desmarcar paso' : 'Paso hecho')
+          : (toca ? 'Marcar paso como hecho' : 'Todavía no'),
+      excludeSemantics: true,
+      child: Material(
+        color: hecho ? p.green : (toca ? p.checkEmpty : p.divider),
+        borderRadius: BorderRadius.circular(alto),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(alto),
+          onTap: onTap,
+          child: SizedBox(
+            height: alto,
+            child: Icon(
+              hecho || toca ? Icons.check_rounded : Icons.lock_outline,
+              size: alto * 0.7,
+              color: hecho ? Colors.white : p.surface,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// El último "paso": terminar la tarea. Se habilita al hacer todos los demás.
+class _FinalCard extends StatelessWidget {
+  const _FinalCard({
+    required this.hecha,
+    required this.toca,
+    required this.onTerminar,
+  });
+
+  final bool hecha;
+  final bool toca;
+  final VoidCallback onTerminar;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final bloqueada = !hecha && !toca;
+    final alto = context.medida(84);
+
+    return Opacity(
+      opacity: bloqueada ? 0.45 : 1,
+      child: Container(
+        padding: EdgeInsets.all(toca ? 12 - 2.5 : 12),
+        decoration: BoxDecoration(
+          color: hecha ? p.greenSoft : (toca ? p.cardTint : p.background),
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(
+            color: hecha ? p.green : (toca ? p.primary : p.divider),
+            width: toca ? 4 : 1.5,
+          ),
+        ),
+        child: LayoutBuilder(
+          builder: (context, c) {
+            final icono = math.min(c.maxWidth * 0.55, c.maxHeight * 0.38);
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    const Spacer(),
+                    if (bloqueada)
+                      Icon(
+                        Icons.lock_outline,
+                        size: context.medida(30),
+                        color: p.textSoft,
+                      ),
+                  ],
+                ),
+                Icon(
+                  Icons.emoji_events_rounded,
+                  size: icono,
+                  color: bloqueada ? p.textSoft : p.amber,
+                ),
+                const SizedBox(height: 8),
+                Expanded(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.topCenter,
+                    child: SizedBox(
+                      width: c.maxWidth,
+                      child: Text(
+                        hecha ? '¡Tarea hecha!' : '¡Terminé!',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: context.letra(Letra.destacado),
+                          fontWeight: FontWeight.w800,
+                          color: p.textDark,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Semantics(
+                  container: true,
+                  button: true,
+                  enabled: toca,
+                  label: hecha
+                      ? 'Tarea hecha'
+                      : (toca ? 'Terminar la tarea' : 'Todavía no'),
+                  excludeSemantics: true,
+                  child: Material(
+                    color: hecha ? p.green : (toca ? p.checkEmpty : p.divider),
+                    borderRadius: BorderRadius.circular(alto),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(alto),
+                      onTap: toca ? onTerminar : null,
+                      child: SizedBox(
+                        height: alto,
+                        child: Icon(
+                          hecha || toca
+                              ? Icons.check_rounded
+                              : Icons.lock_outline,
+                          size: alto * 0.7,
+                          color: hecha ? Colors.white : p.surface,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _BotonEscuchar extends StatelessWidget {
+  const _BotonEscuchar({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Semantics(
+      button: true,
+      label: 'Escuchar el paso que toca',
+      excludeSemantics: true,
+      child: Material(
+        color: p.green,
+        shape: const CircleBorder(),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: onTap,
+          child: SizedBox(
+            width: context.medida(58),
+            height: context.medida(58),
+            child: Icon(
+              Icons.volume_up_rounded,
+              color: Colors.white,
+              size: context.medida(34),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

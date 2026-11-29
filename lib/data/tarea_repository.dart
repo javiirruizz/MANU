@@ -152,6 +152,31 @@ class TareaRepository {
     });
   }
 
+  /// Solo se escribe la entrada del alumno: no toca el avance de los demás.
+  Future<void> marcarPaso(
+    String tareaId,
+    String alumnoId,
+    String pasoId,
+  ) async {
+    final db = _firestore;
+    if (db == null) return;
+    await db.collection('tareas').doc(tareaId).update({
+      'pasosHechos.$alumnoId': FieldValue.arrayUnion([pasoId]),
+    });
+  }
+
+  Future<void> desmarcarPaso(
+    String tareaId,
+    String alumnoId,
+    String pasoId,
+  ) async {
+    final db = _firestore;
+    if (db == null) return;
+    await db.collection('tareas').doc(tareaId).update({
+      'pasosHechos.$alumnoId': FieldValue.arrayRemove([pasoId]),
+    });
+  }
+
   /// El tutor da la tarea por terminada para todos sus alumnos.
   Future<void> cerrarTarea(String tareaId, List<String> alumnoIds) async {
     final db = _firestore;
