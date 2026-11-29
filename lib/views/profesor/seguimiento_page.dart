@@ -13,8 +13,25 @@ import '../widgets/pictograma_imagen.dart';
 
 /// HU 29: panel de seguimiento integral del alumno (progreso y emociones).
 /// Muestra una semana (por defecto la actual); el profesor puede cambiarla.
+///
+/// El familiar lo ve dentro de su pantalla, solo con sus hijos y en modo
+/// lectura (no hay botones para cambiar nada).
 class SeguimientoPage extends StatefulWidget {
-  const SeguimientoPage({super.key});
+  const SeguimientoPage({
+    super.key,
+    this.alumnoIds,
+    this.incrustado = false,
+    this.tareaRepository,
+  });
+
+  /// Si se indica, solo se muestran estos alumnos (los hijos del familiar).
+  final List<String>? alumnoIds;
+
+  /// Sin barra de título propia, para ir dentro de una pestaña.
+  final bool incrustado;
+
+  /// Solo para pruebas: fuente de tareas alternativa.
+  final TareaRepository? tareaRepository;
 
   @override
   State<SeguimientoPage> createState() => _SeguimientoPageState();
@@ -46,7 +63,7 @@ class _SeguimientoPageState extends State<SeguimientoPage> {
   ];
 
   final _usuarios = UsuarioRepository();
-  final _tareas = TareaRepository();
+  late final _tareas = widget.tareaRepository ?? TareaRepository();
 
   List<Usuario> _alumnos = [];
   Usuario? _seleccionado;
@@ -88,7 +105,10 @@ class _SeguimientoPageState extends State<SeguimientoPage> {
 
   Future<void> _cargarAlumnos() async {
     try {
-      final lista = await _usuarios.getAlumnos();
+      final permitidos = widget.alumnoIds;
+      final lista = (await _usuarios.getAlumnos())
+          .where((a) => permitidos == null || permitidos.contains(a.id))
+          .toList();
       lista.sort((a, b) => a.nombre.compareTo(b.nombre));
       if (!mounted) return;
       setState(() {
@@ -167,6 +187,26 @@ class _SeguimientoPageState extends State<SeguimientoPage> {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    final contenido = _cargandoAlumnos
+        ? const Center(child: CircularProgressIndicator())
+        : _alumnos.isEmpty
+        ? Center(child: Text(_error ?? 'Todavía no hay alumnos.'))
+        : Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Con un solo alumno (un familiar con un hijo) sobra la lista
+                if (_alumnos.length > 1) ...[
+                  SizedBox(width: 270, child: _listaAlumnos(p)),
+                  const SizedBox(width: 12),
+                ],
+                Expanded(child: _detalle(p)),
+              ],
+            ),
+          );
+
+    if (widget.incrustado) return contenido;
     return Scaffold(
       appBar: AppBar(
         title: Text(
@@ -174,23 +214,7 @@ class _SeguimientoPageState extends State<SeguimientoPage> {
           style: TextStyle(color: p.primary, fontWeight: FontWeight.w800),
         ),
       ),
-      body: SafeArea(
-        child: _cargandoAlumnos
-            ? const Center(child: CircularProgressIndicator())
-            : _alumnos.isEmpty
-            ? Center(child: Text(_error ?? 'Todavía no hay alumnos.'))
-            : Padding(
-                padding: const EdgeInsets.all(12),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    SizedBox(width: 270, child: _listaAlumnos(p)),
-                    const SizedBox(width: 12),
-                    Expanded(child: _detalle(p)),
-                  ],
-                ),
-              ),
-      ),
+      body: SafeArea(child: contenido),
     );
   }
 
@@ -681,6 +705,29 @@ class _FilaTarea extends StatelessWidget {
                   '${_h(tarea.horaInicio)} - ${_h(tarea.horaFinal)}',
                   style: TextStyle(fontSize: 15, color: p.textSoft),
                 ),
+                const SizedBox(height: 4),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  children: [
+                    // Quién la creó: las de casa las pone el familiar
+                    _Etiqueta(
+                      texto: tarea.aulaId == 'Casa' ? 'Casa' : 'Colegio',
+                      icono: tarea.aulaId == 'Casa'
+                          ? Icons.home_outlined
+                          : Icons.school_outlined,
+                      color: tarea.aulaId == 'Casa' ? p.greenDark : p.primary,
+                    ),
+                    if (tarea.tienePasos)
+                      _Etiqueta(
+                        texto:
+                            '${tarea.numPasosHechos(alumnoId)} de '
+                            '${tarea.pasosSecuencia.length} pasos',
+                        icono: Icons.checklist_rounded,
+                        color: p.textSoft,
+                      ),
+                  ],
+                ),
               ],
             ),
           ),
@@ -739,6 +786,44 @@ class _FilaTarea extends StatelessWidget {
                   ),
                 ),
               ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Etiqueta extends StatelessWidget {
+  const _Etiqueta({
+    required this.texto,
+    required this.icono,
+    required this.color,
+  });
+
+  final String texto;
+  final IconData icono;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icono, size: 16, color: color),
+          const SizedBox(width: 4),
+          Text(
+            texto,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w800,
+              color: color,
             ),
           ),
         ],

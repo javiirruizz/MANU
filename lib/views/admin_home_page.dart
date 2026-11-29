@@ -15,7 +15,6 @@ import '../viewmodels/usuario_view_model.dart';
 import 'agenda_page.dart';
 import 'profesor/seguimiento_page.dart';
 import 'widgets/confirmar_salida.dart';
-import 'widgets/avatar_usuario.dart';
 import 'widgets/perfil_dialog.dart';
 import 'alta_usuario_page.dart';
 import 'profesor/gestor_tareas_screen.dart';
@@ -25,7 +24,7 @@ import 'widgets/gestion_menu_dialog.dart';
 import 'widgets/gestion_roles_dialog.dart';
 import 'widgets/pictograma_selector_dialog.dart';
 import 'familiar/conversaciones_page.dart';
-import 'widgets/insignia_mensajes.dart';
+import 'widgets/panel_inicio.dart';
 
 class AdminHomePage extends StatelessWidget {
   const AdminHomePage({super.key});
@@ -83,10 +82,10 @@ class AdminHomePage extends StatelessWidget {
       );
     }
 
-    final accesos = <_Acceso>[
+    final accesos = <AccesoPanel>[
       // --- Planificar Tareas (acceso principal) ---
       if (user.tienePermiso(PermisoUsuario.gestionarTareas))
-        _Acceso(
+        AccesoPanel(
           icono: Icons.add_task,
           titulo: 'Planificar tareas',
           detalle: 'Crear y asignar la agenda',
@@ -109,7 +108,7 @@ class AdminHomePage extends StatelessWidget {
 
       // --- Gestión de Usuarios ---
       if (user.tienePermiso(PermisoUsuario.gestionarUsuarios))
-        _Acceso(
+        AccesoPanel(
           icono: Icons.person_add,
           titulo: 'Gestión de usuarios',
           detalle: 'Altas, ediciones y bajas',
@@ -129,7 +128,7 @@ class AdminHomePage extends StatelessWidget {
       // --- Crear y Gestionar Clases ---
       if (user.esAdministrador ||
           user.tienePermiso(PermisoUsuario.gestionarAulas))
-        _Acceso(
+        AccesoPanel(
           icono: Icons.school_outlined,
           titulo: 'Crear clase',
           detalle: 'Añadir y gestionar clases',
@@ -143,7 +142,7 @@ class AdminHomePage extends StatelessWidget {
 
       // --- Roles y Permisos ---
       if (user.tienePermiso(PermisoUsuario.gestionarRolesYPermisos))
-        _Acceso(
+        AccesoPanel(
           icono: Icons.security,
           titulo: 'Roles y permisos',
           detalle: 'Quién puede hacer qué',
@@ -160,7 +159,7 @@ class AdminHomePage extends StatelessWidget {
 
       // --- Gestión del Menú Semanal (HU 12) ---
       if (user.tienePermiso(PermisoUsuario.gestionarMenu))
-        _Acceso(
+        AccesoPanel(
           icono: Icons.restaurant_menu,
           titulo: 'Menú semanal',
           detalle: 'Publicar el menú del comedor',
@@ -174,7 +173,7 @@ class AdminHomePage extends StatelessWidget {
 
       // --- Biblioteca de Pictogramas (HU 05) ---
       if (user.tienePermiso(PermisoUsuario.gestionarPictogramas))
-        _Acceso(
+        AccesoPanel(
           icono: Icons.photo_library_outlined,
           titulo: 'Biblioteca de pictogramas',
           detalle: 'Buscar y subir imágenes',
@@ -200,7 +199,7 @@ class AdminHomePage extends StatelessWidget {
 
       // --- Enviar Aviso Push Personalizado (HU 35) ---
       if (user.tienePermiso(PermisoUsuario.gestionarTareas))
-        _Acceso(
+        AccesoPanel(
           icono: Icons.notifications_active_outlined,
           titulo: 'Enviar aviso urgente',
           detalle: 'Notificación a las familias',
@@ -217,7 +216,7 @@ class AdminHomePage extends StatelessWidget {
 
       // --- Panel de seguimiento (HU 29) ---
       if (user.tienePermiso(PermisoUsuario.verSeguimiento))
-        _Acceso(
+        AccesoPanel(
           icono: Icons.insights_outlined,
           titulo: 'Panel de seguimiento',
           detalle: 'Progreso y emociones',
@@ -229,7 +228,7 @@ class AdminHomePage extends StatelessWidget {
         ),
 
       if (user.rol == RolUsuario.profesor)
-        _Acceso(
+        AccesoPanel(
           icono: Icons.chat_bubble_outline,
           titulo: 'Mensajes',
           detalle: 'Hablar con las familias',
@@ -242,7 +241,7 @@ class AdminHomePage extends StatelessWidget {
         ),
 
       // --- Mi perfil (HU 06) ---
-      _Acceso(
+      AccesoPanel(
         icono: Icons.account_circle_outlined,
         titulo: 'Mi perfil y foto',
         detalle: 'Tus datos y tu imagen',
@@ -252,7 +251,7 @@ class AdminHomePage extends StatelessWidget {
       ),
 
       // --- Ver la Agenda ---
-      _Acceso(
+      AccesoPanel(
         icono: Icons.calendar_today,
         titulo: 'Vista previa de la agenda',
         detalle: 'Así la ven los alumnos',
@@ -288,30 +287,14 @@ class AdminHomePage extends StatelessWidget {
             child: ListView(
               padding: const EdgeInsets.all(20),
               children: [
-                _Cabecera(user: user),
-                const SizedBox(height: 20),
-                LayoutBuilder(
-                  builder: (context, c) {
-                    const hueco = 14.0;
-                    final columnas = c.maxWidth >= 760
-                        ? 3
-                        : (c.maxWidth >= 480 ? 2 : 1);
-                    final ancho =
-                        (c.maxWidth - hueco * (columnas - 1)) / columnas;
-                    return Wrap(
-                      spacing: hueco,
-                      runSpacing: hueco,
-                      children: [
-                        for (final a in accesos)
-                          SizedBox(
-                            width: ancho,
-                            height: 112,
-                            child: _TarjetaAcceso(acceso: a),
-                          ),
-                      ],
-                    );
-                  },
+                CabeceraPanel(
+                  user: user,
+                  etiqueta: user.esAdministrador
+                      ? 'Administración'
+                      : 'Profesorado',
                 ),
+                const SizedBox(height: 20),
+                CuadriculaAccesos(accesos: accesos),
                 if (user.tienePermiso(PermisoUsuario.gestionarTareas)) ...[
                   const SizedBox(height: 16),
                   Center(
@@ -330,162 +313,5 @@ class AdminHomePage extends StatelessWidget {
         ),
       ),
     );
-  }
-}
-
-/// Datos de una tarjeta del panel.
-class _Acceso {
-  const _Acceso({
-    required this.icono,
-    required this.titulo,
-    required this.detalle,
-    required this.fondo,
-    required this.color,
-    required this.onTap,
-    this.destacada = false,
-    this.conInsignia = false,
-  });
-
-  final IconData icono;
-  final String titulo;
-  final String detalle;
-  final Color fondo;
-  final Color color;
-  final VoidCallback onTap;
-  final bool destacada;
-  final bool conInsignia;
-}
-
-class _Cabecera extends StatelessWidget {
-  const _Cabecera({required this.user});
-
-  final Usuario user;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: p.surface,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(
-        children: [
-          InkWell(
-            customBorder: const CircleBorder(),
-            onTap: () => mostrarPerfil(context),
-            child: AvatarUsuario(
-              nombre: user.nombre,
-              fotoUrl: user.fotoUrl,
-              size: 80,
-            ),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Hola, ${user.nombre}',
-                  style: TextStyle(
-                    fontSize: 28,
-                    fontWeight: FontWeight.w800,
-                    color: p.textDark,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: p.badge,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Text(
-                    user.esAdministrador ? 'Administración' : 'Profesorado',
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
-                      color: p.primary,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _TarjetaAcceso extends StatelessWidget {
-  const _TarjetaAcceso({required this.acceso});
-
-  final _Acceso acceso;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    final textoTitulo = acceso.destacada ? Colors.white : p.textDark;
-    final textoDetalle = acceso.destacada ? Colors.white70 : p.textSoft;
-
-    final tarjeta = Material(
-      color: acceso.fondo,
-      borderRadius: BorderRadius.circular(20),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(20),
-        onTap: acceso.onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            children: [
-              Container(
-                width: 64,
-                height: 64,
-                decoration: BoxDecoration(
-                  color: acceso.destacada ? Colors.white24 : p.surface,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(acceso.icono, size: 34, color: acceso.color),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      acceso.titulo,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 19,
-                        fontWeight: FontWeight.w800,
-                        color: textoTitulo,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      acceso.detalle,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 14, color: textoDetalle),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-
-    if (!acceso.conInsignia) return tarjeta;
-    final uid = context.read<AuthViewModel>().usuario?.id;
-    return uid == null ? tarjeta : InsigniaMensajes(uid: uid, child: tarjeta);
   }
 }
