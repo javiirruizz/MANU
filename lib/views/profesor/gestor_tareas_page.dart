@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_colors.dart';
@@ -1393,18 +1395,9 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
               SizedBox(
                 width: double.infinity,
                 height: 60,
-                child: ElevatedButton.icon(
-                  icon: _guardando
-                      ? const SizedBox(
-                          width: 22,
-                          height: 22,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2.5,
-                            color: Colors.white,
-                          ),
-                        )
-                      : Icon(esEdicion ? Icons.edit : Icons.save_outlined),
-                  label: Text(
+                // Solo texto, sin icono
+                child: ElevatedButton(
+                  child: Text(
                     _guardando
                         ? 'Guardando...'
                         : (esEdicion ? 'Guardar Cambios' : 'Asignar Tarea'),
@@ -1716,14 +1709,36 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
         );
       },
     );
-    if (pick != null) {
+    if (pick == null || !mounted) return;
+
+    int minutos(TimeOfDay t) => t.hour * 60 + t.minute;
+    TimeOfDay deMinutos(int m) {
+      final c = m.clamp(0, 23 * 60 + 59);
+      return TimeOfDay(hour: c ~/ 60, minute: c % 60);
+    }
+
+    if (esInicio) {
+      // La hora de fin se mueve sola detrás, con la misma duración que había
+      final duracion = math.max(
+        30,
+        minutos(_horaFin) - minutos(_horaInicio),
+      );
       setState(() {
-        if (esInicio) {
-          _horaInicio = pick;
-        } else {
-          _horaFin = pick;
-        }
+        _horaInicio = pick;
+        _horaFin = deMinutos(minutos(pick) + duracion);
       });
+    } else if (minutos(pick) <= minutos(_horaInicio)) {
+      // No se acepta una hora de fin anterior (o igual) a la de inicio
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'La tarea tiene que terminar después de las '
+            '${_horaInicio.format(context)}.',
+          ),
+        ),
+      );
+    } else {
+      setState(() => _horaFin = pick);
     }
   }
 

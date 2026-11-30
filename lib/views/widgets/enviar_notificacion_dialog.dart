@@ -3,10 +3,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_colors.dart';
 import '../../data/notificacion_repository.dart';
-import '../../data/pictograma_repository.dart';
 import '../../models/notificacion.dart';
-import '../../models/pictograma.dart';
 import '../../models/usuario.dart';
+import '../../data/pictograma_repository.dart';
+import '../../data/recursos_propios.dart';
+import '../../models/pictograma.dart';
+import 'pictograma_imagen.dart';
 import 'pictograma_selector_dialog.dart';
 
 enum DestinoNotificacion { alumno, familiares }
@@ -29,17 +31,17 @@ class EnviarNotificacionDialog extends StatefulWidget {
 class _EnviarNotificacionDialogState extends State<EnviarNotificacionDialog> {
   final _mensajeCtrl = TextEditingController();
   final _notiService = NotificacionService();
-  final _pictoRepo = PictogramaRepository(
-    firestore: FirebaseFirestore.instance,
-  );
 
   DestinoNotificacion _destino = DestinoNotificacion.alumno;
   List<Usuario> _alumnos = [];
   List<Usuario> _familiares = [];
   String? _alumnoSeleccionadoId;
-  Pictograma? _pictogramaSeleccionado;
   bool _cargandoDatos = true;
   bool _enviando = false;
+
+  /// Pictograma de la biblioteca propia, si el profesor elige uno.
+  /// Si no, se pone solo según el mensaje.
+  Pictograma? _pictogramaBiblioteca;
 
   static const _plantillasAlumno = [
     'Es hora de recoger',
@@ -77,9 +79,7 @@ class _EnviarNotificacionDialogState extends State<EnviarNotificacionDialog> {
         .map((d) => Usuario.fromMap(d.id, d.data()))
         .toList();
 
-    final alumnos = usuarios
-        .where((u) => u.rol == RolUsuario.alumno)
-        .toList()
+    final alumnos = usuarios.where((u) => u.rol == RolUsuario.alumno).toList()
       ..sort((a, b) => a.nombre.compareTo(b.nombre));
 
     final familiares = usuarios
@@ -99,21 +99,23 @@ class _EnviarNotificacionDialogState extends State<EnviarNotificacionDialog> {
 
   List<Usuario> _familiaresDelAlumno(String? alumnoId) {
     if (alumnoId == null) return const [];
-    return _familiares
-        .where((f) => f.alumnoIds.contains(alumnoId))
-        .toList();
+    return _familiares.where((f) => f.alumnoIds.contains(alumnoId)).toList();
   }
 
-  Future<void> _seleccionarPictograma() async {
+  /// Abre la biblioteca de pictogramas (la de ARASAAC y los subidos por el
+  /// colegio). Desde ahí también se pueden subir nuevos.
+  Future<void> _abrirBiblioteca() async {
     final elegido = await showDialog<Pictograma>(
       context: context,
       builder: (_) => PictogramaSelectorDialog(
-        repository: _pictoRepo,
+        repository: PictogramaRepository(),
         consultaInicial: _mensajeCtrl.text.trim(),
       ),
     );
+    // Si se ha subido alguno nuevo, que se use ya en toda la app
+    RecursosPropios.instance.recargar();
     if (elegido != null && mounted) {
-      setState(() => _pictogramaSeleccionado = elegido);
+      setState(() => _pictogramaBiblioteca = elegido);
     }
   }
 
@@ -159,12 +161,13 @@ class _EnviarNotificacionDialogState extends State<EnviarNotificacionDialog> {
           ? 'Aviso sobre ${alumno.nombre} (${widget.tutorNombre})'
           : 'Aviso de ${widget.tutorNombre}',
       mensaje: texto,
+      // Sin pictograma de la biblioteca, se busca solo a partir del mensaje
       pictogramaId: esParaFamiliares
           ? null
-          : _pictogramaSeleccionado?.idPictograma,
+          : _pictogramaBiblioteca?.idPictograma,
       pictogramaUrl: esParaFamiliares
           ? null
-          : _pictogramaSeleccionado?.urlResuelta,
+          : _pictogramaBiblioteca?.urlResuelta,
       emisorId: widget.tutorId,
       emisorNombre: widget.tutorNombre,
       urgente: true,
@@ -342,67 +345,51 @@ class _EnviarNotificacionDialogState extends State<EnviarNotificacionDialog> {
                       ),
                     ),
 
-                    // 4. Pictograma de ARASAAC (solo para avisos al alumno)
+                    // 4. Pictograma automático (solo para avisos al alumno):
+                    // se busca solo a partir del mensaje, primero en los
+                    // pictogramas propios del colegio y después en ARASAAC.
                     if (!esParaFamiliares) ...[
                       const SizedBox(height: 14),
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: AppColors.cardBlue,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 64,
-                              height: 64,
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: _pictogramaSeleccionado != null
-                                  ? ClipRRect(
-                                      borderRadius: BorderRadius.circular(10),
-                                      child: Image.network(
-                                        _pictogramaSeleccionado!.urlResuelta,
-                                        fit: BoxFit.cover,
-                                      ),
+                      ValueListenableBuilder<TextEditingValue>(
+                        valueListenable: _mensajeCtrl,
+                        builder: (_, valor, _) {
+                          final texto = valor.text.trim();
+                          final elegido = _pictogramaBiblioteca;
+                          return Row(
+                            children: [
+                              // El de la biblioteca si se ha elegido uno;
+                              // si no, el que sale solo según el mensaje
+                              elegido != null
+                                  ? PictogramaImagen(
+                                      key: ValueKey(elegido.idPictograma),
+                                      url: elegido.urlResuelta,
+                                      size: 64,
                                     )
-                                  : const Icon(
-                                      Icons.image_search,
-                                      color: AppColors.primary,
-                                      size: 32,
+                                  : PictogramaImagen(
+                                      key: ValueKey(texto),
+                                      consulta: texto,
+                                      size: 64,
+                                      iconoReserva: Icons.image_outlined,
                                     ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const Text(
-                                    'Pictograma de apoyo (ARASAAC)',
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                  Text(
-                                    _pictogramaSeleccionado?.nombre ??
-                                        'Ninguno seleccionado',
-                                    style: const TextStyle(
-                                      fontSize: 13,
-                                      color: AppColors.textSoft,
-                                    ),
-                                  ),
-                                ],
+                              const SizedBox(width: 12),
+                              OutlinedButton.icon(
+                                onPressed: _abrirBiblioteca,
+                                icon: const Icon(Icons.photo_library_outlined),
+                                label: const Text('Biblioteca de pictogramas'),
                               ),
-                            ),
-                            OutlinedButton.icon(
-                              onPressed: _seleccionarPictograma,
-                              icon: const Icon(Icons.add_photo_alternate),
-                              label: const Text('Elegir'),
-                            ),
-                          ],
-                        ),
+                              if (elegido != null) ...[
+                                const SizedBox(width: 4),
+                                IconButton(
+                                  tooltip: 'Quitar y usar el automático',
+                                  onPressed: () => setState(
+                                    () => _pictogramaBiblioteca = null,
+                                  ),
+                                  icon: const Icon(Icons.close),
+                                ),
+                              ],
+                            ],
+                          );
+                        },
                       ),
                     ],
                   ],
@@ -417,8 +404,8 @@ class _EnviarNotificacionDialogState extends State<EnviarNotificacionDialog> {
         FilledButton.icon(
           onPressed:
               _enviando || (esParaFamiliares && familiaresVinculados.isEmpty)
-                  ? null
-                  : _enviar,
+              ? null
+              : _enviar,
           icon: const Icon(Icons.send),
           label: Text(_enviando ? 'Enviando...' : 'Enviar aviso'),
         ),

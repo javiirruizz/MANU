@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
@@ -82,22 +83,33 @@ class _CrearTareaDialogState extends State<_CrearTareaDialog> {
   static String _texto(TimeOfDay t) =>
       '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
 
+  /// [minutos] desde medianoche como hora (como mucho, las 23:59).
+  static TimeOfDay _deMinutos(int minutos) {
+    final m = minutos.clamp(0, 23 * 60 + 59);
+    return TimeOfDay(hour: m ~/ 60, minute: m % 60);
+  }
+
+  /// Al elegir la hora de inicio, la de fin se pone sola a continuación
+  /// (con la misma duración que había). La de fin nunca puede ser anterior.
   Future<void> _elegirHora({required bool inicio}) async {
     final elegida = await showTimePicker(
       context: context,
       initialTime: inicio ? _inicio : _fin,
       helpText: inicio ? '¿A qué hora empieza?' : '¿A qué hora termina?',
     );
-    if (elegida == null) return;
+    if (elegida == null || !mounted) return;
     setState(() {
       if (inicio) {
+        final duracion = math.max(30, _minutos(_fin) - _minutos(_inicio));
         _inicio = elegida;
-        if (_minutos(_fin) <= _minutos(_inicio)) {
-          final m = _minutos(_inicio) + 30;
-          _fin = TimeOfDay(hour: (m ~/ 60).clamp(0, 23), minute: m % 60);
-        }
+        _fin = _deMinutos(_minutos(_inicio) + duracion);
+        _error = null;
+      } else if (_minutos(elegida) <= _minutos(_inicio)) {
+        // No se acepta: se deja la hora de fin que había
+        _error = 'Tiene que terminar después de las ${_texto(_inicio)}.';
       } else {
         _fin = elegida;
+        _error = null;
       }
     });
   }

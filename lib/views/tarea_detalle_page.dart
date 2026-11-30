@@ -13,6 +13,9 @@ import 'widgets/routine_section.dart';
 
 /// Abre la tarea a pantalla completa. La pantalla nueva no ve los providers
 /// de la agenda, así que se le pasa el ViewModel.
+///
+/// En la agenda del alumno ya no se usa: la tarea se abre dentro del mismo
+/// recuadro de las tareas (ver [TareaDetalle]).
 Future<void> abrirTarea(BuildContext context, Tarea tarea) {
   final vm = context.read<AgendaViewModel>();
   return Navigator.of(context).push(
@@ -25,19 +28,49 @@ Future<void> abrirTarea(BuildContext context, Tarea tarea) {
   );
 }
 
-/// Dentro de una tarea: sus pasos en fila, con el mismo aspecto que "Hoy".
-/// Solo se puede marcar el paso que toca. Si no tiene pasos, se ve la
-/// tarea en grande.
-class TareaDetallePage extends StatefulWidget {
+/// La tarea a pantalla completa (envuelve a [TareaDetalle]).
+class TareaDetallePage extends StatelessWidget {
   const TareaDetallePage({super.key, required this.tareaId});
 
   final String tareaId;
 
   @override
-  State<TareaDetallePage> createState() => _TareaDetallePageState();
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: context.palette.background,
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: TareaDetalle(
+            tareaId: tareaId,
+            onCerrar: () => Navigator.of(context).pop(),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
-class _TareaDetallePageState extends State<TareaDetallePage> {
+/// Dentro de una tarea: sus pasos en fila, con el mismo aspecto que "Hoy".
+/// Solo se puede marcar el paso que toca. Si no tiene pasos, se ve la
+/// tarea en grande. Se muestra dentro del recuadro de las tareas, así que
+/// el alumno no cambia de pantalla mientras va haciendo los pasos;
+/// [onCerrar] vuelve a la lista de tareas.
+class TareaDetalle extends StatefulWidget {
+  const TareaDetalle({
+    super.key,
+    required this.tareaId,
+    required this.onCerrar,
+  });
+
+  final String tareaId;
+  final VoidCallback onCerrar;
+
+  @override
+  State<TareaDetalle> createState() => _TareaDetalleState();
+}
+
+class _TareaDetalleState extends State<TareaDetalle> {
   static const _separacion = 12.0;
 
   int _pagina = 0;
@@ -47,41 +80,33 @@ class _TareaDetallePageState extends State<TareaDetallePage> {
 
   Future<void> _terminar(AgendaViewModel vm, Tarea tarea) async {
     final ok = await vm.completarTarea(tarea.id);
-    if (ok && mounted) Navigator.of(context).pop();
+    if (ok && mounted) widget.onCerrar();
   }
 
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<AgendaViewModel>();
-    final p = context.palette;
     final tarea = vm.tareaPorId(widget.tareaId);
 
-    return Scaffold(
-      backgroundColor: p.background,
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: tarea == null
-              ? Center(
-                  child: Text(
-                    'Esta tarea ya no está en tu agenda.',
-                    style: TextStyle(fontSize: context.letra(Letra.normal)),
-                  ),
-                )
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _Cabecera(tarea: tarea, vm: vm),
-                    const SizedBox(height: 12),
-                    Expanded(
-                      child: tarea.tienePasos
-                          ? _pasos(context, vm, tarea)
-                          : _sinPasos(context, vm, tarea),
-                    ),
-                  ],
-                ),
+    if (tarea == null) {
+      return Center(
+        child: Text(
+          'Esta tarea ya no está en tu agenda.',
+          style: TextStyle(fontSize: context.letra(Letra.normal)),
         ),
-      ),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _Cabecera(tarea: tarea, vm: vm, onVolver: widget.onCerrar),
+        const SizedBox(height: 12),
+        Expanded(
+          child: tarea.tienePasos
+              ? _pasos(context, vm, tarea)
+              : _sinPasos(context, vm, tarea),
+        ),
+      ],
     );
   }
 
@@ -291,10 +316,15 @@ class _TareaDetallePageState extends State<TareaDetallePage> {
 
 /// Arriba: volver, el dibujo y el nombre de la tarea, y su hora.
 class _Cabecera extends StatelessWidget {
-  const _Cabecera({required this.tarea, required this.vm});
+  const _Cabecera({
+    required this.tarea,
+    required this.vm,
+    required this.onVolver,
+  });
 
   final Tarea tarea;
   final AgendaViewModel vm;
+  final VoidCallback onVolver;
 
   @override
   Widget build(BuildContext context) {
@@ -312,7 +342,7 @@ class _Cabecera extends StatelessWidget {
             borderRadius: BorderRadius.circular(16),
             child: InkWell(
               borderRadius: BorderRadius.circular(16),
-              onTap: () => Navigator.of(context).pop(),
+              onTap: onVolver,
               child: Padding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 16,

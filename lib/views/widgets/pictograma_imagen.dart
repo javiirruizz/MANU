@@ -2,13 +2,15 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_colors.dart';
 import '../../data/arasaac_service.dart';
+import '../../data/recursos_propios.dart';
 
 /// Muestra un pictograma dentro de un recuadro blanco.
 ///
 /// Se resuelve en este orden:
 ///  1. [url] (imagen directa, p. ej. un PNG subido por el centro)
 ///  2. [id] numérico de ARASAAC
-///  3. [consulta]: palabra que se busca en ARASAAC
+///  3. [consulta]: primero en los pictogramas propios del colegio y, si no
+///     hay, en ARASAAC
 /// Si no hay imagen (o falla la conexión) se muestra [iconoReserva].
 class PictogramaImagen extends StatefulWidget {
   const PictogramaImagen({
@@ -60,6 +62,12 @@ class _PictogramaImagenState extends State<PictogramaImagen> {
 
     final consulta = widget.consulta;
     if (consulta != null && consulta.trim().isNotEmpty) {
+      // Primero los pictogramas propios del colegio, después ARASAAC
+      final recursos = RecursosPropios.instance;
+      final propio = recursos.disponible
+          ? await recursos.buscarUrl(consulta)
+          : null;
+      if (propio != null) return propio;
       final encontrado = await ArasaacService.instance.buscarId(consulta);
       if (encontrado != null) return ArasaacService.urlImagen(encontrado);
     }

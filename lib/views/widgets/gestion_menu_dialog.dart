@@ -1,12 +1,9 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_colors.dart';
 import '../../data/menu_repository.dart';
-import '../../data/pictograma_repository.dart';
 import '../../models/menu.dart';
-import '../../models/pictograma.dart';
-import 'pictograma_selector_dialog.dart';
+import 'pictograma_imagen.dart';
 
 class GestionMenuDialog extends StatefulWidget {
   const GestionMenuDialog({
@@ -38,14 +35,6 @@ class _GestionMenuDialogState extends State<GestionMenuDialog> {
   final _p1Ctrl = TextEditingController();
   final _p2Ctrl = TextEditingController();
   final _postreCtrl = TextEditingController();
-
-  Pictograma? _picto1;
-  Pictograma? _picto2;
-  Pictograma? _pictoPostre;
-
-  final _pictoRepo = PictogramaRepository(
-    firestore: FirebaseFirestore.instance,
-  );
 
   @override
   void initState() {
@@ -93,48 +82,14 @@ class _GestionMenuDialogState extends State<GestionMenuDialog> {
         _p1Ctrl.text = m.primerPlato.nombre;
         _p2Ctrl.text = m.segundoPlato.nombre;
         _postreCtrl.text = m.postre.nombre;
-        _picto1 = m.primerPlato.pictogramaId != null
-            ? Pictograma(
-                idPictograma: m.primerPlato.pictogramaId!,
-                nombre: m.primerPlato.nombre,
-                imagenUrl: m.primerPlato.pictogramaUrl,
-              )
-            : null;
-        _picto2 = m.segundoPlato.pictogramaId != null
-            ? Pictograma(
-                idPictograma: m.segundoPlato.pictogramaId!,
-                nombre: m.segundoPlato.nombre,
-                imagenUrl: m.segundoPlato.pictogramaUrl,
-              )
-            : null;
-        _pictoPostre = m.postre.pictogramaId != null
-            ? Pictograma(
-                idPictograma: m.postre.pictogramaId!,
-                nombre: m.postre.nombre,
-                imagenUrl: m.postre.pictogramaUrl,
-              )
-            : null;
       });
     } else {
       setState(() {
         _p1Ctrl.clear();
         _p2Ctrl.clear();
         _postreCtrl.clear();
-        _picto1 = null;
-        _picto2 = null;
-        _pictoPostre = null;
       });
     }
-  }
-
-  Future<Pictograma?> _elegirPictograma(String textoInicial) async {
-    return showDialog<Pictograma>(
-      context: context,
-      builder: (_) => PictogramaSelectorDialog(
-        repository: _pictoRepo,
-        consultaInicial: textoInicial,
-      ),
-    );
   }
 
   Future<void> _guardar() async {
@@ -150,29 +105,18 @@ class _GestionMenuDialogState extends State<GestionMenuDialog> {
       id: widget.repository.buildDocId(widget.comedorId, _fechaSeleccionada),
       comedorId: widget.comedorId,
       fecha: _fechaSeleccionada,
-      primerPlato: PlatoMenu(
-        nombre: _p1Ctrl.text.trim(),
-        pictogramaId: _picto1?.idPictograma,
-        pictogramaUrl: _picto1?.urlResuelta,
-      ),
-      segundoPlato: PlatoMenu(
-        nombre: _p2Ctrl.text.trim(),
-        pictogramaId: _picto2?.idPictograma,
-        pictogramaUrl: _picto2?.urlResuelta,
-      ),
-      postre: PlatoMenu(
-        nombre: _postreCtrl.text.trim(),
-        pictogramaId: _pictoPostre?.idPictograma,
-        pictogramaUrl: _pictoPostre?.urlResuelta,
-      ),
+      primerPlato: PlatoMenu(nombre: _p1Ctrl.text.trim()),
+      segundoPlato: PlatoMenu(nombre: _p2Ctrl.text.trim()),
+      postre: PlatoMenu(nombre: _postreCtrl.text.trim()),
     );
 
     await widget.repository.guardarMenuDia(menu);
 
     if (!mounted) return;
-    setState(() => _guardando = false);
-
-    ScaffoldMessenger.of(context).showSnackBar(
+    // Se cierra la ventana y se avisa en la pantalla de debajo
+    final mensajero = ScaffoldMessenger.of(context);
+    Navigator.of(context).pop();
+    mensajero.showSnackBar(
       SnackBar(
         content: Text('Menú del ${_diasSemana[_diaSeleccionado]} guardado'),
         backgroundColor: AppColors.green,
@@ -180,11 +124,11 @@ class _GestionMenuDialogState extends State<GestionMenuDialog> {
     );
   }
 
+  /// Un plato: el nombre y, al lado, el pictograma que se pondrá solo
+  /// (primero los propios del colegio y, si no hay, ARASAAC).
   Widget _campoPlato({
     required String etiqueta,
     required TextEditingController controller,
-    required Pictograma? pictograma,
-    required ValueChanged<Pictograma?> onPictogramaChanged,
   }) {
     return Row(
       children: [
@@ -199,39 +143,13 @@ class _GestionMenuDialogState extends State<GestionMenuDialog> {
           ),
         ),
         const SizedBox(width: 10),
-        InkWell(
-          onTap: () async {
-            final elegido = await _elegirPictograma(controller.text);
-            if (elegido != null) onPictogramaChanged(elegido);
-          },
-          borderRadius: BorderRadius.circular(10),
-          child: Container(
-            width: 52,
-            height: 52,
-            decoration: BoxDecoration(
-              color: AppColors.cardBlue,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(
-                color: AppColors.primary.withValues(alpha: 0.4),
-              ),
-            ),
-            child: pictograma != null
-                ? ClipRRect(
-                    borderRadius: BorderRadius.circular(9),
-                    child: Image.network(
-                      pictograma.urlResuelta,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) =>
-                          const Icon(Icons.image, color: AppColors.primary),
-                    ),
-                  )
-                : const Tooltip(
-                    message: 'Asociar pictograma',
-                    child: Icon(
-                      Icons.add_photo_alternate_outlined,
-                      color: AppColors.primary,
-                    ),
-                  ),
+        ValueListenableBuilder<TextEditingValue>(
+          valueListenable: controller,
+          builder: (_, valor, _) => PictogramaImagen(
+            key: ValueKey(valor.text.trim()),
+            consulta: valor.text.trim(),
+            size: 52,
+            iconoReserva: Icons.restaurant,
           ),
         ),
       ],
@@ -262,26 +180,11 @@ class _GestionMenuDialogState extends State<GestionMenuDialog> {
                 }),
               ),
               const SizedBox(height: 16),
-              _campoPlato(
-                etiqueta: 'Primer plato',
-                controller: _p1Ctrl,
-                pictograma: _picto1,
-                onPictogramaChanged: (p) => setState(() => _picto1 = p),
-              ),
+              _campoPlato(etiqueta: 'Primer plato', controller: _p1Ctrl),
               const SizedBox(height: 12),
-              _campoPlato(
-                etiqueta: 'Segundo plato',
-                controller: _p2Ctrl,
-                pictograma: _picto2,
-                onPictogramaChanged: (p) => setState(() => _picto2 = p),
-              ),
+              _campoPlato(etiqueta: 'Segundo plato', controller: _p2Ctrl),
               const SizedBox(height: 12),
-              _campoPlato(
-                etiqueta: 'Postre',
-                controller: _postreCtrl,
-                pictograma: _pictoPostre,
-                onPictogramaChanged: (p) => setState(() => _pictoPostre = p),
-              ),
+              _campoPlato(etiqueta: 'Postre', controller: _postreCtrl),
             ],
           ),
         ),
@@ -291,10 +194,9 @@ class _GestionMenuDialogState extends State<GestionMenuDialog> {
           onPressed: () => Navigator.of(context).pop(),
           child: const Text('Cerrar'),
         ),
-        ElevatedButton.icon(
+        ElevatedButton(
           onPressed: _guardando ? null : _guardar,
-          icon: const Icon(Icons.save),
-          label: Text(_guardando ? 'Guardando...' : 'Guardar día'),
+          child: Text(_guardando ? 'Guardando...' : 'Guardar día'),
         ),
       ],
     );

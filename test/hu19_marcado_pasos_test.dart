@@ -296,39 +296,40 @@ void main() {
       vm.dispose();
     });
 
-    testWidgets('en la tarjeta hay un botón para entrar a hacer los pasos', (
-      tester,
-    ) async {
-      var abierta = false;
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: SizedBox(
-              width: 300,
-              height: 480,
-              child: TareaCard(
-                tarea: manos(),
-                indice: 0,
-                actual: false,
-                completada: false,
-                onToggle: null,
-                pasosHechos: 1,
-                mostrarBotonHecha: false,
-                onAbrir: () => abierta = true,
+    testWidgets(
+      'al pulsar la tarjeta se entra a hacer los pasos (sin botón aparte)',
+      (tester) async {
+        var abierta = false;
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: SizedBox(
+                width: 300,
+                height: 480,
+                child: TareaCard(
+                  tarea: manos(),
+                  indice: 0,
+                  actual: false,
+                  completada: false,
+                  onToggle: null,
+                  pasosHechos: 1,
+                  mostrarBotonHecha: false,
+                  onAbrir: () => abierta = true,
+                ),
               ),
             ),
           ),
-        ),
-      );
+        );
 
-      // Como ya ha empezado, el botón invita a seguir y entra en la tarea
-      expect(find.text('Seguir'), findsOneWidget);
-      await tester.tap(find.text('Seguir'));
-      expect(abierta, isTrue);
-      expect(find.textContaining('pasos'), findsNothing);
-    });
+        // Ya no hay botón "Seguir": se entra pulsando la propia tarea
+        expect(find.text('Seguir'), findsNothing);
+        await tester.tap(find.text('Lavarse las manos'));
+        expect(abierta, isTrue);
+        expect(find.textContaining('pasos'), findsNothing);
+      },
+    );
 
-    testWidgets('las tareas sin pasos también tienen botón para entrar', (
+    testWidgets('las tareas sin pasos también se abren al pulsarlas', (
       tester,
     ) async {
       var abierta = false;
@@ -351,7 +352,8 @@ void main() {
         ),
       );
 
-      await tester.tap(find.text('¡Empezar!'));
+      expect(find.text('¡Empezar!'), findsNothing);
+      await tester.tap(find.text('Recreo'));
       expect(abierta, isTrue);
     });
 

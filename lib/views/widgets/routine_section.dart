@@ -44,6 +44,9 @@ class _RoutineSectionState extends State<RoutineSection> {
 
   int _pagina = 0;
 
+  /// Tarea abierta (con sus pasos) dentro del recuadro, o null.
+  String? _abierta;
+
   /// Filtro para el que ya se ha saltado a la página de la tarea actual.
   FiltroTareas? _filtroColocado;
 
@@ -93,14 +96,21 @@ class _RoutineSectionState extends State<RoutineSection> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Expanded(
-          child: Container(
-            padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
-            decoration: BoxDecoration(
-              color: p.surface,
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: _contenido(vm, context),
-          ),
+          // Con una tarea abierta, sus pasos ocupan este mismo recuadro
+          child: _abierta != null
+              ? TareaDetalle(
+                  key: ValueKey(_abierta),
+                  tareaId: _abierta!,
+                  onCerrar: () => setState(() => _abierta = null),
+                )
+              : Container(
+                  padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+                  decoration: BoxDecoration(
+                    color: p.surface,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: _contenido(vm, context),
+                ),
         ),
         const SizedBox(width: 12),
         SizedBox(
@@ -313,7 +323,8 @@ class _RoutineSectionState extends State<RoutineSection> {
           ? null
           : () => vm.toggleTask(t.id),
       pasosHechos: t.numPasosHechos(vm.alumnoId),
-      onAbrir: () => abrirTarea(context, t),
+      // Pulsar la tarea abre sus pasos dentro de este mismo recuadro
+      onAbrir: () => setState(() => _abierta = t.id),
     );
   }
 }
@@ -606,9 +617,7 @@ class TareaCard extends StatelessWidget {
     final tieneAudio = tarea.audioUrl != null && tarea.audioUrl!.isNotEmpty;
     final tieneVideo = tarea.videoUrl != null && tarea.videoUrl!.isNotEmpty;
     final tieneEnlace = tarea.enlaceWeb != null && tarea.enlaceWeb!.isNotEmpty;
-    // Todas las tareas pendientes llevan un botón para entrar en ellas
-    final mostrarEntrar = onAbrir != null && !completada;
-    final hayExtras = mostrarEntrar || tieneAudio || tieneVideo || tieneEnlace;
+    final hayExtras = tieneAudio || tieneVideo || tieneEnlace;
 
     final fondo = completada
         ? p.background
@@ -670,10 +679,6 @@ class TareaCard extends StatelessWidget {
                                   crossAxisAlignment:
                                       CrossAxisAlignment.stretch,
                                   children: [
-                                    if (mostrarEntrar) ...[
-                                      const SizedBox(height: 4),
-                                      _botonEntrar(context),
-                                    ],
                                     if (tieneAudio) ...[
                                       const SizedBox(height: 8),
                                       ReproductorAudioWidget(
@@ -844,51 +849,6 @@ class TareaCard extends StatelessWidget {
         else
           hora,
       ],
-    );
-  }
-
-  /// Botón grande que invita a entrar en la tarea.
-  Widget _botonEntrar(BuildContext context) {
-    final p = context.palette;
-    final empezada = pasosHechos > 0;
-    return Semantics(
-      container: true,
-      button: true,
-      label: empezada ? 'Seguir con la tarea' : 'Empezar la tarea',
-      excludeSemantics: true,
-      child: Material(
-        color: p.primary,
-        borderRadius: BorderRadius.circular(30),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(30),
-          onTap: onAbrir,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 14),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.touch_app_rounded,
-                    size: context.medida(46),
-                    color: Colors.white,
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    empezada ? 'Seguir' : '¡Empezar!',
-                    style: TextStyle(
-                      fontSize: context.letra(Letra.destacado),
-                      fontWeight: FontWeight.w800,
-                      color: Colors.white,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
     );
   }
 

@@ -158,7 +158,7 @@ class _FilaAviso extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      noti.titulo,
+                      _textoAviso(noti),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -255,22 +255,14 @@ class _DetalleAviso extends StatelessWidget {
               ),
               const SizedBox(height: 16),
               Text(
-                noti.titulo,
+                _textoAviso(noti),
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 30,
                   fontWeight: FontWeight.w800,
-                  color: p.primary,
+                  color: p.textDark,
                 ),
               ),
-              if (noti.mensaje.isNotEmpty) ...[
-                const SizedBox(height: 8),
-                Text(
-                  noti.mensaje,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 22, color: p.textDark),
-                ),
-              ],
               const SizedBox(height: 16),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -293,7 +285,7 @@ class _DetalleAviso extends StatelessWidget {
                   Expanded(
                     child: OutlinedButton.icon(
                       onPressed: () => AudioService().leerTexto(
-                        '${noti.titulo}. ${noti.mensaje}',
+                        '${_textoAviso(noti)}. Te lo envía ${noti.emisorNombre ?? 'tu profesor'}.',
                       ),
                       icon: const Icon(Icons.volume_up_outlined, size: 28),
                       label: const Text(
@@ -331,3 +323,9 @@ class _DetalleAviso extends StatelessWidget {
     );
   }
 }
+
+/// Lo que se enseña de un aviso: directamente el mensaje ("¡Muy buen
+/// trabajo!"), no el título genérico "Aviso de …". Quién lo manda ya se ve
+/// debajo, con su foto y su nombre.
+String _textoAviso(Notificacion n) =>
+    n.mensaje.trim().isNotEmpty ? n.mensaje.trim() : n.titulo;

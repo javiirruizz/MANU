@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../data/recursos_propios.dart';
 import '../data/pictograma_repository.dart';
 import '../models/pictograma.dart';
 import '../models/tarea.dart';
@@ -50,6 +51,7 @@ class PictogramaViewModel extends ChangeNotifier {
         imagenUrl: imagenUrl,
       );
       await buscar(''); // Refrescar resultados
+      RecursosPropios.instance.recargar(); // que se use ya en toda la app
       return true;
     } on FormatoNoAdmitidoException catch (e) {
       _mensajeError = e.mensaje;

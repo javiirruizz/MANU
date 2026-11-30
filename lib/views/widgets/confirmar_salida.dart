@@ -29,16 +29,15 @@ Future<void> confirmarCerrarSesion(BuildContext context) async {
           style: OutlinedButton.styleFrom(minimumSize: const Size(130, 56)),
           child: const Text('No, quedarme', style: TextStyle(fontSize: 18)),
         ),
-        FilledButton.icon(
+        FilledButton(
           onPressed: () => Navigator.of(ctx).pop(true),
-          icon: const Icon(Icons.logout),
-          label: const Text(
-            'Sí, salir',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-          ),
           style: FilledButton.styleFrom(
             backgroundColor: Colors.red.shade700,
             minimumSize: const Size(130, 56),
+          ),
+          child: const Text(
+            'Sí, salir',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
           ),
         ),
       ],
