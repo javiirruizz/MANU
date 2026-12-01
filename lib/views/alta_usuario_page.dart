@@ -6,9 +6,11 @@ import 'package:provider/provider.dart';
 import '../core/app_colors.dart';
 import '../data/clase_repository.dart';
 import '../models/clase.dart';
+import '../models/pictograma_clave.dart';
 import '../models/usuario.dart';
-import 'widgets/avatar_usuario.dart';
 import '../viewmodels/usuario_view_model.dart';
+import 'widgets/avatar_usuario.dart';
+import 'widgets/pictograma_password_pad.dart';
 
 class AltaUsuarioPage extends StatefulWidget {
   const AltaUsuarioPage({super.key});
@@ -29,6 +31,9 @@ class _AltaUsuarioPageState extends State<AltaUsuarioPage> {
   DateTime? _fechaNacimiento;
   final Set<String> _alumnosSeleccionadosIds = {};
   String? _claseSeleccionadaId;
+  ModoLogin _modoLogin = ModoLogin.texto;
+  List<PictogramaClave> _secuenciaInicial = const [];
+  bool _pedirCambioPrimerAcceso = true;
   String? _errorLocal;
 
   late final StreamSubscription<List<Clase>> _clasesSub;
@@ -84,7 +89,20 @@ class _AltaUsuarioPageState extends State<AltaUsuarioPage> {
       return;
     }
 
+    if (_modoLogin == ModoLogin.pictogramas &&
+        _secuenciaInicial.length < PictogramaClave.longitudSecuencia) {
+      setState(
+        () => _errorLocal =
+            'Selecciona ${PictogramaClave.longitudSecuencia} pictogramas iniciales para esta cuenta.',
+      );
+      return;
+    }
+
     setState(() => _errorLocal = null);
+
+    final secuenciaUsada = List<PictogramaClave>.of(_secuenciaInicial);
+    final usaPictos = _modoLogin == ModoLogin.pictogramas;
+    final pediraCambio = usaPictos ? _pedirCambioPrimerAcceso : true;
 
     final creado = await vm.crearUsuario(
       nombre: _nombreCtrl.text,
@@ -96,9 +114,20 @@ class _AltaUsuarioPageState extends State<AltaUsuarioPage> {
       fechaNacimiento: _fechaNacimiento,
       claseId: _rol == RolUsuario.alumno ? _claseSeleccionadaId : null,
       alumnoIds: _alumnosSeleccionadosIds.toList(),
+      modoLogin: _modoLogin,
+      passwordInicial: usaPictos
+          ? PictogramaClave.secuenciaAPassword(secuenciaUsada)
+          : null,
+      debeCambiarPassword: pediraCambio,
     );
 
     if (creado == null || !mounted) return;
+
+    final textoSecuencia = secuenciaUsada
+        .asMap()
+        .entries
+        .map((e) => '${e.key + 1}.${e.value.nombre}')
+        .join('  →  ');
 
     await showDialog<void>(
       context: context,
@@ -117,15 +146,25 @@ class _AltaUsuarioPageState extends State<AltaUsuarioPage> {
               style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 8),
-            const Text('Contraseña temporal:'),
+            Text(
+              usaPictos
+                  ? (pediraCambio
+                        ? 'Secuencia temporal de pictogramas:'
+                        : 'Secuencia de 4 pictogramas:')
+                  : 'Contraseña temporal:',
+            ),
             SelectableText(
-              creado.passwordTemporal,
+              usaPictos ? textoSecuencia : creado.passwordTemporal,
               style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 12),
-            const Text(
-              'Solo se muestra una vez. En su primer acceso tendrá que cambiarla.',
-              style: TextStyle(color: AppColors.textSoft),
+            Text(
+              usaPictos
+                  ? (pediraCambio
+                        ? 'En su primer acceso el alumno elegirá sus propios 4 pictogramas.'
+                        : 'El alumno ya puede entrar directamente pulsando estos 4 pictogramas.')
+                  : 'Solo se muestra una vez. En su primer acceso tendrá que cambiarla.',
+              style: const TextStyle(color: AppColors.textSoft),
             ),
           ],
         ),
@@ -133,9 +172,11 @@ class _AltaUsuarioPageState extends State<AltaUsuarioPage> {
           TextButton(
             onPressed: () => Clipboard.setData(
               ClipboardData(
-                text:
-                    'Usuario: ${creado.usuario.nombreUsuario}\n'
-                    'Contraseña: ${creado.passwordTemporal}',
+                text: usaPictos
+                    ? 'Usuario: ${creado.usuario.nombreUsuario}\n'
+                        'Pictogramas: $textoSecuencia'
+                    : 'Usuario: ${creado.usuario.nombreUsuario}\n'
+                        'Contraseña: ${creado.passwordTemporal}',
               ),
             ),
             child: const Text('Copiar'),
@@ -158,6 +199,9 @@ class _AltaUsuarioPageState extends State<AltaUsuarioPage> {
       _fechaNacimiento = null;
       _claseSeleccionadaId = null;
       _alumnosSeleccionadosIds.clear();
+      _modoLogin = ModoLogin.texto;
+      _secuenciaInicial = const [];
+      _pedirCambioPrimerAcceso = true;
     });
   }
 
@@ -422,7 +466,6 @@ class _AltaUsuarioPageState extends State<AltaUsuarioPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Buscador
               TextField(
                 controller: _busquedaCtrl,
                 onChanged: vm.filtrarPorTexto,
@@ -443,8 +486,6 @@ class _AltaUsuarioPageState extends State<AltaUsuarioPage> {
                 ),
               ),
               const SizedBox(height: 10),
-
-              // Filtro por rol
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 child: Row(
@@ -474,8 +515,6 @@ class _AltaUsuarioPageState extends State<AltaUsuarioPage> {
                 ),
               ),
               const SizedBox(height: 12),
-
-              // Lista de usuarios filtrados
               Expanded(
                 child: vm.cargando && vm.usuarios.isEmpty
                     ? const Center(child: CircularProgressIndicator())
@@ -493,10 +532,10 @@ class _AltaUsuarioPageState extends State<AltaUsuarioPage> {
                           final u = vm.usuarios[index];
                           final clase =
                               u.rol == RolUsuario.alumno && u.claseId != null
-                                  ? _clases
-                                      .where((c) => c.id == u.claseId)
-                                      .firstOrNull
-                                  : null;
+                              ? _clases
+                                    .where((c) => c.id == u.claseId)
+                                    .firstOrNull
+                              : null;
 
                           return ListTile(
                             leading: AvatarUsuario(
@@ -511,7 +550,8 @@ class _AltaUsuarioPageState extends State<AltaUsuarioPage> {
                               ),
                             ),
                             subtitle: Text(
-                              '${u.nombreUsuario} · ${_nombreRol(u.rol)}'
+                              '${u.nombreUsuario} ·${_nombreRol(u.rol)}'
+                              '${u.usaLoginPictogramas ? ' · Pictogramas' : ''}'
                               '${u.rol == RolUsuario.alumno ? (clase != null ? ' · Clase: ${clase.nombre}' : ' · Sin clase') : ''}'
                               '${u.dni != null ? ' · DNI: ${u.dni}' : ''}'
                               '${u.estado == EstadoCuenta.suspendida ? ' · SUSPENDIDA' : ''}'
@@ -639,6 +679,67 @@ class _AltaUsuarioPageState extends State<AltaUsuarioPage> {
                       }
                     }),
                   ),
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<ModoLogin>(
+                    value: _modoLogin,
+                    decoration: const InputDecoration(
+                      labelText: 'Modo de inicio de sesión (preferencia)',
+                      prefixIcon: Icon(Icons.login_outlined),
+                      border: OutlineInputBorder(),
+                    ),
+                    items: [
+                      for (final m in ModoLogin.values)
+                        DropdownMenuItem(value: m, child: Text(m.etiqueta)),
+                    ],
+                    onChanged: (m) => setState(() {
+                      _modoLogin = m ?? ModoLogin.texto;
+                      if (_modoLogin == ModoLogin.pictogramas &&
+                          _secuenciaInicial.isEmpty) {
+                        _secuenciaInicial =
+                            PictogramaClave.generarSecuenciaAleatoria();
+                      }
+                    }),
+                  ),
+                  if (_modoLogin == ModoLogin.pictogramas) ...[
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        const Expanded(
+                          child: Text(
+                            'Secuencia temporal inicial:',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.primary,
+                            ),
+                          ),
+                        ),
+                        TextButton.icon(
+                          onPressed: () => setState(() {
+                            _secuenciaInicial =
+                                PictogramaClave.generarSecuenciaAleatoria();
+                          }),
+                          icon: const Icon(Icons.refresh, size: 18),
+                          label: const Text('Generar otra'),
+                        ),
+                      ],
+                    ),
+                    PictogramaPasswordPad(
+                      compacto: true,
+                      secuencia: _secuenciaInicial,
+                      onChanged: (s) => setState(() => _secuenciaInicial = s),
+                    ),
+                    CheckboxListTile(
+                      contentPadding: EdgeInsets.zero,
+                      value: _pedirCambioPrimerAcceso,
+                      onChanged: (v) =>
+                          setState(() => _pedirCambioPrimerAcceso = v ?? true),
+                      title: const Text(
+                        'El alumno elegirá sus propios pictogramas en el primer acceso',
+                        style: TextStyle(fontSize: 13),
+                      ),
+                    ),
+                  ],
                   if (_rol == RolUsuario.alumno) ...[
                     const SizedBox(height: 12),
                     DropdownButtonFormField<String?>(

@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'pictograma_clave.dart';
 
 enum RolUsuario { familiar, administrador, profesor, alumno }
 
@@ -119,6 +120,7 @@ class Usuario {
     this.debeCambiarPassword = false,
     this.fotoUrl,
     this.alumnoIds = const [],
+    this.modoLogin = ModoLogin.texto,
   }) : _permisos = permisos;
 
   final String id;
@@ -140,6 +142,9 @@ class Usuario {
   final bool debeCambiarPassword;
   final String? fotoUrl; // HU 06: foto o pictograma de perfil
   final List<String> alumnoIds; // Alumnos vinculados si el rol es familiar
+  final ModoLogin modoLogin; // Preferencia de inicio de sesión
+
+  bool get usaLoginPictogramas => modoLogin == ModoLogin.pictogramas;
 
   Set<PermisoUsuario> get permisos => _permisos != null
       ? Set.unmodifiable(_permisos)
@@ -186,6 +191,7 @@ class Usuario {
     bool? debeCambiarPassword,
     String? fotoUrl,
     List<String>? alumnoIds,
+    ModoLogin? modoLogin,
   }) {
     return Usuario(
       id: id ?? this.id,
@@ -208,6 +214,7 @@ class Usuario {
       debeCambiarPassword: debeCambiarPassword ?? this.debeCambiarPassword,
       fotoUrl: fotoUrl ?? this.fotoUrl,
       alumnoIds: alumnoIds ?? this.alumnoIds,
+      modoLogin: modoLogin ?? this.modoLogin,
     );
   }
 
@@ -234,9 +241,6 @@ class Usuario {
           .whereType<PermisoUsuario>()
           .toSet();
     }
-    // Las listas guardadas antes de existir "Crear mis propias tareas" no lo
-    // incluyen: a los alumnos se les da por defecto. Si después el profesor
-    // lo quita, se guarda con la versión nueva y se respeta.
     if (permisos != null &&
         rol == RolUsuario.alumno &&
         ((m['permisosVersion'] as num?) ?? 1) < 2) {
@@ -264,6 +268,8 @@ class Usuario {
       debeCambiarPassword: m['debeCambiarPassword'] ?? false,
       fotoUrl: m['fotoUrl'] as String?,
       alumnoIds: List<String>.from(m['alumnoIds'] ?? []),
+      modoLogin:
+          ModoLogin.values.asNameMap()[m['modoLogin']] ?? ModoLogin.texto,
     );
   }
 
@@ -289,5 +295,6 @@ class Usuario {
     'debeCambiarPassword': debeCambiarPassword,
     if (fotoUrl != null) 'fotoUrl': fotoUrl,
     'alumnoIds': alumnoIds,
+    'modoLogin': modoLogin.name,
   };
 }

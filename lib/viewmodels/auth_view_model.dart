@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 
 import '../data/auth_repository.dart';
+import '../models/pictograma_clave.dart';
 import '../models/usuario.dart';
 
 /// Guarda quién ha iniciado sesión.
@@ -16,11 +17,13 @@ class AuthViewModel extends ChangeNotifier {
   bool _inicializando = true;
   bool _cargando = false;
   String? _error;
+  ModoLogin _modoLoginDetectado = ModoLogin.texto;
 
   Usuario? get usuario => _usuario;
   bool get inicializando => _inicializando;
   bool get cargando => _cargando;
   String? get error => _error;
+  ModoLogin get modoLoginDetectado => _modoLoginDetectado;
 
   Future<void> _restaurar() async {
     try {
@@ -32,6 +35,16 @@ class AuthViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<ModoLogin> comprobarModoUsuario(String nombreUsuario) async {
+    final modo = await _repo.consultarModoLogin(nombreUsuario);
+    if (_modoLoginDetectado != modo) {
+      _modoLoginDetectado = modo;
+      _error = null;
+      notifyListeners();
+    }
+    return modo;
+  }
+
   Future<bool> iniciarSesion(String nombreUsuario, String password) async {
     _cargando = true;
     _error = null;
@@ -40,6 +53,9 @@ class AuthViewModel extends ChangeNotifier {
       _usuario = await _repo.iniciarSesion(nombreUsuario, password);
       return true;
     } on CredencialesInvalidasException catch (e) {
+      _error = e.toString();
+      return false;
+    } on CuentaNoActivaException catch (e) {
       _error = e.toString();
       return false;
     } on FirebaseAuthException catch (e) {
@@ -84,6 +100,7 @@ class AuthViewModel extends ChangeNotifier {
     await _repo.cerrarSesion();
     _usuario = null;
     _error = null;
+    _modoLoginDetectado = ModoLogin.texto;
     notifyListeners();
   }
 

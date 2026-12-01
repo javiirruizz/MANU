@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
+import '../models/pictograma_clave.dart';
 import '../models/usuario.dart';
 
 class CredencialesInvalidasException implements Exception {
@@ -32,6 +33,20 @@ class AuthRepository {
   /// Email interno para cuentas sin correo real.
   static String emailDe(String nombreUsuario) =>
       '${nombreUsuario.trim().toLowerCase()}@$dominio';
+
+  /// Consulta si el usuario tiene configurado el login con pictogramas.
+  Future<ModoLogin> consultarModoLogin(String nombreUsuario) async {
+    final nu = nombreUsuario.trim().toLowerCase();
+    if (nu.isEmpty) return ModoLogin.texto;
+    try {
+      final doc = await _db.collection('nombresUsuario').doc(nu).get();
+      final modo = doc.data()?['modoLogin'] as String?;
+      if (modo != null) {
+        return ModoLogin.values.asNameMap()[modo] ?? ModoLogin.texto;
+      }
+    } catch (_) {}
+    return ModoLogin.texto;
+  }
 
   /// Busca con qué email está registrada la cuenta. Si no hay entrada
   /// (cuentas antiguas), usa el email interno.

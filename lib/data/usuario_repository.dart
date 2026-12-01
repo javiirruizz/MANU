@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 
+import '../models/pictograma_clave.dart';
 import '../models/usuario.dart';
 import 'auth_repository.dart';
 
@@ -238,6 +239,9 @@ class UsuarioRepository {
     DateTime? fechaNacimiento,
     String? claseId,
     List<String> alumnoIds = const [],
+    ModoLogin modoLogin = ModoLogin.texto,
+    String? passwordInicial,
+    bool debeCambiarPassword = true,
   }) async {
     verificarAcceso(
       usuario: solicitante,
@@ -268,7 +272,7 @@ class UsuarioRepository {
     }
 
     final emailAuth = correo ?? AuthRepository.emailDe(nu);
-    final password = _generarPasswordTemporal();
+    final password = passwordInicial ?? _generarPasswordTemporal();
 
     final auth = FirebaseAuth.instanceFor(app: await _appSecundaria());
     final UserCredential cred;
@@ -299,8 +303,9 @@ class UsuarioRepository {
           : telefonoContacto.trim(),
       fechaNacimiento: fechaNacimiento,
       claseId: rol == RolUsuario.alumno ? claseId : null,
-      debeCambiarPassword: true,
+      debeCambiarPassword: debeCambiarPassword,
       alumnoIds: rol == RolUsuario.familiar ? alumnoIds : const [],
+      modoLogin: modoLogin,
     );
 
     try {
@@ -309,6 +314,7 @@ class UsuarioRepository {
       await db?.collection('nombresUsuario').doc(nu).set({
         'email': emailAuth,
         'uid': usuario.id,
+        'modoLogin': modoLogin.name,
       });
     } catch (_) {
       await cred.user!.delete();
@@ -357,7 +363,6 @@ class UsuarioRepository {
       );
     }
 
-    // Comprobar que el nuevo nombre de usuario no pertenezca a otra cuenta
     if (nu != actual.nombreUsuario.toLowerCase()) {
       final todos = await listarUsuarios();
       final duplicado = todos.any(
@@ -368,12 +373,12 @@ class UsuarioRepository {
       }
     }
 
-    // Se construye de nuevo para poder vaciar campos opcionales a null
     final actualizado = Usuario(
       id: actual.id,
       nombreUsuario: nu,
       nombre: nombreLimpio,
       rol: actual.rol,
+      estado: actual.estado,
       dni: dni == null ? actual.dni : (dni.trim().isEmpty ? null : dni.trim()),
       telefonoContacto: telefonoContacto == null
           ? actual.telefonoContacto
@@ -388,10 +393,13 @@ class UsuarioRepository {
       preferenciaEnvios: actual.preferenciaEnvios,
       comedorId: actual.comedorId,
       claseId: limpiarClase ? null : (claseId ?? actual.claseId),
+      sensaciones: actual.sensaciones,
       debeCambiarPassword: actual.debeCambiarPassword,
+      fotoUrl: actual.fotoUrl,
       alumnoIds: actual.rol == RolUsuario.familiar
           ? (alumnoIds ?? actual.alumnoIds)
           : const [],
+      modoLogin: actual.modoLogin,
     );
 
     final idx = _usuariosLocales.indexWhere((u) => u.id == usuarioId);
@@ -431,9 +439,7 @@ class UsuarioRepository {
     });
   }
 
-  /// Genera una contraseña temporal de un solo uso y fuerza el cambio en el próximo acceso.
   /// Envía el enlace de restablecimiento al correo real del usuario.
-  /// Devuelve el correo de destino.
   Future<String> restablecerPassword({
     required Usuario solicitante,
     required String usuarioId,
