@@ -106,35 +106,49 @@ class AgendaPage extends StatelessWidget {
                     const TopBar(),
                     const SizedBox(height: 10),
 
-                    if (esAlumnoEncargado) ...[
-                      SizedBox(
-                        width: double.infinity,
-                        child: FilledButton.icon(
-                          onPressed: () {
-                            Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) => PasarListaPage(yo: usuario!),
-                              ),
-                            );
-                          },
-                          icon: const Icon(Icons.fact_check_outlined),
-                          label: const Text('Pasar lista'),
-                          style: FilledButton.styleFrom(
-                            minimumSize: const Size(0, 52),
-                            textStyle: const TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                    ],
-
                     if (semanal)
                       const Expanded(child: VistaSemanal())
                     else ...[
-                      const DateBar(),
+                      Row(
+                        children: [
+                          const Expanded(child: DateBar()),
+                          if (esAlumnoEncargado) ...[
+                            const SizedBox(width: 8),
+                            FilledButton.icon(
+                              onPressed: () {
+                                Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) =>
+                                        PasarListaPage(yo: usuario!),
+                                  ),
+                                );
+                              },
+                              icon: const Icon(
+                                Icons.fact_check_outlined,
+                                size: 25,
+                              ),
+                              label: const Text(
+                                'Pasar lista',
+                                style: TextStyle(
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              style: FilledButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 20,
+                                  vertical: 18,
+                                ),
+                                minimumSize: const Size(0, 64),
+                                tapTargetSize: MaterialTapTargetSize.padded,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
                       const SizedBox(height: 12),
                       const Expanded(child: RoutineSection()),
                     ],
