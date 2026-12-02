@@ -13,6 +13,7 @@ import 'widgets/date_bar.dart';
 import 'widgets/routine_section.dart';
 import 'widgets/top_bar.dart';
 import 'widgets/vista_semanal.dart';
+import 'alumno/pasar_lista_page.dart';
 
 /// Pantalla "Día a día" para tablet en horizontal.
 /// El cuerpo es solo el horario; el menú y el fin de día están en su cabecera.
@@ -29,6 +30,11 @@ class AgendaPage extends StatelessWidget {
     final esVistaPreviaGestion =
         usuario != null &&
         (usuario.esAdministrador || usuario.rol == RolUsuario.profesor);
+
+    final esAlumnoEncargado =
+        usuario != null &&
+        usuario.rol == RolUsuario.alumno &&
+        usuario.tienePermiso(PermisoUsuario.pasarLista);
 
     return ChangeNotifierProvider(
       create: (ctx) => AgendaViewModel(
@@ -99,6 +105,32 @@ class AgendaPage extends StatelessWidget {
                     ],
                     const TopBar(),
                     const SizedBox(height: 10),
+
+                    if (esAlumnoEncargado) ...[
+                      SizedBox(
+                        width: double.infinity,
+                        child: FilledButton.icon(
+                          onPressed: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => PasarListaPage(yo: usuario!),
+                              ),
+                            );
+                          },
+                          icon: const Icon(Icons.fact_check_outlined),
+                          label: const Text('Pasar lista'),
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size(0, 52),
+                            textStyle: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                    ],
+
                     if (semanal)
                       const Expanded(child: VistaSemanal())
                     else ...[

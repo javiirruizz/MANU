@@ -12,6 +12,7 @@ import 'agenda_familiar_page.dart';
 import 'buzon_familiar_page.dart';
 import 'conversaciones_page.dart';
 import 'progreso_familiar_page.dart';
+import '../../data/chat_repository.dart';
 
 /// Panel de inicio del familiar, con el mismo aspecto que el del profesorado.
 class FamiliarHomePage extends StatelessWidget {
@@ -49,7 +50,7 @@ class FamiliarHomePage extends StatelessWidget {
         detalle: 'Hablar con el tutor',
         fondo: p.cardTint,
         color: p.primary,
-        conInsignia: true,
+        insignia: () => ChatRepository().streamNoLeidos(familiar.id),
         onTap: () => abrir(const ConversacionesPage()),
       ),
       AccesoPanel(

@@ -64,6 +64,11 @@ enum PermisoUsuario {
     nombre: 'Autorizaciones y consentimientos',
     descripcion:
         'Firma de autorizaciones de ocio y consentimientos RGPD/LOPDGDD.',
+  ),
+  pasarLista(
+    nombre: 'Pasar lista',
+    descripcion:
+        'El alumno registra la asistencia y las ausencias de sus compañeros.',
   );
 
   const PermisoUsuario({required this.nombre, required this.descripcion});

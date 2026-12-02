@@ -644,4 +644,42 @@ class UsuarioRepository {
       nuevosPermisos: actual.permisos.where((p) => p != permiso).toSet(),
     );
   }
+
+  /// Convierte a un alumno en encargado de pasar lista (o le quita el rol).
+  Future<Usuario> establecerPasarLista({
+    required Usuario solicitante,
+    required String usuarioId,
+    required bool activo,
+  }) async {
+    verificarAcceso(
+      usuario: solicitante,
+      permisoRequerido: PermisoUsuario.gestionarTareas,
+      accion: 'asignar el encargado de pasar lista',
+    );
+
+    final actual = await obtenerUsuarioPorId(usuarioId);
+    if (actual == null) {
+      throw ArgumentError('Usuario con id $usuarioId no encontrado.');
+    }
+    if (actual.rol != RolUsuario.alumno) {
+      throw ArgumentError('Solo un alumno puede pasar lista.');
+    }
+
+    final permisos = {...actual.permisos};
+    if (activo) {
+      permisos.add(PermisoUsuario.pasarLista);
+    } else {
+      permisos.remove(PermisoUsuario.pasarLista);
+    }
+    final actualizado = actual.copyWith(permisos: permisos);
+
+    final idx = _usuariosLocales.indexWhere((u) => u.id == usuarioId);
+    if (idx != -1) _usuariosLocales[idx] = actualizado;
+
+    await _db?.collection('usuarios').doc(usuarioId).update({
+      'permisos': permisos.map((p) => p.name).toList(),
+      'permisosVersion': 2,
+    });
+    return actualizado;
+  }
 }

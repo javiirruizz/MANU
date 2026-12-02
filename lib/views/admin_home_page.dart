@@ -25,6 +25,12 @@ import 'widgets/gestion_roles_dialog.dart';
 import 'widgets/pictograma_selector_dialog.dart';
 import 'familiar/conversaciones_page.dart';
 import 'widgets/panel_inicio.dart';
+import '../data/asistencia_repository.dart';
+import '../data/chat_repository.dart';
+import 'profesor/asistencia_hoy_page.dart';
+import 'profesor/encargado_lista_page.dart';
+import 'widgets/escucha_ausencias.dart';
+import 'widgets/insignia_contador.dart';
 
 class AdminHomePage extends StatelessWidget {
   const AdminHomePage({super.key});
@@ -234,10 +240,37 @@ class AdminHomePage extends StatelessWidget {
           detalle: 'Hablar con las familias',
           fondo: p.cardTint,
           color: p.primary,
-          conInsignia: true,
+          insignia: () => ChatRepository().streamNoLeidos(user.id),
           onTap: () => Navigator.of(
             context,
           ).push(MaterialPageRoute(builder: (_) => const ConversacionesPage())),
+        ),
+
+      // --- Asistencia y ausencias (HU 33) ---
+      if (user.rol == RolUsuario.profesor || user.esAdministrador)
+        AccesoPanel(
+          icono: Icons.fact_check_outlined,
+          titulo: 'Asistencia de hoy',
+          detalle: 'Ausencias y raciones del comedor',
+          fondo: p.orangeSoft,
+          color: p.orange,
+          insignia: () => AsistenciaRepository().streamAusentes(DateTime.now()),
+          etiquetaInsignia: 'ausencias hoy',
+          onTap: () => Navigator.of(
+            context,
+          ).push(MaterialPageRoute(builder: (_) => const AsistenciaHoyPage())),
+        ),
+
+      if (user.tienePermiso(PermisoUsuario.gestionarTareas))
+        AccesoPanel(
+          icono: Icons.how_to_reg_outlined,
+          titulo: 'Encargado de pasar lista',
+          detalle: 'Elegir qué alumno pasa lista',
+          fondo: p.cardTint,
+          color: p.primary,
+          onTap: () => Navigator.of(
+            context,
+          ).push(MaterialPageRoute(builder: (_) => const EncargadoListaPage())),
         ),
 
       // --- Mi perfil (HU 06) ---
@@ -280,34 +313,36 @@ class AdminHomePage extends StatelessWidget {
           ),
         ],
       ),
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 960),
-            child: ListView(
-              padding: const EdgeInsets.all(20),
-              children: [
-                CabeceraPanel(
-                  user: user,
-                  etiqueta: user.esAdministrador
-                      ? 'Administración'
-                      : 'Profesorado',
-                ),
-                const SizedBox(height: 20),
-                CuadriculaAccesos(accesos: accesos),
-                if (user.tienePermiso(PermisoUsuario.gestionarTareas)) ...[
-                  const SizedBox(height: 16),
-                  Center(
-                    child: TextButton.icon(
-                      onPressed: () => _cargarHorario(context),
-                      icon: const Icon(Icons.science_outlined),
-                      label: const Text(
-                        'Cargar horario de ejemplo (3 semanas)',
+      body: EscuchaAusencias(
+        child: SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 960),
+              child: ListView(
+                padding: const EdgeInsets.all(20),
+                children: [
+                  CabeceraPanel(
+                    user: user,
+                    etiqueta: user.esAdministrador
+                        ? 'Administración'
+                        : 'Profesorado',
+                  ),
+                  const SizedBox(height: 20),
+                  CuadriculaAccesos(accesos: accesos),
+                  if (user.tienePermiso(PermisoUsuario.gestionarTareas)) ...[
+                    const SizedBox(height: 16),
+                    Center(
+                      child: TextButton.icon(
+                        onPressed: () => _cargarHorario(context),
+                        icon: const Icon(Icons.science_outlined),
+                        label: const Text(
+                          'Cargar horario de ejemplo (3 semanas)',
+                        ),
                       ),
                     ),
-                  ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         ),
