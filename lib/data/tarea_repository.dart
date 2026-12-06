@@ -1,8 +1,11 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import '../models/paso.dart';
+import '../models/plan_b.dart';
 import '../models/tarea.dart';
 import '../models/valoracion.dart';
+
+typedef ValoracionesDiaMap = Map<DateTime, ValoracionTarea>;
 
 class TareaRepository {
   TareaRepository({FirebaseFirestore? firestore})
@@ -94,6 +97,17 @@ class TareaRepository {
     ];
     await db.collection('tareas').doc(tareaId).update({
       'pasos': normalizados.map((p) => p.toMap()).toList(),
+    });
+  }
+
+  /// HU 27: el alumno acepta la propuesta de Plan B y sustituye la actividad.
+  Future<void> aceptarPlanB(String tareaId, String alumnoId) async {
+    final db = _firestore;
+    if (db == null) return;
+    await db.collection('tareas').doc(tareaId).update({
+      'planesBPropuestos.$alumnoId.estado': EstadoPropuestaPlanB.aceptado.name,
+      'planesBPropuestos.$alumnoId.fechaAceptacion':
+          FieldValue.serverTimestamp(),
     });
   }
 
@@ -216,8 +230,6 @@ class TareaRepository {
   }
 
   /// Sustituye el horario de ejemplo del rango [desde, hasta) por [tareas].
-  /// Borra antes las tareas de ejemplo anteriores (ids "ejemplo_..." y las 4
-  /// del primer ejemplo) para no duplicar. No toca las demás.
   Future<void> reemplazarHorarioEjemplo({
     required List<Tarea> tareas,
     required DateTime desde,
@@ -252,8 +264,7 @@ class TareaRepository {
   }
 
   /// HU 22: guarda la emoción y las estrellas del alumno en el registro de la
-  /// tarea. En la misma escritura deja la tarea como completada, para que
-  /// valoración y "hecha" nunca queden desincronizadas.
+  /// tarea.
   Future<void> guardarValoracion({
     required String tareaId,
     required String alumnoId,
@@ -305,8 +316,6 @@ class TareaRepository {
   static String _idDia(String alumnoId, DateTime d) =>
       '${alumnoId}_${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
-  /// Guarda cómo le ha ido el día al alumno (al pulsar "¡Día completado!").
-  /// Un documento por alumno y día: si lo repite, se sobrescribe.
   Future<void> guardarValoracionDia({
     required String alumnoId,
     required DateTime dia,
@@ -326,8 +335,7 @@ class TareaRepository {
     });
   }
 
-  /// Valoraciones de día de un alumno en la semana de [lunes], por fecha.
-  Stream<Map<DateTime, ValoracionTarea>> streamValoracionesDiaSemana(
+  Stream<ValoracionesDiaMap> streamValoracionesDiaSemana(
     String alumnoId,
     DateTime lunes,
   ) {

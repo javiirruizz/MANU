@@ -12,6 +12,7 @@ import '../models/usuario.dart';
 import '../viewmodels/auth_view_model.dart';
 import '../viewmodels/gestor_tareas_view_model.dart';
 import '../viewmodels/usuario_view_model.dart';
+import 'admin/incidencias_page.dart';
 import 'agenda_page.dart';
 import 'profesor/seguimiento_page.dart';
 import 'widgets/confirmar_salida.dart';
@@ -30,7 +31,6 @@ import '../data/chat_repository.dart';
 import 'profesor/asistencia_hoy_page.dart';
 import 'profesor/encargado_lista_page.dart';
 import 'widgets/escucha_ausencias.dart';
-import 'widgets/insignia_contador.dart';
 
 class AdminHomePage extends StatelessWidget {
   const AdminHomePage({super.key});
@@ -110,6 +110,19 @@ class AdminHomePage extends StatelessWidget {
               ),
             );
           },
+        ),
+
+      // --- Incidencias logísticas y Planes B (HU 26) ---
+      if (user.tienePermiso(PermisoUsuario.gestionarPlanesB))
+        AccesoPanel(
+          icono: Icons.warning_amber_rounded,
+          titulo: 'Incidencias y Plan B',
+          detalle: 'Imprevistos y cambios automáticos',
+          fondo: p.orangeSoft,
+          color: p.orange,
+          onTap: () => Navigator.of(
+            context,
+          ).push(MaterialPageRoute(builder: (_) => const IncidenciasPage())),
         ),
 
       // --- Gestión de Usuarios ---
