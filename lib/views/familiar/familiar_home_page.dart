@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/app_theme.dart';
+import '../../data/chat_repository.dart';
 import '../../data/notificacion_repository.dart';
 import '../../models/notificacion.dart';
 import '../../viewmodels/auth_view_model.dart';
@@ -12,7 +13,7 @@ import 'agenda_familiar_page.dart';
 import 'buzon_familiar_page.dart';
 import 'conversaciones_page.dart';
 import 'progreso_familiar_page.dart';
-import '../../data/chat_repository.dart';
+import 'supervision_ocio_page.dart';
 
 /// Panel de inicio del familiar, con el mismo aspecto que el del profesorado.
 class FamiliarHomePage extends StatelessWidget {
@@ -43,6 +44,14 @@ class FamiliarHomePage extends StatelessWidget {
         fondo: p.greenSoft,
         color: p.greenDark,
         onTap: () => abrir(ProgresoFamiliarPage(alumnoIds: familiar.alumnoIds)),
+      ),
+      AccesoPanel(
+        icono: Icons.diversity_3_outlined,
+        titulo: 'Supervisión de Ocio',
+        detalle: 'Amigos y bienestar en su tiempo libre',
+        fondo: p.cardTint,
+        color: p.primary,
+        onTap: () => abrir(const SupervisionOcioPage()),
       ),
       AccesoPanel(
         icono: Icons.chat_bubble_outline,

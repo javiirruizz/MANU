@@ -125,6 +125,7 @@ class Usuario {
     this.debeCambiarPassword = false,
     this.fotoUrl,
     this.alumnoIds = const [],
+    this.amigosIds = const [],
     this.modoLogin = ModoLogin.texto,
   }) : _permisos = permisos;
 
@@ -147,6 +148,7 @@ class Usuario {
   final bool debeCambiarPassword;
   final String? fotoUrl; // HU 06: foto o pictograma de perfil
   final List<String> alumnoIds; // Alumnos vinculados si el rol es familiar
+  final List<String> amigosIds; // HU 43: red de amigos aprobados del alumno
   final ModoLogin modoLogin; // Preferencia de inicio de sesión
 
   bool get usaLoginPictogramas => modoLogin == ModoLogin.pictogramas;
@@ -196,6 +198,7 @@ class Usuario {
     bool? debeCambiarPassword,
     String? fotoUrl,
     List<String>? alumnoIds,
+    List<String>? amigosIds,
     ModoLogin? modoLogin,
   }) {
     return Usuario(
@@ -219,6 +222,7 @@ class Usuario {
       debeCambiarPassword: debeCambiarPassword ?? this.debeCambiarPassword,
       fotoUrl: fotoUrl ?? this.fotoUrl,
       alumnoIds: alumnoIds ?? this.alumnoIds,
+      amigosIds: amigosIds ?? this.amigosIds,
       modoLogin: modoLogin ?? this.modoLogin,
     );
   }
@@ -273,6 +277,7 @@ class Usuario {
       debeCambiarPassword: m['debeCambiarPassword'] ?? false,
       fotoUrl: m['fotoUrl'] as String?,
       alumnoIds: List<String>.from(m['alumnoIds'] ?? []),
+      amigosIds: List<String>.from(m['amigosIds'] ?? []),
       modoLogin:
           ModoLogin.values.asNameMap()[m['modoLogin']] ?? ModoLogin.texto,
     );
@@ -300,6 +305,7 @@ class Usuario {
     'debeCambiarPassword': debeCambiarPassword,
     if (fotoUrl != null) 'fotoUrl': fotoUrl,
     'alumnoIds': alumnoIds,
+    'amigosIds': amigosIds,
     'modoLogin': modoLogin.name,
   };
 }
