@@ -1,6 +1,10 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 class Notificacion {
+  static const String tipoAviso = 'aviso';
+  static const String tipoAutorizacionActividad = 'autorizacion_actividad';
+  static const String tipoAutorizacionPermitida = 'autorizacion_permitida';
+
   String idNotificacion;
   String idTarea;
   List<String> idAlumnos; // Vector de alumnos a los que va dirigida
@@ -20,6 +24,14 @@ class Notificacion {
   bool urgente;
   List<String> leidaPor;
 
+  // Campos para solicitudes de autorización familiar de actividades (HU 42)
+  String tipo;
+  String? alumnoObjetivoId;
+  String? alumnoObjetivoNombre;
+  String? estadoAutorizacion; // 'pendiente', 'permitido', 'denegado'
+  String? autorizadoPorId;
+  DateTime? fechaAutorizacion;
+
   Notificacion({
     required this.idNotificacion,
     this.idTarea = '',
@@ -37,14 +49,33 @@ class Notificacion {
     this.emisorNombre,
     this.urgente = true,
     this.leidaPor = const [],
+    this.tipo = tipoAviso,
+    this.alumnoObjetivoId,
+    this.alumnoObjetivoNombre,
+    this.estadoAutorizacion,
+    this.autorizadoPorId,
+    this.fechaAutorizacion,
   }) : hora = hora ?? fecha;
 
   bool estaLeidaPor(String usuarioId) => leidaPor.contains(usuarioId);
+
+  bool get esSolicitudAutorizacion => tipo == tipoAutorizacionActividad;
+  bool get estaPermitida => estadoAutorizacion == 'permitido';
+  bool get estaDenegada => estadoAutorizacion == 'denegado';
+  bool get estaPendienteAutorizacion =>
+      esSolicitudAutorizacion && !estaPermitida && !estaDenegada;
 
   static DateTime _parseFecha(dynamic val) {
     if (val is Timestamp) return val.toDate();
     if (val is DateTime) return val;
     return DateTime.tryParse(val?.toString() ?? '') ?? DateTime.now();
+  }
+
+  static DateTime? _parseFechaOpcional(dynamic val) {
+    if (val == null) return null;
+    if (val is Timestamp) return val.toDate();
+    if (val is DateTime) return val;
+    return DateTime.tryParse(val.toString());
   }
 
   factory Notificacion.fromJson(Map<String, dynamic> json, {String? docId}) {
@@ -65,6 +96,12 @@ class Notificacion {
       emisorNombre: json['emisorNombre'] as String?,
       urgente: json['urgente'] ?? true,
       leidaPor: List<String>.from(json['leidaPor'] ?? []),
+      tipo: json['tipo'] ?? tipoAviso,
+      alumnoObjetivoId: json['alumnoObjetivoId'] as String?,
+      alumnoObjetivoNombre: json['alumnoObjetivoNombre'] as String?,
+      estadoAutorizacion: json['estadoAutorizacion'] as String?,
+      autorizadoPorId: json['autorizadoPorId'] as String?,
+      fechaAutorizacion: _parseFechaOpcional(json['fechaAutorizacion']),
     );
   }
 
@@ -89,6 +126,14 @@ class Notificacion {
       if (emisorNombre != null) 'emisorNombre': emisorNombre,
       'urgente': urgente,
       'leidaPor': leidaPor,
+      'tipo': tipo,
+      if (alumnoObjetivoId != null) 'alumnoObjetivoId': alumnoObjetivoId,
+      if (alumnoObjetivoNombre != null)
+        'alumnoObjetivoNombre': alumnoObjetivoNombre,
+      if (estadoAutorizacion != null) 'estadoAutorizacion': estadoAutorizacion,
+      if (autorizadoPorId != null) 'autorizadoPorId': autorizadoPorId,
+      if (fechaAutorizacion != null)
+        'fechaAutorizacion': Timestamp.fromDate(fechaAutorizacion!),
     };
   }
 

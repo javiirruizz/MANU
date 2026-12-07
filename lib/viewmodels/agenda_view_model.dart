@@ -257,9 +257,10 @@ class AgendaViewModel extends ChangeNotifier {
   }
 
   void _onTareas(List<Tarea> todas) {
-    // 1. Filtrar las de hoy, aplicar el Plan B aceptado si procede y ordenarlas
+    // 1. Filtrar las de hoy (solo en las que el alumno puede participar),
+    // aplicar el Plan B aceptado si procede y ordenarlas
     final hoy = todas
-        .where((t) => _mismoDia(t.fecha, _now))
+        .where((t) => _mismoDia(t.fecha, _now) && t.puedeParticipar(alumnoId))
         .map((t) => t.paraAlumno(alumnoId))
         .toList();
     hoy.sort((a, b) => a.horaInicio.compareTo(b.horaInicio));
@@ -419,7 +420,10 @@ class AgendaViewModel extends ChangeNotifier {
         .streamTareasAlumnoSemana(alumnoId, lunes)
         .listen(
           (lista) {
-            _tareasSemana = lista.map((t) => t.paraAlumno(alumnoId)).toList();
+            _tareasSemana = lista
+                .where((t) => t.puedeParticipar(alumnoId))
+                .map((t) => t.paraAlumno(alumnoId))
+                .toList();
             _cargandoSemana = false;
             notifyListeners();
           },
@@ -438,7 +442,7 @@ class AgendaViewModel extends ChangeNotifier {
 
   Future<bool> toggleTask(String id) async {
     final t = _tareas.where((t) => t.id == id).firstOrNull;
-    if (t == null) return false;
+    if (t == null || !t.puedeParticipar(alumnoId)) return false;
     return marcarTarea(id, !esCompletada(t));
   }
 
@@ -448,6 +452,7 @@ class AgendaViewModel extends ChangeNotifier {
     final i = _tareas.indexWhere((t) => t.id == id);
     if (i == -1) return false;
     final original = _tareas[i];
+    if (!original.puedeParticipar(alumnoId)) return false;
     if (esCerradaAutomaticamente(original)) return false;
 
     final mapa = {...original.completadaPor};
@@ -480,7 +485,11 @@ class AgendaViewModel extends ChangeNotifier {
 
   Future<bool> marcarPaso(String tareaId, String pasoId) async {
     final t = tareaPorId(tareaId);
-    if (t == null || t.siguientePaso(alumnoId)?.id != pasoId) return false;
+    if (t == null ||
+        !t.puedeParticipar(alumnoId) ||
+        t.siguientePaso(alumnoId)?.id != pasoId) {
+      return false;
+    }
     _audioService.reproducirExito();
     return _cambiarPaso(t, pasoId, hecho: true);
   }

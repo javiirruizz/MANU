@@ -33,14 +33,24 @@ class TareaRepository {
         .toList();
   }
 
-  Future<void> guardarTarea(Tarea tarea) async {
+  Future<Tarea?> obtenerTareaPorId(String tareaId) async {
     final db = _firestore;
-    if (db == null) return;
+    if (db == null || tareaId.isEmpty) return null;
+    final doc = await db.collection('tareas').doc(tareaId).get();
+    if (!doc.exists || doc.data() == null) return null;
+    return Tarea.fromMap(doc.id, doc.data()!);
+  }
+
+  Future<String> guardarTarea(Tarea tarea) async {
+    final db = _firestore;
+    if (db == null) return tarea.id;
 
     if (tarea.id.isEmpty) {
-      await db.collection('tareas').add(tarea.toMap());
+      final docRef = await db.collection('tareas').add(tarea.toMap());
+      return docRef.id;
     } else {
       await actualizarTarea(tarea);
+      return tarea.id;
     }
   }
 
@@ -56,16 +66,19 @@ class TareaRepository {
     await db.collection('tareas').doc(id).delete();
   }
 
-  Future<void> guardarTareasBatch(List<Tarea> tareas) async {
+  Future<List<String>> guardarTareasBatch(List<Tarea> tareas) async {
     final db = _firestore;
-    if (db == null) return;
+    if (db == null) return const [];
 
+    final ids = <String>[];
     final batch = db.batch();
     for (final tarea in tareas) {
       final docRef = db.collection('tareas').doc();
+      ids.add(docRef.id);
       batch.set(docRef, tarea.toMap());
     }
     await batch.commit();
+    return ids;
   }
 
   Future<void> actualizarRecursosMultimedia(
@@ -111,6 +124,29 @@ class TareaRepository {
     });
   }
 
+  /// HU 42: registra la respuesta del familiar ("Permitido" o "Denegado")
+  /// y añade al alumno a la actividad únicamente cuando queda autorizado.
+  Future<void> responderAutorizacion({
+    required String tareaId,
+    required String alumnoId,
+    required String familiarId,
+    required EstadoAutorizacion decision,
+  }) async {
+    final db = _firestore;
+    if (db == null || tareaId.isEmpty || alumnoId.isEmpty) return;
+
+    await db.collection('tareas').doc(tareaId).update({
+      'autorizaciones.$alumnoId': {
+        'estado': decision.name,
+        'familiarId': familiarId,
+        'fechaRespuesta': FieldValue.serverTimestamp(),
+      },
+      'alumnoIds': decision == EstadoAutorizacion.permitido
+          ? FieldValue.arrayUnion([alumnoId])
+          : FieldValue.arrayRemove([alumnoId]),
+    });
+  }
+
   /// Tareas del alumno para un día, en tiempo real.
   /// Filtramos la fecha en cliente para no necesitar un índice compuesto.
   Stream<List<Tarea>> streamTareasAlumno(String alumnoId, DateTime fecha) {
@@ -127,6 +163,7 @@ class TareaRepository {
                   .map((d) => Tarea.fromMap(d.id, d.data()))
                   .where(
                     (t) =>
+                        t.puedeParticipar(alumnoId) &&
                         t.fecha.year == fecha.year &&
                         t.fecha.month == fecha.month &&
                         t.fecha.day == fecha.day,
@@ -223,7 +260,10 @@ class TareaRepository {
           (snap) =>
               snap.docs
                   .map((d) => Tarea.fromMap(d.id, d.data()))
-                  .where((t) => !t.fecha.isBefore(inicio))
+                  .where(
+                    (t) =>
+                        t.puedeParticipar(alumnoId) && !t.fecha.isBefore(inicio),
+                  )
                   .toList()
                 ..sort((a, b) => a.horaInicio.compareTo(b.horaInicio)),
         );
@@ -304,7 +344,10 @@ class TareaRepository {
               snap.docs
                   .map((d) => Tarea.fromMap(d.id, d.data()))
                   .where(
-                    (t) => !t.fecha.isBefore(inicio) && t.fecha.isBefore(fin),
+                    (t) =>
+                        t.puedeParticipar(alumnoId) &&
+                        !t.fecha.isBefore(inicio) &&
+                        t.fecha.isBefore(fin),
                   )
                   .toList()
                 ..sort((a, b) => a.horaInicio.compareTo(b.horaInicio)),

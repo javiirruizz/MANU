@@ -128,7 +128,11 @@ class _InsigniaAvisosState extends State<_InsigniaAvisos> {
       stream: _stream,
       builder: (context, snap) {
         final sinLeer = (snap.data ?? [])
-            .where((n) => !n.estaLeidaPor(widget.familiarId))
+            .where(
+              (n) =>
+                  !n.estaLeidaPor(widget.familiarId) ||
+                  n.estaPendienteAutorizacion,
+            )
             .length;
         return Badge(
           isLabelVisible: sinLeer > 0,

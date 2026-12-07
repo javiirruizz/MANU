@@ -5,6 +5,73 @@ import 'plan_b.dart';
 import 'valoracion.dart';
 import 'pictograma.dart';
 
+/// Estado del consentimiento familiar para una actividad colectiva (HU 42).
+enum EstadoAutorizacion {
+  pendiente('Pendiente'),
+  permitido('Permitido'),
+  denegado('Denegado');
+
+  const EstadoAutorizacion(this.etiqueta);
+
+  final String etiqueta;
+}
+
+/// Registro digital de la autorización de un alumno en una tarea colectiva (HU 42).
+class AutorizacionAlumno {
+  const AutorizacionAlumno({
+    this.estado = EstadoAutorizacion.pendiente,
+    this.familiarId,
+    this.fechaRespuesta,
+  });
+
+  final EstadoAutorizacion estado;
+  final String? familiarId;
+  final DateTime? fechaRespuesta;
+
+  bool get estaPermitida => estado == EstadoAutorizacion.permitido;
+  bool get estaPendiente => estado == EstadoAutorizacion.pendiente;
+  bool get estaDenegada => estado == EstadoAutorizacion.denegado;
+
+  AutorizacionAlumno copyWith({
+    EstadoAutorizacion? estado,
+    String? familiarId,
+    DateTime? fechaRespuesta,
+  }) {
+    return AutorizacionAlumno(
+      estado: estado ?? this.estado,
+      familiarId: familiarId ?? this.familiarId,
+      fechaRespuesta: fechaRespuesta ?? this.fechaRespuesta,
+    );
+  }
+
+  factory AutorizacionAlumno.fromMap(Map<String, dynamic> m) {
+    final fechaRaw = m['fechaRespuesta'];
+    DateTime? fecha;
+    if (fechaRaw is Timestamp) {
+      fecha = fechaRaw.toDate();
+    } else if (fechaRaw is DateTime) {
+      fecha = fechaRaw;
+    } else if (fechaRaw is String) {
+      fecha = DateTime.tryParse(fechaRaw);
+    }
+
+    return AutorizacionAlumno(
+      estado:
+          EstadoAutorizacion.values.asNameMap()[m['estado']] ??
+          EstadoAutorizacion.pendiente,
+      familiarId: m['familiarId'] as String?,
+      fechaRespuesta: fecha,
+    );
+  }
+
+  Map<String, dynamic> toMap() => {
+    'estado': estado.name,
+    if (familiarId != null) 'familiarId': familiarId,
+    if (fechaRespuesta != null)
+      'fechaRespuesta': Timestamp.fromDate(fechaRespuesta!),
+  };
+}
+
 /// Modelo de datos que representa una tarea.
 /// Relación: * a * con [Pictograma] (Una tarea puede contener/asociar varios pictogramas
 /// y un pictograma puede estar asociado a varias tareas).
@@ -33,7 +100,29 @@ class Tarea {
     this.cierreAutomatico = false,
     this.planB,
     this.planesBPropuestos = const {},
+    this.requiereAutorizacion = false,
+    this.autorizaciones = const {},
   });
+
+  /// Horario escolar lectivo de referencia: lunes a viernes, de 08:30 a 14:00.
+  static const int horaInicioEscolarMin = 8 * 60 + 30;
+  static const int horaFinEscolarMin = 14 * 60;
+
+  /// Devuelve `true` si la franja cae fuera del horario escolar habitual
+  /// (fines de semana, antes de las 08:30 o después de las 14:00).
+  static bool esFueraHorarioEscolar(DateTime horaInicio, DateTime horaFinal) {
+    if (horaInicio.weekday == DateTime.saturday ||
+        horaInicio.weekday == DateTime.sunday ||
+        horaFinal.weekday == DateTime.saturday ||
+        horaFinal.weekday == DateTime.sunday) {
+      return true;
+    }
+    final inicioMin = horaInicio.hour * 60 + horaInicio.minute;
+    final finMin = horaFinal.hour * 60 + horaFinal.minute;
+    return inicioMin < horaInicioEscolarMin ||
+        inicioMin >= horaFinEscolarMin ||
+        finMin > horaFinEscolarMin;
+  }
 
   final String id;
   final String nombre;
@@ -62,6 +151,41 @@ class Tarea {
   final PlanB? planB; // Plan B preventivo asociado a la tarea (HU 25)
   final Map<String, PropuestaPlanB>
   planesBPropuestos; // idAlumno -> propuesta activada (HU 26 y 27)
+  final bool requiereAutorizacion; // Actividad colectiva fuera del horario (HU 42)
+  final Map<String, AutorizacionAlumno>
+  autorizaciones; // idAlumno -> consentimiento familiar (HU 42)
+
+  bool get esFueraDeHorarioEscolar =>
+      esFueraHorarioEscolar(horaInicio, horaFinal);
+
+  /// Todos los alumnos asignados o invitados a la tarea (incluye pendientes).
+  List<String> get alumnosInvitadosIds =>
+      {...alumnoIds, ...autorizaciones.keys}.toList();
+
+  bool get esColectiva => alumnosInvitadosIds.length > 1;
+
+  AutorizacionAlumno? autorizacionPara(String idAlumno) =>
+      autorizaciones[idAlumno];
+
+  EstadoAutorizacion? estadoAutorizacionPara(String idAlumno) =>
+      autorizaciones[idAlumno]?.estado;
+
+  /// Un alumno solo puede participar/unirse si no requiere autorización o si
+  /// su familiar ya la ha autorizado ("Permitido") y figura en [alumnoIds].
+  bool puedeParticipar(String idAlumno) {
+    if (!alumnoIds.contains(idAlumno)) return false;
+    if (!requiereAutorizacion) return true;
+    return autorizaciones[idAlumno]?.estaPermitida ?? false;
+  }
+
+  int get totalAutorizados =>
+      autorizaciones.values.where((a) => a.estaPermitida).length;
+
+  int get totalPendientesAutorizacion =>
+      autorizaciones.values.where((a) => a.estaPendiente).length;
+
+  int get totalDenegadosAutorizacion =>
+      autorizaciones.values.where((a) => a.estaDenegada).length;
 
   PropuestaPlanB? propuestaPlanBPara(String idAlumno) =>
       planesBPropuestos[idAlumno];
@@ -131,6 +255,8 @@ class Tarea {
     bool? cierreAutomatico,
     PlanB? planB,
     Map<String, PropuestaPlanB>? planesBPropuestos,
+    bool? requiereAutorizacion,
+    Map<String, AutorizacionAlumno>? autorizaciones,
   }) {
     return Tarea(
       id: id ?? this.id,
@@ -156,6 +282,8 @@ class Tarea {
       cierreAutomatico: cierreAutomatico ?? this.cierreAutomatico,
       planB: planB ?? this.planB,
       planesBPropuestos: planesBPropuestos ?? this.planesBPropuestos,
+      requiereAutorizacion: requiereAutorizacion ?? this.requiereAutorizacion,
+      autorizaciones: autorizaciones ?? this.autorizaciones,
     );
   }
 
@@ -226,6 +354,18 @@ class Tarea {
       });
     }
 
+    final autorizaciones = <String, AutorizacionAlumno>{};
+    final rawAutorizaciones = m['autorizaciones'];
+    if (rawAutorizaciones is Map) {
+      rawAutorizaciones.forEach((alumnoId, v) {
+        if (v is Map) {
+          autorizaciones[alumnoId.toString()] = AutorizacionAlumno.fromMap(
+            Map<String, dynamic>.from(v),
+          );
+        }
+      });
+    }
+
     return Tarea(
       id: id,
       nombre: m['nombre'] ?? '',
@@ -265,6 +405,8 @@ class Tarea {
       cierreAutomatico: m['cierreAutomatico'] as bool? ?? false,
       planB: parsedPlanB,
       planesBPropuestos: propuestas,
+      requiereAutorizacion: m['requiereAutorizacion'] as bool? ?? false,
+      autorizaciones: autorizaciones,
     );
   }
 
@@ -413,6 +555,11 @@ class Tarea {
     if (planesBPropuestos.isNotEmpty)
       'planesBPropuestos': {
         for (final e in planesBPropuestos.entries) e.key: e.value.toMap(),
+      },
+    'requiereAutorizacion': requiereAutorizacion,
+    if (autorizaciones.isNotEmpty)
+      'autorizaciones': {
+        for (final e in autorizaciones.entries) e.key: e.value.toMap(),
       },
   };
 }

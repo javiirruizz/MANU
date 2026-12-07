@@ -335,9 +335,10 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
       _horaFin = TimeOfDay.fromDateTime(tarea.horaFinal);
       _cierreAutomatico = tarea.cierreAutomatico;
 
-      if (tarea.alumnoIds.length == 1) {
+      final invitados = tarea.alumnosInvitadosIds;
+      if (invitados.length == 1 && !tarea.requiereAutorizacion) {
         _tipoAsignacion = TipoAsignacion.individual;
-        _alumnoSeleccionadoId = tarea.alumnoIds.first;
+        _alumnoSeleccionadoId = invitados.first;
         _claseSeleccionadaId = null;
         _alumnosGrupalesIds.clear();
       } else {
@@ -345,7 +346,7 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
         _alumnoSeleccionadoId = null;
         _claseSeleccionadaId = null;
         _alumnosGrupalesIds.clear();
-        _alumnosGrupalesIds.addAll(tarea.alumnoIds);
+        _alumnosGrupalesIds.addAll(invitados);
       }
     });
   }
@@ -442,7 +443,7 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
     final List<Tarea> enConflicto = [];
 
     for (final tarea in tareasDelDia) {
-      final comparteAlumno = tarea.alumnoIds.any(
+      final comparteAlumno = tarea.alumnosInvitadosIds.any(
         (id) => alumnosAfectados.contains(id),
       );
       if (!comparteAlumno) continue;
@@ -566,7 +567,8 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
           t.fecha.day == _fechaSeleccionada.day;
       if (!mismaFecha) return false;
 
-      if (_filtroAlumnoId != null && !t.alumnoIds.contains(_filtroAlumnoId)) {
+      if (_filtroAlumnoId != null &&
+          !t.alumnosInvitadosIds.contains(_filtroAlumnoId)) {
         return false;
       }
 
@@ -918,13 +920,71 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
                                         ),
                                       ),
                                     const SizedBox(height: 4),
-                                    Text(
-                                      'Alumnos: ${tarea.alumnoIds.length} asignados | Aula: ${tarea.aulaId.isEmpty ? 'Sin aula' : tarea.aulaId}',
-                                      style: TextStyle(
-                                        color: p.textSoft,
-                                        fontSize: 14,
+                                    if (tarea.requiereAutorizacion) ...[
+                                      Text(
+                                        'Autorizados: ${tarea.totalAutorizados} de ${tarea.alumnosInvitadosIds.length} · Pendientes: ${tarea.totalPendientesAutorizacion} | Aula: ${tarea.aulaId.isEmpty ? 'Sin aula' : tarea.aulaId}',
+                                        style: TextStyle(
+                                          color: p.primary,
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w700,
+                                        ),
                                       ),
-                                    ),
+                                      const SizedBox(height: 4),
+                                      Wrap(
+                                        spacing: 6,
+                                        runSpacing: 4,
+                                        children: tarea.autorizaciones.entries
+                                            .map((entry) {
+                                              final nombreAlumno = widget
+                                                  .alumnos
+                                                  .where(
+                                                    (a) => a.id == entry.key,
+                                                  )
+                                                  .map((a) => a.nombre)
+                                                  .firstOrNull ??
+                                                  entry.key;
+                                              final auth = entry.value;
+                                              final bg = auth.estaPermitida
+                                                  ? p.greenSoft
+                                                  : auth.estaDenegada
+                                                  ? Colors.red.shade50
+                                                  : p.orangeSoft;
+                                              final fg = auth.estaPermitida
+                                                  ? p.greenDark
+                                                  : auth.estaDenegada
+                                                  ? Colors.red.shade700
+                                                  : p.orange;
+                                              return Container(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                      horizontal: 8,
+                                                      vertical: 2,
+                                                    ),
+                                                decoration: BoxDecoration(
+                                                  color: bg,
+                                                  borderRadius:
+                                                      BorderRadius.circular(8),
+                                                ),
+                                                child: Text(
+                                                  '$nombreAlumno: ${auth.estado.etiqueta}',
+                                                  style: TextStyle(
+                                                    fontSize: 12,
+                                                    fontWeight: FontWeight.w800,
+                                                    color: fg,
+                                                  ),
+                                                ),
+                                              );
+                                            })
+                                            .toList(),
+                                      ),
+                                    ] else
+                                      Text(
+                                        'Alumnos: ${tarea.alumnoIds.length} asignados | Aula: ${tarea.aulaId.isEmpty ? 'Sin aula' : tarea.aulaId}',
+                                        style: TextStyle(
+                                          color: p.textSoft,
+                                          fontSize: 14,
+                                        ),
+                                      ),
                                     const SizedBox(height: 6),
                                     Builder(
                                       builder: (_) {
@@ -1001,10 +1061,25 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
     );
   }
 
+  bool _esModalidadColectiva() {
+    final seleccionados = _obtenerAlumnosSeleccionados();
+    return _tipoAsignacion == TipoAsignacion.grupal ||
+        _tipoAsignacion == TipoAsignacion.clase ||
+        seleccionados.length > 1;
+  }
+
+  bool _esFueraHorarioEscolarSeleccionado() {
+    final inicio = _combinarFechaYHora(_fechaSeleccionada, _horaInicio);
+    final fin = _combinarFechaYHora(_fechaSeleccionada, _horaFin);
+    return Tarea.esFueraHorarioEscolar(inicio, fin);
+  }
+
   Widget _buildFormularioAsignacion(List<Tarea> solapamientos) {
     final p = context.palette;
     final hayConflicto = solapamientos.isNotEmpty;
     final esEdicion = _tareaEnEdicion != null;
+    final requiereAutorizacion =
+        _esModalidadColectiva() && _esFueraHorarioEscolarSeleccionado();
 
     Widget etiqueta(String texto) => Padding(
       padding: const EdgeInsets.only(bottom: 8),
@@ -1391,6 +1466,51 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
                     ],
                   ),
                 ),
+              if (requiereAutorizacion) ...[
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: p.cardTint,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: p.primary, width: 1.5),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        Icons.verified_user_outlined,
+                        color: p.primary,
+                        size: 28,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Autorización familiar requerida',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w800,
+                                color: p.primary,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'Al ser una actividad grupal fuera del horario escolar (L-V 08:30-14:00), los alumnos quedarán pendientes y no se añadirán hasta que su familiar pulse "Autorizar" en su buzón de avisos.',
+                              style: TextStyle(
+                                fontSize: 14,
+                                color: p.textDark,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
               const SizedBox(height: 20),
               SizedBox(
                 width: double.infinity,
@@ -1826,14 +1946,20 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
         final nuevosAlumnoIds = tarea.alumnoIds
             .where((id) => id != _filtroAlumnoId)
             .toList();
+        final nuevasAutorizaciones = Map<String, AutorizacionAlumno>.from(
+          tarea.autorizaciones,
+        )..remove(_filtroAlumnoId);
 
-        if (nuevosAlumnoIds.isEmpty) {
+        if (nuevosAlumnoIds.isEmpty && nuevasAutorizaciones.isEmpty) {
           if (widget.onEliminarTarea != null) {
             await widget.onEliminarTarea!(tarea.id);
           }
         } else {
           if (widget.onActualizarTarea != null) {
-            final tareaActualizada = tarea.copyWith(alumnoIds: nuevosAlumnoIds);
+            final tareaActualizada = tarea.copyWith(
+              alumnoIds: nuevosAlumnoIds,
+              autorizaciones: nuevasAutorizaciones,
+            );
             await widget.onActualizarTarea!(tareaActualizada);
           }
         }
@@ -1890,6 +2016,29 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
 
     final esEdicion = _tareaEnEdicion != null;
     final enlaceTexto = _enlaceWebCtrl.text.trim();
+    final requiereAutorizacion =
+        _esModalidadColectiva() && Tarea.esFueraHorarioEscolar(inicio, fin);
+
+    final Map<String, AutorizacionAlumno> autorizacionesAGuardar;
+    final List<String> alumnoIdsActivos;
+    if (requiereAutorizacion) {
+      final prevAuths = esEdicion
+          ? _tareaEnEdicion!.autorizaciones
+          : const <String, AutorizacionAlumno>{};
+      autorizacionesAGuardar = {
+        for (final id in alumnosAsignados)
+          id:
+              prevAuths[id] ??
+              const AutorizacionAlumno(estado: EstadoAutorizacion.pendiente),
+      };
+      alumnoIdsActivos = autorizacionesAGuardar.entries
+          .where((e) => e.value.estaPermitida)
+          .map((e) => e.key)
+          .toList();
+    } else {
+      autorizacionesAGuardar = const {};
+      alumnoIdsActivos = alumnosAsignados;
+    }
 
     final tareaAGuardar = Tarea(
       id: esEdicion ? _tareaEnEdicion!.id : '',
@@ -1901,7 +2050,7 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
       horaFinal: fin,
       aulaId: _aulaCtrl.text.trim(),
       creadaPor: widget.profesorId,
-      alumnoIds: alumnosAsignados,
+      alumnoIds: alumnoIdsActivos,
       pasos: _renumerarPasos(_pasos),
       contingenciaIds: esEdicion ? _tareaEnEdicion!.contingenciaIds : const [],
       completadaPor: esEdicion ? _tareaEnEdicion!.completadaPor : const {},
@@ -1911,6 +2060,8 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
       videoUrl: _videoUrl,
       enlaceWeb: enlaceTexto.isEmpty ? null : enlaceTexto,
       cierreAutomatico: _cierreAutomatico,
+      requiereAutorizacion: requiereAutorizacion,
+      autorizaciones: autorizacionesAGuardar,
     );
 
     setState(() => _guardando = true);
@@ -1935,7 +2086,9 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
             content: Text(
               esEdicion
                   ? 'Tarea actualizada correctamente.'
-                  : 'Tarea planificada correctamente.',
+                  : (requiereAutorizacion
+                        ? 'Actividad creada. Se ha enviado solicitud de autorización a los familiares.'
+                        : 'Tarea planificada correctamente.'),
             ),
           ),
         );

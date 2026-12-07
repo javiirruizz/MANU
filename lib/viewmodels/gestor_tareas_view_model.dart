@@ -1,8 +1,10 @@
 import 'package:flutter/foundation.dart';
 
+import '../data/notificacion_repository.dart';
 import '../data/tarea_repository.dart';
 import '../data/usuario_repository.dart';
 import '../data/storage_repositoty.dart';
+import '../models/notificacion.dart';
 import '../models/paso.dart';
 import '../models/tarea.dart';
 import '../models/usuario.dart';
@@ -12,12 +14,15 @@ class GestorTareasViewModel extends ChangeNotifier {
   final TareaRepository _tareaRepo;
   final StorageRepository _storageRepo = StorageRepository();
   final UsuarioRepository _usuarioRepo;
+  final NotificacionService _notificacionService;
 
   GestorTareasViewModel({
     required TareaRepository tareaRepo,
     required UsuarioRepository usuarioRepo,
+    NotificacionService? notificacionService,
   })  : _tareaRepo = tareaRepo,
-        _usuarioRepo = usuarioRepo;
+        _usuarioRepo = usuarioRepo,
+        _notificacionService = notificacionService ?? NotificacionService();
 
   List<Usuario> _alumnos = [];
   List<Tarea> _tareas = [];
@@ -119,11 +124,40 @@ class GestorTareasViewModel extends ChangeNotifier {
     try {
       _actualizarIUCargando();
 
+      final tareaNormalizada = _normalizarAutorizaciones(nuevaTarea);
+
       if (tipo == TipoAsignacion.recurrente && frecuencia != null) {
-        final tareasRecurrentes = _generarRecurrencias(nuevaTarea, frecuencia);
-        await _tareaRepo.guardarTareasBatch(tareasRecurrentes);
+        final tareasRecurrentes = _generarRecurrencias(
+          tareaNormalizada,
+          frecuencia,
+        );
+        final ids = await _tareaRepo.guardarTareasBatch(tareasRecurrentes);
+        if (tareaNormalizada.requiereAutorizacion && ids.isNotEmpty) {
+          for (var i = 0; i < tareasRecurrentes.length && i < ids.length; i++) {
+            final t = tareasRecurrentes[i].copyWith(id: ids[i]);
+            await _enviarSolicitudesAutorizacion(
+              t,
+              t.autorizaciones.entries
+                  .where((e) => e.value.estaPendiente)
+                  .map((e) => e.key)
+                  .toList(),
+            );
+          }
+        }
       } else {
-        await _tareaRepo.guardarTarea(nuevaTarea);
+        final tareaId = await _tareaRepo.guardarTarea(tareaNormalizada);
+        if (tareaNormalizada.requiereAutorizacion) {
+          final pendientes = tareaNormalizada.autorizaciones.entries
+              .where((e) => e.value.estaPendiente)
+              .map((e) => e.key)
+              .toList();
+          if (pendientes.isNotEmpty) {
+            await _enviarSolicitudesAutorizacion(
+              tareaNormalizada.copyWith(id: tareaId),
+              pendientes,
+            );
+          }
+        }
       }
 
       _tareas = await _tareaRepo.getTareasPorFecha(_fechaSeleccionada);
@@ -138,13 +172,110 @@ class GestorTareasViewModel extends ChangeNotifier {
   Future<bool> actualizarTarea(Tarea tarea) async {
     try {
       _actualizarIUCargando();
-      await _tareaRepo.actualizarTarea(tarea);
+      final anterior = _tareas.where((t) => t.id == tarea.id).firstOrNull;
+      final normalizada = _normalizarAutorizaciones(tarea);
+
+      await _tareaRepo.actualizarTarea(normalizada);
+
+      if (normalizada.requiereAutorizacion) {
+        final nuevosPendientes = normalizada.autorizaciones.entries
+            .where(
+              (e) =>
+                  e.value.estaPendiente &&
+                  !(anterior?.autorizaciones.containsKey(e.key) ?? false),
+            )
+            .map((e) => e.key)
+            .toList();
+        if (nuevosPendientes.isNotEmpty) {
+          await _enviarSolicitudesAutorizacion(normalizada, nuevosPendientes);
+        }
+      }
+
       _tareas = await _tareaRepo.getTareasPorFecha(_fechaSeleccionada);
       return true;
     } catch (e) {
       return false;
     } finally {
       _actualizarIUTieneInformacion();
+    }
+  }
+
+  /// Garantiza que una actividad con [requiereAutorizacion] no incluya en
+  /// [Tarea.alumnoIds] a alumnos sin estado `Permitido`.
+  Tarea _normalizarAutorizaciones(Tarea tarea) {
+    if (!tarea.requiereAutorizacion) return tarea;
+
+    final invitados = tarea.alumnosInvitadosIds;
+    final mapa = <String, AutorizacionAlumno>{
+      for (final id in invitados)
+        id:
+            tarea.autorizaciones[id] ??
+            const AutorizacionAlumno(estado: EstadoAutorizacion.pendiente),
+    };
+    final permitidos = mapa.entries
+        .where((e) => e.value.estaPermitida)
+        .map((e) => e.key)
+        .toList();
+
+    return tarea.copyWith(alumnoIds: permitidos, autorizaciones: mapa);
+  }
+
+  Future<void> _enviarSolicitudesAutorizacion(
+    Tarea tarea,
+    List<String> alumnoIds,
+  ) async {
+    if (alumnoIds.isEmpty) return;
+
+    final usuarios = await _usuarioRepo.listarUsuarios();
+    final familiares = usuarios
+        .where(
+          (u) => u.rol == RolUsuario.familiar && u.estado == EstadoCuenta.activa,
+        )
+        .toList();
+    final emisor = usuarios.where((u) => u.id == tarea.creadaPor).firstOrNull;
+
+    final fechaStr =
+        '${tarea.fecha.day.toString().padLeft(2, '0')}/${tarea.fecha.month.toString().padLeft(2, '0')}/${tarea.fecha.year}';
+
+    for (final alumnoId in alumnoIds) {
+      final familiaresAlumno = familiares
+          .where((f) => f.alumnoIds.contains(alumnoId))
+          .toList();
+      if (familiaresAlumno.isEmpty) continue;
+
+      final alumno =
+          _alumnos.where((a) => a.id == alumnoId).firstOrNull ??
+          usuarios.where((u) => u.id == alumnoId).firstOrNull;
+      final nombreAlumno = alumno?.nombre ?? 'Alumno';
+
+      final detalleDesc = tarea.descripcion.trim().isNotEmpty
+          ? '\n${tarea.descripcion.trim()}'
+          : '';
+      final detalleAula = tarea.aulaId.trim().isNotEmpty
+          ? ' · Lugar: ${tarea.aulaId.trim()}'
+          : '';
+
+      final aviso = Notificacion(
+        idNotificacion: '',
+        idTarea: tarea.id,
+        idAlumnos: const [],
+        idFamiliares: familiaresAlumno.map((f) => f.id).toList(),
+        fecha: DateTime.now(),
+        hora: DateTime.now(),
+        titulo: 'Autorización: ${tarea.nombre}',
+        mensaje:
+            'Solicitud de autorización para $nombreAlumno en la actividad colectiva '
+            '"${tarea.nombre}" ($fechaStr, ${tarea.tramoHorario}$detalleAula).$detalleDesc',
+        emisorId: tarea.creadaPor,
+        emisorNombre: emisor?.nombre ?? 'Profesorado',
+        urgente: true,
+        tipo: Notificacion.tipoAutorizacionActividad,
+        alumnoObjetivoId: alumnoId,
+        alumnoObjetivoNombre: nombreAlumno,
+        estadoAutorizacion: EstadoAutorizacion.pendiente.name,
+      );
+
+      await _notificacionService.guardarNotificacionEnBD(aviso);
     }
   }
 
