@@ -28,7 +28,7 @@ proyecto entero: para eso está la descarga, que conviene hacer de vez en cuando
 y guardar en un equipo del centro.
 
 Se copian las colecciones listadas en `CopiaSeguridadRepository.colecciones`
-más los mensajes del chat. Si se añade una colección nueva, hay que añadirla a
+(los chats privados no se copian). Si se añade una colección nueva, hay que añadirla a
 esa lista.
 
 ## Protección de datos

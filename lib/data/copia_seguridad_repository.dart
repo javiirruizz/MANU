@@ -21,7 +21,8 @@ class CopiaSeguridadRepository {
       _datosLocales = datosLocales ?? const {},
       _reloj = reloj ?? DateTime.now;
 
-  /// Colecciones que se copian. Las propias copias no, para no copiarlas dentro de sí mismas.
+  /// Colecciones que se copian: solo los datos importantes del centro. Los chats
+  /// privados no se copian, y las propias copias tampoco.
   static const colecciones = [
     'usuarios',
     'nombresUsuario',
@@ -36,15 +37,11 @@ class CopiaSeguridadRepository {
     'valoracionesDia',
     'pictogramas',
     'notificaciones',
-    'conversaciones',
     'consentimientos',
     'historialConsentimientos',
     'configuracion',
   ];
 
-  /// Los mensajes del chat cuelgan de cada conversación.
-  static const subcoleccionMensajes = 'mensajes';
-  static const _claveMensajes = 'conversaciones/mensajes';
 
   static const _coleccionCopias = 'copiasSeguridad';
   static const _subcoleccionPartes = 'partes';
@@ -204,8 +201,6 @@ class CopiaSeguridadRepository {
       final snap = await db.collection(nombre).get();
       datos[nombre] = {for (final d in snap.docs) d.id: d.data()};
     }
-    final mensajes = await db.collectionGroup(subcoleccionMensajes).get();
-    datos[_claveMensajes] = {for (final d in mensajes.docs) d.reference.path: d.data()};
     return datos;
   }
 
