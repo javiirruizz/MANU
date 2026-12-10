@@ -2,19 +2,23 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_theme.dart';
 import '../../data/usuario_repository.dart';
+import '../../data/consentimiento_repository.dart';
+import '../../models/consentimientos_alumno.dart';
 import '../../models/estado_acceso_tiempo_libre.dart';
+import '../../models/tipo_consentimiento.dart';
 import '../../models/usuario.dart';
 import '../widgets/avatar_usuario.dart';
 
 /// HU 45: el profesorado y la administración deciden quién entra en la red
 /// "Mi tiempo libre". A quien tiene acceso le sale la tarde en su agenda.
 class RedTiempoLibrePage extends StatefulWidget {
-  const RedTiempoLibrePage({super.key, required this.solicitante, this.repositorio});
+  const RedTiempoLibrePage({super.key, required this.solicitante, this.repositorio, this.consentimientos});
 
   final Usuario solicitante;
 
-  /// Solo para pruebas: repositorio alternativo.
+  /// Solo para pruebas: repositorios alternativos.
   final UsuarioRepository? repositorio;
+  final ConsentimientoRepository? consentimientos;
 
   @override
   State<RedTiempoLibrePage> createState() => _RedTiempoLibrePageState();
@@ -23,6 +27,7 @@ class RedTiempoLibrePage extends StatefulWidget {
 class _RedTiempoLibrePageState extends State<RedTiempoLibrePage> {
   late final UsuarioRepository _repo = widget.repositorio ?? UsuarioRepository();
   late Stream<List<Usuario>> _usuarios = _repo.streamUsuariosConAgenda();
+  late final Stream<Map<String, ConsentimientosAlumno>> _consentimientos = (widget.consentimientos ?? ConsentimientoRepository(usuarios: _repo)).streamTodos();
 
   Future<void> _cambiar(Usuario usuario, EstadoAccesoTiempoLibre estado) async {
     final messenger = ScaffoldMessenger.of(context);
@@ -52,13 +57,26 @@ class _RedTiempoLibrePageState extends State<RedTiempoLibrePage> {
           if (!snap.hasData) {
             return const Center(child: CircularProgressIndicator());
           }
-          return _listado(context, snap.data!);
+          // Los consentimientos solo añaden un aviso: si no llegan, se lista igual
+          return StreamBuilder<Map<String, ConsentimientosAlumno>>(
+            stream: _consentimientos,
+            builder: (context, snapConsentimientos) => _listado(context, snap.data!, snapConsentimientos.data ?? const {}),
+          );
         },
       ),
     );
   }
 
-  Widget _listado(BuildContext context, List<Usuario> usuarios) {
+  Widget _listado(BuildContext context, List<Usuario> usuarios, Map<String, ConsentimientosAlumno> consentimientos) {
+    // HU 46: el alumno necesita el permiso de red social de su familia
+    bool sinConsentimiento(Usuario u) {
+      return u.necesitaConsentimientoFamiliar && !(consentimientos[u.id]?.concedido(TipoConsentimiento.redSocial) ?? false);
+    }
+
+    Widget fila(Usuario u) {
+      return _FilaUsuario(usuario: u, sinConsentimiento: sinConsentimiento(u), onCambiar: _cambiar);
+    }
+
     final ordenados = [...usuarios]..sort((a, b) => a.nombre.compareTo(b.nombre));
     final pendientes = ordenados.where((u) => u.accesoTiempoLibre == EstadoAccesoTiempoLibre.pendiente).toList();
     final resto = ordenados.where((u) => u.accesoTiempoLibre != EstadoAccesoTiempoLibre.pendiente).toList();
@@ -73,10 +91,10 @@ class _RedTiempoLibrePageState extends State<RedTiempoLibrePage> {
             const SizedBox(height: 16),
             _titulo(context, 'Solicitudes pendientes (${pendientes.length})'),
             if (pendientes.isEmpty) const Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Text('No hay solicitudes pendientes.')),
-            for (final u in pendientes) _FilaUsuario(usuario: u, onCambiar: _cambiar),
+            for (final u in pendientes) fila(u),
             const SizedBox(height: 20),
             _titulo(context, 'Alumnos y exalumnos'),
-            for (final u in resto) _FilaUsuario(usuario: u, onCambiar: _cambiar),
+            for (final u in resto) fila(u),
           ],
         ),
       ),
@@ -93,9 +111,10 @@ class _RedTiempoLibrePageState extends State<RedTiempoLibrePage> {
 
 /// Un alumno o exalumno con su estado y los botones que tocan.
 class _FilaUsuario extends StatelessWidget {
-  const _FilaUsuario({required this.usuario, required this.onCambiar});
+  const _FilaUsuario({required this.usuario, required this.sinConsentimiento, required this.onCambiar});
 
   final Usuario usuario;
+  final bool sinConsentimiento;
   final Future<void> Function(Usuario, EstadoAccesoTiempoLibre) onCambiar;
 
   @override
@@ -109,7 +128,14 @@ class _FilaUsuario extends StatelessWidget {
       child: ListTile(
         leading: AvatarUsuario(nombre: usuario.nombre, fotoUrl: usuario.fotoUrl, size: 44),
         title: Text(usuario.nombre, style: const TextStyle(fontWeight: FontWeight.w700)),
-        subtitle: Text('$rol · ${estado.nombre}'),
+        subtitle: Text.rich(
+          TextSpan(
+            text: '$rol · ${estado.nombre}',
+            children: [
+              if (sinConsentimiento) TextSpan(text: ' · Falta el consentimiento de red social de la familia', style: TextStyle(color: p.orange, fontWeight: FontWeight.w700)),
+            ],
+          ),
+        ),
         trailing: Wrap(
           spacing: 8,
           children: [

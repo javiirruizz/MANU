@@ -12,6 +12,7 @@ import '../models/usuario.dart';
 import '../viewmodels/auth_view_model.dart';
 import '../viewmodels/gestor_tareas_view_model.dart';
 import '../viewmodels/usuario_view_model.dart';
+import 'admin/consentimientos_page.dart';
 import 'agenda_page.dart';
 import 'profesor/red_tiempo_libre_page.dart';
 import 'profesor/seguimiento_page.dart';
@@ -239,6 +240,21 @@ class AdminHomePage extends StatelessWidget {
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute(
               builder: (_) => RedTiempoLibrePage(solicitante: user),
+            ),
+          ),
+        ),
+
+      // --- Privacidad y consentimientos (HU 46) ---
+      if (user.esAdministrador)
+        AccesoPanel(
+          icono: Icons.privacy_tip_outlined,
+          titulo: 'Privacidad y consentimientos',
+          detalle: 'Supervisar y revocar (RGPD)',
+          fondo: p.badge,
+          color: p.primary,
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => ConsentimientosPage(solicitante: user),
             ),
           ),
         ),

@@ -174,6 +174,16 @@ class UsuarioRepository {
     await _guardarAccesoTiempoLibre(usuarioId, nuevoEstado, solicitante.id);
   }
 
+  /// HU 46: al quitar el consentimiento de red social, el alumno sale de
+  /// Mi tiempo libre en ese mismo momento.
+  Future<void> bloquearTiempoLibrePorConsentimiento(String usuarioId, String porId) async {
+    final usuario = await obtenerUsuarioPorId(usuarioId);
+    if (usuario == null || usuario.accesoTiempoLibre == EstadoAccesoTiempoLibre.sinSolicitar || usuario.accesoTiempoLibre == EstadoAccesoTiempoLibre.denegado) {
+      return;
+    }
+    await _guardarAccesoTiempoLibre(usuarioId, EstadoAccesoTiempoLibre.denegado, porId);
+  }
+
   Future<void> _guardarAccesoTiempoLibre(String usuarioId, EstadoAccesoTiempoLibre estado, String porId) async {
     final idx = _usuariosLocales.indexWhere((u) => u.id == usuarioId);
     if (idx != -1) {
