@@ -80,6 +80,23 @@ class NotificacionService {
     });
   }
 
+  /// HU 42: registra la decisión familiar ("permitido" o "denegado") en la
+  /// notificación de solicitud de autorización y la marca como leída.
+  Future<void> actualizarEstadoAutorizacion({
+    required String idNotificacion,
+    required String familiarId,
+    required String estadoAutorizacion,
+  }) async {
+    final db = _db;
+    if (db == null || idNotificacion.isEmpty || familiarId.isEmpty) return;
+    await db.collection('notificaciones').doc(idNotificacion).update({
+      'estadoAutorizacion': estadoAutorizacion,
+      'autorizadoPorId': familiarId,
+      'fechaAutorizacion': FieldValue.serverTimestamp(),
+      'leidaPor': FieldValue.arrayUnion([familiarId]),
+    });
+  }
+
   /// Descarga puntual de las notificaciones de un alumno.
   Future<List<Notificacion>> cargarNotificacionesAlumno(String idAlumno) async {
     final db = _db;

@@ -6,6 +6,7 @@ import 'package:firebase_core/firebase_core.dart';
 
 import '../models/estado_acceso_tiempo_libre.dart';
 import '../models/tarea_favorita.dart';
+import '../models/pictograma_clave.dart';
 import '../models/usuario.dart';
 import 'auth_repository.dart';
 
@@ -132,14 +133,21 @@ class UsuarioRepository {
   }
 
   /// HU 21.1: guarda las tareas favoritas del alumno (como mucho 3).
-  Future<void> guardarTareasFavoritas(String usuarioId, List<TareaFavorita> favoritas) async {
+  Future<void> guardarTareasFavoritas(
+    String usuarioId,
+    List<TareaFavorita> favoritas,
+  ) async {
     if (favoritas.length > Usuario.maxTareasFavoritas) {
-      throw ArgumentError('Solo se pueden anclar ${Usuario.maxTareasFavoritas} tareas favoritas.');
+      throw ArgumentError(
+        'Solo se pueden anclar ${Usuario.maxTareasFavoritas} tareas favoritas.',
+      );
     }
 
     final idx = _usuariosLocales.indexWhere((u) => u.id == usuarioId);
     if (idx != -1) {
-      _usuariosLocales[idx] = _usuariosLocales[idx].copyWith(tareasFavoritas: favoritas);
+      _usuariosLocales[idx] = _usuariosLocales[idx].copyWith(
+        tareasFavoritas: favoritas,
+      );
     }
 
     await _db?.collection('usuarios').doc(usuarioId).update({
@@ -149,14 +157,22 @@ class UsuarioRepository {
 
   /// HU 45: solo el profesorado o la administración da o quita el acceso
   /// (el alumno no lo pide).
-  Future<void> cambiarAccesoTiempoLibre({required Usuario solicitante, required String usuarioId, required EstadoAccesoTiempoLibre nuevoEstado}) async {
+  Future<void> cambiarAccesoTiempoLibre({
+    required Usuario solicitante,
+    required String usuarioId,
+    required EstadoAccesoTiempoLibre nuevoEstado,
+  }) async {
     if (!solicitante.puedeGestionarRedTiempoLibre) {
-      throw const AccesoDenegadoException('Acceso denegado: solo el profesorado y la administración gestionan la red Mi tiempo libre.');
+      throw const AccesoDenegadoException(
+        'Acceso denegado: solo el profesorado y la administración gestionan la red Mi tiempo libre.',
+      );
     }
 
     final usuario = await obtenerUsuarioPorId(usuarioId);
     if (usuario == null || !usuario.tieneAgenda) {
-      throw ArgumentError('Solo los alumnos y exalumnos pueden formar parte de Mi tiempo libre.');
+      throw ArgumentError(
+        'Solo los alumnos y exalumnos pueden formar parte de Mi tiempo libre.',
+      );
     }
 
     await _guardarAccesoTiempoLibre(usuarioId, nuevoEstado, solicitante.id);
@@ -164,18 +180,32 @@ class UsuarioRepository {
 
   /// HU 46: al quitar el consentimiento de red social, el alumno sale de
   /// Mi tiempo libre en ese mismo momento.
-  Future<void> bloquearTiempoLibrePorConsentimiento(String usuarioId, String porId) async {
+  Future<void> bloquearTiempoLibrePorConsentimiento(
+    String usuarioId,
+    String porId,
+  ) async {
     final usuario = await obtenerUsuarioPorId(usuarioId);
-    if (usuario == null || usuario.accesoTiempoLibre != EstadoAccesoTiempoLibre.aprobado) {
+    if (usuario == null ||
+        usuario.accesoTiempoLibre != EstadoAccesoTiempoLibre.aprobado) {
       return;
     }
-    await _guardarAccesoTiempoLibre(usuarioId, EstadoAccesoTiempoLibre.denegado, porId);
+    await _guardarAccesoTiempoLibre(
+      usuarioId,
+      EstadoAccesoTiempoLibre.denegado,
+      porId,
+    );
   }
 
-  Future<void> _guardarAccesoTiempoLibre(String usuarioId, EstadoAccesoTiempoLibre estado, String porId) async {
+  Future<void> _guardarAccesoTiempoLibre(
+    String usuarioId,
+    EstadoAccesoTiempoLibre estado,
+    String porId,
+  ) async {
     final idx = _usuariosLocales.indexWhere((u) => u.id == usuarioId);
     if (idx != -1) {
-      _usuariosLocales[idx] = _usuariosLocales[idx].copyWith(accesoTiempoLibre: estado);
+      _usuariosLocales[idx] = _usuariosLocales[idx].copyWith(
+        accesoTiempoLibre: estado,
+      );
     }
 
     await _db?.collection('usuarios').doc(usuarioId).update({
@@ -189,10 +219,18 @@ class UsuarioRepository {
   Stream<List<Usuario>> streamUsuariosConAgenda() {
     final db = _db;
     if (db == null) {
-      return Stream.value(_usuariosLocales.where((u) => u.tieneAgenda).toList());
+      return Stream.value(
+        _usuariosLocales.where((u) => u.tieneAgenda).toList(),
+      );
     }
     final roles = [RolUsuario.alumno.name, RolUsuario.exalumno.name];
-    return db.collection('usuarios').where('rol', whereIn: roles).snapshots().map((s) => s.docs.map((d) => Usuario.fromMap(d.id, d.data())).toList());
+    return db
+        .collection('usuarios')
+        .where('rol', whereIn: roles)
+        .snapshots()
+        .map(
+          (s) => s.docs.map((d) => Usuario.fromMap(d.id, d.data())).toList(),
+        );
   }
 
   /// Datos de un usuario en tiempo real.
@@ -305,6 +343,9 @@ class UsuarioRepository {
     DateTime? fechaNacimiento,
     String? claseId,
     List<String> alumnoIds = const [],
+    ModoLogin modoLogin = ModoLogin.texto,
+    String? passwordInicial,
+    bool debeCambiarPassword = true,
   }) async {
     verificarAcceso(
       usuario: solicitante,
@@ -335,7 +376,7 @@ class UsuarioRepository {
     }
 
     final emailAuth = correo ?? AuthRepository.emailDe(nu);
-    final password = _generarPasswordTemporal();
+    final password = passwordInicial ?? _generarPasswordTemporal();
 
     final auth = FirebaseAuth.instanceFor(app: await _appSecundaria());
     final UserCredential cred;
@@ -366,8 +407,9 @@ class UsuarioRepository {
           : telefonoContacto.trim(),
       fechaNacimiento: fechaNacimiento,
       claseId: rol == RolUsuario.alumno ? claseId : null,
-      debeCambiarPassword: true,
+      debeCambiarPassword: debeCambiarPassword,
       alumnoIds: rol == RolUsuario.familiar ? alumnoIds : const [],
+      modoLogin: modoLogin,
     );
 
     try {
@@ -376,6 +418,7 @@ class UsuarioRepository {
       await db?.collection('nombresUsuario').doc(nu).set({
         'email': emailAuth,
         'uid': usuario.id,
+        'modoLogin': modoLogin.name,
       });
     } catch (_) {
       await cred.user!.delete();
@@ -424,7 +467,6 @@ class UsuarioRepository {
       );
     }
 
-    // Comprobar que el nuevo nombre de usuario no pertenezca a otra cuenta
     if (nu != actual.nombreUsuario.toLowerCase()) {
       final todos = await listarUsuarios();
       final duplicado = todos.any(
@@ -435,12 +477,12 @@ class UsuarioRepository {
       }
     }
 
-    // Se construye de nuevo para poder vaciar campos opcionales a null
     final actualizado = Usuario(
       id: actual.id,
       nombreUsuario: nu,
       nombre: nombreLimpio,
       rol: actual.rol,
+      estado: actual.estado,
       dni: dni == null ? actual.dni : (dni.trim().isEmpty ? null : dni.trim()),
       telefonoContacto: telefonoContacto == null
           ? actual.telefonoContacto
@@ -455,10 +497,13 @@ class UsuarioRepository {
       preferenciaEnvios: actual.preferenciaEnvios,
       comedorId: actual.comedorId,
       claseId: limpiarClase ? null : (claseId ?? actual.claseId),
+      sensaciones: actual.sensaciones,
       debeCambiarPassword: actual.debeCambiarPassword,
+      fotoUrl: actual.fotoUrl,
       alumnoIds: actual.rol == RolUsuario.familiar
           ? (alumnoIds ?? actual.alumnoIds)
           : const [],
+      modoLogin: actual.modoLogin,
     );
 
     final idx = _usuariosLocales.indexWhere((u) => u.id == usuarioId);
@@ -498,9 +543,7 @@ class UsuarioRepository {
     });
   }
 
-  /// Genera una contraseña temporal de un solo uso y fuerza el cambio en el próximo acceso.
   /// Envía el enlace de restablecimiento al correo real del usuario.
-  /// Devuelve el correo de destino.
   Future<String> restablecerPassword({
     required Usuario solicitante,
     required String usuarioId,
@@ -704,5 +747,43 @@ class UsuarioRepository {
       usuarioId: usuarioId,
       nuevosPermisos: actual.permisos.where((p) => p != permiso).toSet(),
     );
+  }
+
+  /// Convierte a un alumno en encargado de pasar lista (o le quita el rol).
+  Future<Usuario> establecerPasarLista({
+    required Usuario solicitante,
+    required String usuarioId,
+    required bool activo,
+  }) async {
+    verificarAcceso(
+      usuario: solicitante,
+      permisoRequerido: PermisoUsuario.gestionarTareas,
+      accion: 'asignar el encargado de pasar lista',
+    );
+
+    final actual = await obtenerUsuarioPorId(usuarioId);
+    if (actual == null) {
+      throw ArgumentError('Usuario con id $usuarioId no encontrado.');
+    }
+    if (actual.rol != RolUsuario.alumno) {
+      throw ArgumentError('Solo un alumno puede pasar lista.');
+    }
+
+    final permisos = {...actual.permisos};
+    if (activo) {
+      permisos.add(PermisoUsuario.pasarLista);
+    } else {
+      permisos.remove(PermisoUsuario.pasarLista);
+    }
+    final actualizado = actual.copyWith(permisos: permisos);
+
+    final idx = _usuariosLocales.indexWhere((u) => u.id == usuarioId);
+    if (idx != -1) _usuariosLocales[idx] = actualizado;
+
+    await _db?.collection('usuarios').doc(usuarioId).update({
+      'permisos': permisos.map((p) => p.name).toList(),
+      'permisosVersion': 2,
+    });
+    return actualizado;
   }
 }

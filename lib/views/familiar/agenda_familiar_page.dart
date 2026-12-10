@@ -747,7 +747,13 @@ class _AgendaFamiliarPageState extends State<AgendaFamiliarPage> {
                                   ),
                                 );
                               }
-                              final tareas = snapshot.data ?? [];
+                              final tareas = (snapshot.data ?? [])
+                                  .where(
+                                    (t) => t.puedeParticipar(
+                                      _alumnoSeleccionadoId!,
+                                    ),
+                                  )
+                                  .toList();
                               if (tareas.isEmpty) {
                                 return Center(
                                   child: Column(

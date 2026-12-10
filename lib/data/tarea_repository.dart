@@ -1,8 +1,11 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import '../models/paso.dart';
+import '../models/plan_b.dart';
 import '../models/tarea.dart';
 import '../models/valoracion.dart';
+
+typedef ValoracionesDiaMap = Map<DateTime, ValoracionTarea>;
 
 class TareaRepository {
   TareaRepository({FirebaseFirestore? firestore})
@@ -30,14 +33,24 @@ class TareaRepository {
         .toList();
   }
 
-  Future<void> guardarTarea(Tarea tarea) async {
+  Future<Tarea?> obtenerTareaPorId(String tareaId) async {
     final db = _firestore;
-    if (db == null) return;
+    if (db == null || tareaId.isEmpty) return null;
+    final doc = await db.collection('tareas').doc(tareaId).get();
+    if (!doc.exists || doc.data() == null) return null;
+    return Tarea.fromMap(doc.id, doc.data()!);
+  }
+
+  Future<String> guardarTarea(Tarea tarea) async {
+    final db = _firestore;
+    if (db == null) return tarea.id;
 
     if (tarea.id.isEmpty) {
-      await db.collection('tareas').add(tarea.toMap());
+      final docRef = await db.collection('tareas').add(tarea.toMap());
+      return docRef.id;
     } else {
       await actualizarTarea(tarea);
+      return tarea.id;
     }
   }
 
@@ -53,16 +66,19 @@ class TareaRepository {
     await db.collection('tareas').doc(id).delete();
   }
 
-  Future<void> guardarTareasBatch(List<Tarea> tareas) async {
+  Future<List<String>> guardarTareasBatch(List<Tarea> tareas) async {
     final db = _firestore;
-    if (db == null) return;
+    if (db == null) return const [];
 
+    final ids = <String>[];
     final batch = db.batch();
     for (final tarea in tareas) {
       final docRef = db.collection('tareas').doc();
+      ids.add(docRef.id);
       batch.set(docRef, tarea.toMap());
     }
     await batch.commit();
+    return ids;
   }
 
   Future<void> actualizarRecursosMultimedia(
@@ -97,6 +113,40 @@ class TareaRepository {
     });
   }
 
+  /// HU 27: el alumno acepta la propuesta de Plan B y sustituye la actividad.
+  Future<void> aceptarPlanB(String tareaId, String alumnoId) async {
+    final db = _firestore;
+    if (db == null) return;
+    await db.collection('tareas').doc(tareaId).update({
+      'planesBPropuestos.$alumnoId.estado': EstadoPropuestaPlanB.aceptado.name,
+      'planesBPropuestos.$alumnoId.fechaAceptacion':
+          FieldValue.serverTimestamp(),
+    });
+  }
+
+  /// HU 42: registra la respuesta del familiar ("Permitido" o "Denegado")
+  /// y añade al alumno a la actividad únicamente cuando queda autorizado.
+  Future<void> responderAutorizacion({
+    required String tareaId,
+    required String alumnoId,
+    required String familiarId,
+    required EstadoAutorizacion decision,
+  }) async {
+    final db = _firestore;
+    if (db == null || tareaId.isEmpty || alumnoId.isEmpty) return;
+
+    await db.collection('tareas').doc(tareaId).update({
+      'autorizaciones.$alumnoId': {
+        'estado': decision.name,
+        'familiarId': familiarId,
+        'fechaRespuesta': FieldValue.serverTimestamp(),
+      },
+      'alumnoIds': decision == EstadoAutorizacion.permitido
+          ? FieldValue.arrayUnion([alumnoId])
+          : FieldValue.arrayRemove([alumnoId]),
+    });
+  }
+
   /// Tareas del alumno para un día, en tiempo real.
   /// Filtramos la fecha en cliente para no necesitar un índice compuesto.
   Stream<List<Tarea>> streamTareasAlumno(String alumnoId, DateTime fecha) {
@@ -113,6 +163,7 @@ class TareaRepository {
                   .map((d) => Tarea.fromMap(d.id, d.data()))
                   .where(
                     (t) =>
+                        t.puedeParticipar(alumnoId) &&
                         t.fecha.year == fecha.year &&
                         t.fecha.month == fecha.month &&
                         t.fecha.day == fecha.day,
@@ -209,15 +260,16 @@ class TareaRepository {
           (snap) =>
               snap.docs
                   .map((d) => Tarea.fromMap(d.id, d.data()))
-                  .where((t) => !t.fecha.isBefore(inicio))
+                  .where(
+                    (t) =>
+                        t.puedeParticipar(alumnoId) && !t.fecha.isBefore(inicio),
+                  )
                   .toList()
                 ..sort((a, b) => a.horaInicio.compareTo(b.horaInicio)),
         );
   }
 
   /// Sustituye el horario de ejemplo del rango [desde, hasta) por [tareas].
-  /// Borra antes las tareas de ejemplo anteriores (ids "ejemplo_..." y las 4
-  /// del primer ejemplo) para no duplicar. No toca las demás.
   Future<void> reemplazarHorarioEjemplo({
     required List<Tarea> tareas,
     required DateTime desde,
@@ -252,8 +304,7 @@ class TareaRepository {
   }
 
   /// HU 22: guarda la emoción y las estrellas del alumno en el registro de la
-  /// tarea. En la misma escritura deja la tarea como completada, para que
-  /// valoración y "hecha" nunca queden desincronizadas.
+  /// tarea.
   Future<void> guardarValoracion({
     required String tareaId,
     required String alumnoId,
@@ -293,7 +344,10 @@ class TareaRepository {
               snap.docs
                   .map((d) => Tarea.fromMap(d.id, d.data()))
                   .where(
-                    (t) => !t.fecha.isBefore(inicio) && t.fecha.isBefore(fin),
+                    (t) =>
+                        t.puedeParticipar(alumnoId) &&
+                        !t.fecha.isBefore(inicio) &&
+                        t.fecha.isBefore(fin),
                   )
                   .toList()
                 ..sort((a, b) => a.horaInicio.compareTo(b.horaInicio)),
@@ -305,8 +359,6 @@ class TareaRepository {
   static String _idDia(String alumnoId, DateTime d) =>
       '${alumnoId}_${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
-  /// Guarda cómo le ha ido el día al alumno (al pulsar "¡Día completado!").
-  /// Un documento por alumno y día: si lo repite, se sobrescribe.
   Future<void> guardarValoracionDia({
     required String alumnoId,
     required DateTime dia,
@@ -326,8 +378,7 @@ class TareaRepository {
     });
   }
 
-  /// Valoraciones de día de un alumno en la semana de [lunes], por fecha.
-  Stream<Map<DateTime, ValoracionTarea>> streamValoracionesDiaSemana(
+  Stream<ValoracionesDiaMap> streamValoracionesDiaSemana(
     String alumnoId,
     DateTime lunes,
   ) {

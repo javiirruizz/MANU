@@ -15,6 +15,7 @@ import '../viewmodels/usuario_view_model.dart';
 import 'admin/comprobador_copia_automatica.dart';
 import 'admin/consentimientos_page.dart';
 import 'admin/copias_seguridad_page.dart';
+import 'admin/incidencias_page.dart';
 import 'agenda_page.dart';
 import 'profesor/red_tiempo_libre_page.dart';
 import 'profesor/seguimiento_page.dart';
@@ -29,6 +30,11 @@ import 'widgets/gestion_roles_dialog.dart';
 import 'widgets/pictograma_selector_dialog.dart';
 import 'familiar/conversaciones_page.dart';
 import 'widgets/panel_inicio.dart';
+import '../data/asistencia_repository.dart';
+import '../data/chat_repository.dart';
+import 'profesor/asistencia_hoy_page.dart';
+import 'profesor/encargado_lista_page.dart';
+import 'widgets/escucha_ausencias.dart';
 
 class AdminHomePage extends StatelessWidget {
   const AdminHomePage({super.key});
@@ -108,6 +114,19 @@ class AdminHomePage extends StatelessWidget {
               ),
             );
           },
+        ),
+
+      // --- Incidencias logísticas y Planes B (HU 26) ---
+      if (user.tienePermiso(PermisoUsuario.gestionarPlanesB))
+        AccesoPanel(
+          icono: Icons.warning_amber_rounded,
+          titulo: 'Incidencias y Plan B',
+          detalle: 'Imprevistos y cambios automáticos',
+          fondo: p.orangeSoft,
+          color: p.orange,
+          onTap: () => Navigator.of(
+            context,
+          ).push(MaterialPageRoute(builder: (_) => const IncidenciasPage())),
         ),
 
       // --- Gestión de Usuarios ---
@@ -283,10 +302,37 @@ class AdminHomePage extends StatelessWidget {
           detalle: 'Hablar con las familias',
           fondo: p.cardTint,
           color: p.primary,
-          conInsignia: true,
+          insignia: () => ChatRepository().streamNoLeidos(user.id),
           onTap: () => Navigator.of(
             context,
           ).push(MaterialPageRoute(builder: (_) => const ConversacionesPage())),
+        ),
+
+      // --- Asistencia y ausencias (HU 33) ---
+      if (user.rol == RolUsuario.profesor || user.esAdministrador)
+        AccesoPanel(
+          icono: Icons.fact_check_outlined,
+          titulo: 'Asistencia de hoy',
+          detalle: 'Ausencias y raciones del comedor',
+          fondo: p.orangeSoft,
+          color: p.orange,
+          insignia: () => AsistenciaRepository().streamAusentes(DateTime.now()),
+          etiquetaInsignia: 'ausencias hoy',
+          onTap: () => Navigator.of(
+            context,
+          ).push(MaterialPageRoute(builder: (_) => const AsistenciaHoyPage())),
+        ),
+
+      if (user.tienePermiso(PermisoUsuario.gestionarTareas))
+        AccesoPanel(
+          icono: Icons.how_to_reg_outlined,
+          titulo: 'Encargado de pasar lista',
+          detalle: 'Elegir qué alumno pasa lista',
+          fondo: p.cardTint,
+          color: p.primary,
+          onTap: () => Navigator.of(
+            context,
+          ).push(MaterialPageRoute(builder: (_) => const EncargadoListaPage())),
         ),
 
       // --- Mi perfil (HU 06) ---
@@ -331,6 +377,7 @@ class AdminHomePage extends StatelessWidget {
       ),
       body: ComprobadorCopiaAutomatica(
         usuario: user,
+        child: EscuchaAusencias(
         child: SafeArea(
           child: Center(
             child: ConstrainedBox(

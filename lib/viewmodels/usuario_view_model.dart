@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 
 import '../data/usuario_repository.dart';
+import '../models/pictograma_clave.dart';
 import '../models/usuario.dart';
 
 class UsuarioViewModel extends ChangeNotifier {
@@ -25,8 +26,8 @@ class UsuarioViewModel extends ChangeNotifier {
   List<Usuario> _usuarios = [];
   Usuario? _usuarioSeleccionado;
   RolUsuario? _filtroRol;
-  bool _verBajas = false;
   String _filtroTexto = '';
+  bool _verBajas = false;
   bool _cargando = false;
   String? _mensajeError;
   String? _mensajeExito;
@@ -40,8 +41,8 @@ class UsuarioViewModel extends ChangeNotifier {
   );
   Usuario? get usuarioSeleccionado => _usuarioSeleccionado;
   RolUsuario? get filtroRol => _filtroRol;
-  bool get verBajas => _verBajas;
   String get filtroTexto => _filtroTexto;
+  bool get verBajas => _verBajas;
   bool get cargando => _cargando;
   String? get mensajeError => _mensajeError;
   String? get mensajeExito => _mensajeExito;
@@ -49,17 +50,16 @@ class UsuarioViewModel extends ChangeNotifier {
   List<Usuario> get _usuariosFiltrados {
     final query = _filtroTexto.trim().toLowerCase();
     return _usuarios.where((u) {
+      final cumpleEstado = _verBajas
+          ? u.estado == EstadoCuenta.baja
+          : u.estado != EstadoCuenta.baja;
       final cumpleRol = _filtroRol == null || u.rol == _filtroRol;
       final cumpleTexto =
           query.isEmpty ||
           u.nombre.toLowerCase().contains(query) ||
           u.nombreUsuario.toLowerCase().contains(query) ||
           (u.dni ?? '').toLowerCase().contains(query);
-
-      final cumpleEstado = _verBajas
-          ? u.estado == EstadoCuenta.baja
-          : u.estado != EstadoCuenta.baja;
-      return cumpleRol && cumpleTexto && cumpleEstado;
+      return cumpleEstado && cumpleRol && cumpleTexto;
     }).toList();
   }
 
@@ -82,13 +82,13 @@ class UsuarioViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  void alternarBajas() {
-    _verBajas = !_verBajas;
+  void filtrarPorTexto(String texto) {
+    _filtroTexto = texto;
     notifyListeners();
   }
 
-  void filtrarPorTexto(String texto) {
-    _filtroTexto = texto;
+  void alternarBajas() {
+    _verBajas = !_verBajas;
     notifyListeners();
   }
 
@@ -130,6 +130,9 @@ class UsuarioViewModel extends ChangeNotifier {
     DateTime? fechaNacimiento,
     String? claseId,
     List<String> alumnoIds = const [],
+    ModoLogin modoLogin = ModoLogin.texto,
+    String? passwordInicial,
+    bool debeCambiarPassword = true,
   }) async {
     _mensajeError = null;
     _mensajeExito = null;
@@ -143,11 +146,14 @@ class UsuarioViewModel extends ChangeNotifier {
         nombreUsuario: nombreUsuario,
         rol: rol,
         dni: dni,
+        email: email,
         telefonoContacto: telefonoContacto,
         fechaNacimiento: fechaNacimiento,
         claseId: claseId,
-        email: email,
         alumnoIds: alumnoIds,
+        modoLogin: modoLogin,
+        passwordInicial: passwordInicial,
+        debeCambiarPassword: debeCambiarPassword,
       );
       _usuarios = [..._usuarios, creado.usuario];
       _mensajeExito = 'Cuenta "${creado.usuario.nombreUsuario}" creada.';
@@ -205,18 +211,16 @@ class UsuarioViewModel extends ChangeNotifier {
         alumnoIds: alumnoIds,
       );
       _reemplazar(actualizado);
-      _mensajeExito = 'Usuario "${actualizado.nombre}" actualizado.';
+      _mensajeExito = 'Datos de "${actualizado.nombre}" actualizados.';
       return true;
     } on AccesoDenegadoException catch (e) {
       _mensajeError = e.mensaje;
     } on NombreUsuarioDuplicadoException catch (e) {
       _mensajeError = e.toString();
-    } on CorreoEnUsoException catch (e) {
-      _mensajeError = e.toString();
     } on ArgumentError catch (e) {
       _mensajeError = e.message.toString();
     } catch (e) {
-      _mensajeError = 'Error al modificar el usuario: $e';
+      _mensajeError = 'Error al modificar usuario: $e';
     } finally {
       _cargando = false;
       notifyListeners();
@@ -224,7 +228,6 @@ class UsuarioViewModel extends ChangeNotifier {
     return false;
   }
 
-  /// Asigna o retira una clase de un alumno.
   Future<bool> asignarClase({
     required String alumnoId,
     required String? claseId,
@@ -240,16 +243,16 @@ class UsuarioViewModel extends ChangeNotifier {
         alumnoId: alumnoId,
         claseId: claseId,
       );
-      final actual = await _repository.obtenerUsuarioPorId(alumnoId);
-      if (actual != null) {
-        _reemplazar(actual);
+      final idx = _usuarios.indexWhere((u) => u.id == alumnoId);
+      if (idx != -1) {
+        _usuarios[idx] = _usuarios[idx].copyWith(claseId: claseId);
       }
       _mensajeExito = 'Clase actualizada correctamente.';
       return true;
     } on AccesoDenegadoException catch (e) {
       _mensajeError = e.mensaje;
     } catch (e) {
-      _mensajeError = 'Error al asignar la clase: $e';
+      _mensajeError = 'Error al asignar clase: $e';
     } finally {
       _cargando = false;
       notifyListeners();
@@ -257,7 +260,6 @@ class UsuarioViewModel extends ChangeNotifier {
     return false;
   }
 
-  /// Devuelve el correo al que se envió el enlace, o null si falla.
   Future<String?> restablecerPassword(String usuarioId) async {
     _mensajeError = null;
     _mensajeExito = null;
@@ -269,14 +271,14 @@ class UsuarioViewModel extends ChangeNotifier {
         solicitante: _solicitante,
         usuarioId: usuarioId,
       );
-      _mensajeExito = 'Correo de restablecimiento enviado a $correo.';
+      _mensajeExito = 'Correo enviado a $correo.';
       return correo;
     } on AccesoDenegadoException catch (e) {
       _mensajeError = e.mensaje;
     } on ArgumentError catch (e) {
       _mensajeError = e.message.toString();
     } catch (e) {
-      _mensajeError = 'Error al restablecer la contraseña: $e';
+      _mensajeError = 'Error al restablecer contraseña: $e';
     } finally {
       _cargando = false;
       notifyListeners();
@@ -296,20 +298,13 @@ class UsuarioViewModel extends ChangeNotifier {
         usuarioId: usuarioId,
         nuevoEstado: nuevoEstado,
       );
-
       _reemplazar(actualizado);
-      _mensajeExito = switch (nuevoEstado) {
-        EstadoCuenta.activa => 'Cuenta reactivada.',
-        EstadoCuenta.suspendida => 'Cuenta suspendida.',
-        EstadoCuenta.baja => 'Usuario dado de baja y archivado.',
-      };
+      _mensajeExito = 'Estado actualizado correctamente.';
       return true;
     } on AccesoDenegadoException catch (e) {
       _mensajeError = e.mensaje;
-    } on ArgumentError catch (e) {
-      _mensajeError = e.message.toString();
     } catch (e) {
-      _mensajeError = 'Error al cambiar el estado de la cuenta: $e';
+      _mensajeError = 'Error al cambiar estado: $e';
     } finally {
       _cargando = false;
       notifyListeners();

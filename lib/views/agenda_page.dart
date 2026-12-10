@@ -13,6 +13,7 @@ import 'widgets/date_bar.dart';
 import 'widgets/routine_section.dart';
 import 'widgets/top_bar.dart';
 import 'widgets/vista_semanal.dart';
+import 'alumno/pasar_lista_page.dart';
 
 /// Pantalla "Día a día" para tablet en horizontal.
 /// El cuerpo es solo el horario; el menú y el fin de día están en su cabecera.
@@ -29,6 +30,11 @@ class AgendaPage extends StatelessWidget {
     final esVistaPreviaGestion =
         usuario != null &&
         (usuario.esAdministrador || usuario.rol == RolUsuario.profesor);
+
+    final esAlumnoEncargado =
+        usuario != null &&
+        usuario.rol == RolUsuario.alumno &&
+        usuario.tienePermiso(PermisoUsuario.pasarLista);
 
     return ChangeNotifierProvider(
       create: (ctx) => AgendaViewModel(
@@ -101,10 +107,50 @@ class AgendaPage extends StatelessWidget {
                     ],
                     const TopBar(),
                     const SizedBox(height: 10),
+
                     if (semanal)
                       const Expanded(child: VistaSemanal())
                     else ...[
-                      const DateBar(),
+                      Row(
+                        children: [
+                          const Expanded(child: DateBar()),
+                          if (esAlumnoEncargado) ...[
+                            const SizedBox(width: 8),
+                            FilledButton.icon(
+                              onPressed: () {
+                                Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) =>
+                                        PasarListaPage(yo: usuario!),
+                                  ),
+                                );
+                              },
+                              icon: const Icon(
+                                Icons.fact_check_outlined,
+                                size: 25,
+                              ),
+                              label: const Text(
+                                'Pasar lista',
+                                style: TextStyle(
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              style: FilledButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 20,
+                                  vertical: 18,
+                                ),
+                                minimumSize: const Size(0, 64),
+                                tapTargetSize: MaterialTapTargetSize.padded,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
                       const SizedBox(height: 12),
                       const Expanded(child: RoutineSection()),
                     ],

@@ -3,11 +3,12 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/app_theme.dart';
 import '../../core/tamanos.dart';
 import '../../models/mood_option.dart';
+import '../../models/tarea.dart';
+import '../../models/valoracion.dart';
 import '../../viewmodels/agenda_view_model.dart';
 import 'pictograma_imagen.dart';
 
 /// Ventana de satisfacción al pulsar "¡Día completado!" (caritas y estrellas).
-/// Es la única valoración que hace el alumno: ya no se pregunta tarea a tarea.
 Future<void> mostrarValoracionDia(
   BuildContext context, {
   required AgendaViewModel vm,
@@ -26,6 +27,31 @@ Future<void> mostrarValoracionDia(
   );
 }
 
+/// HU 22 / HU 43: Ventana de valoración emocional al completar o consultar
+/// una actividad individual (mañana, tarde u ocio).
+Future<void> mostrarValoracionTarea(
+  BuildContext context, {
+  required AgendaViewModel vm,
+  required Tarea tarea,
+  ValoracionTarea? valoracionActual,
+}) {
+  return showDialog<void>(
+    context: context,
+    barrierDismissible: false,
+    builder: (_) => _ValoracionDialog(
+      titulo: tarea.nombre,
+      subtitulo: tarea.tramoHorario,
+      preguntaEmocion: '¿Cómo te has sentido en esta actividad?',
+      preguntaEstrellas: '¿Te ha gustado esta actividad?',
+      moods: vm.moods,
+      emocionInicial: valoracionActual?.emocionId,
+      estrellasIniciales: valoracionActual?.estrellas ?? 0,
+      onGuardar: (emocionId, estrellas) =>
+          vm.guardarValoracion(tarea.id, emocionId, estrellas),
+    ),
+  );
+}
+
 class _ValoracionDialog extends StatefulWidget {
   const _ValoracionDialog({
     required this.titulo,
@@ -34,6 +60,8 @@ class _ValoracionDialog extends StatefulWidget {
     required this.preguntaEstrellas,
     required this.moods,
     required this.onGuardar,
+    this.emocionInicial,
+    this.estrellasIniciales = 0,
   });
 
   final String titulo;
@@ -42,6 +70,8 @@ class _ValoracionDialog extends StatefulWidget {
   final String preguntaEstrellas;
   final List<MoodOption> moods;
   final Future<bool> Function(String emocionId, int estrellas) onGuardar;
+  final String? emocionInicial;
+  final int estrellasIniciales;
 
   @override
   State<_ValoracionDialog> createState() => _ValoracionDialogState();
@@ -50,6 +80,13 @@ class _ValoracionDialog extends StatefulWidget {
 class _ValoracionDialogState extends State<_ValoracionDialog> {
   String? _emocion;
   int _estrellas = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _emocion = widget.emocionInicial;
+    _estrellas = widget.estrellasIniciales;
+  }
 
   Future<void> _guardar() async {
     final e = _emocion;

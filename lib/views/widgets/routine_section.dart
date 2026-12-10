@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../core/app_theme.dart'; // Importante: extensión del tema
+import '../../core/app_theme.dart';
 import '../../core/tamanos.dart';
 import '../../models/franja_dia.dart';
 import '../../models/tarea.dart';
@@ -16,16 +16,12 @@ import '../tarea_detalle_page.dart';
 import 'crear_tarea_dialog.dart';
 import 'menu_section.dart';
 import 'pictograma_imagen.dart';
+import 'propuesta_plan_b_dialog.dart';
 import 'reproductor_audio.dart';
 import 'reproductor_video.dart';
 import 'valoracion_dialog.dart';
 
 /// Horario del día: es la parte principal de la pantalla.
-///
-/// Las tareas van una al lado de otra (3 o 4 por página, según el ancho) y
-/// se pasa de página con < >, con los puntos o deslizando el dedo. Abajo está
-/// el botón de escuchar. A la derecha, en pequeño: nueva tarea (si el
-/// profesor lo permite), menú del comedor y fin del día.
 class RoutineSection extends StatefulWidget {
   const RoutineSection({super.key});
 
@@ -52,8 +48,6 @@ class _RoutineSectionState extends State<RoutineSection> {
   /// página de la tarea actual.
   String? _filtroColocado;
 
-  /// Al abrir la agenda se va a la página de la tarea que toca ahora;
-  /// después el alumno pasa las páginas a su ritmo.
   void _colocar(List<Tarea> tareas, AgendaViewModel vm, int porPagina) {
     final clave = '${vm.filtro.name}-${vm.franja.name}';
     if (_filtroColocado == clave || tareas.isEmpty) return;
@@ -71,7 +65,40 @@ class _RoutineSectionState extends State<RoutineSection> {
     final usuario = context.watch<AuthViewModel>().usuario;
     final p = context.palette;
 
-    // Si algo no se ha podido guardar, se avisa (antes fallaba en silencio)
+    // 1. Si llega una propuesta de Plan B para este alumno (HU 27), mostrar aviso
+    final tareaPropuesta = vm.tareaConPropuestaPlanB;
+    if (tareaPropuesta != null && vm.debeMostrarModalPlanB(tareaPropuesta)) {
+      final propuesta = tareaPropuesta.propuestaPlanBPara(vm.alumnoId)!;
+      vm.marcarModalPlanBMostrado(tareaPropuesta);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        mostrarPropuestaPlanBDialog(
+          context,
+          vm: vm,
+          tarea: tareaPropuesta,
+          propuesta: propuesta,
+        );
+      });
+    }
+
+    // 2. Tras aceptar un Plan B, abrir/colocar la nueva actividad en pantalla
+    final aceptadaId = vm.consumirTareaPlanBAceptada();
+    if (aceptadaId != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final tAceptada = vm.tareaPorId(aceptadaId);
+        setState(() {
+          _filtroColocado = null;
+          if (tAceptada != null && tAceptada.tienePasos) {
+            _abierta = aceptadaId;
+          } else {
+            _abierta = null;
+          }
+        });
+      });
+    }
+
+    // 3. Avisos de guardado
     final aviso = vm.consumirAviso();
     if (aviso != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -89,7 +116,6 @@ class _RoutineSectionState extends State<RoutineSection> {
       });
     }
 
-    // El profesor decide si el alumno puede crear sus propias tareas
     final puedeCrear =
         usuario != null &&
         usuario.tieneAgenda &&
@@ -99,7 +125,6 @@ class _RoutineSectionState extends State<RoutineSection> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Expanded(
-          // Con una tarea abierta, sus pasos ocupan este mismo recuadro
           child: _abierta != null
               ? TareaDetalle(
                   key: ValueKey(_abierta),
@@ -120,7 +145,6 @@ class _RoutineSectionState extends State<RoutineSection> {
           width: context.medida(190),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            // Los tres botones se reparten todo el alto
             children: [
               if (puedeCrear) ...[
                 Expanded(
@@ -138,7 +162,7 @@ class _RoutineSectionState extends State<RoutineSection> {
                   icono: Icons.restaurant,
                   pictograma: 'comedor',
                   texto: 'Menú del comedor',
-                  fondo: const Color(0xFFFFE9C7), // tono cálido
+                  fondo: const Color(0xFFFFE9C7),
                   onTap: () => mostrarMenuComedor(context),
                 ),
               ),
@@ -148,7 +172,7 @@ class _RoutineSectionState extends State<RoutineSection> {
                   icono: Icons.check_rounded,
                   texto: 'Día completado',
                   fondo: vm.dayCompleted ? p.greenSoft : p.cardTint,
-                  colorIcono: p.green, // tick verde
+                  colorIcono: p.green,
                   onTap: () => mostrarValoracionDia(context, vm: vm),
                 ),
               ),
@@ -203,7 +227,6 @@ class _RoutineSectionState extends State<RoutineSection> {
 
     return LayoutBuilder(
       builder: (context, c) {
-        // Tantas tarjetas por página como quepan con un ancho cómodo (3 o 4)
         final anchoMinimo = context.medida(260);
         final porPagina =
             ((c.maxWidth + _separacion) / (anchoMinimo + _separacion))
@@ -221,7 +244,6 @@ class _RoutineSectionState extends State<RoutineSection> {
         );
 
         return GestureDetector(
-          // Deslizar el dedo también pasa de página
           onHorizontalDragEnd: (d) {
             final v = d.primaryVelocity ?? 0;
             if (v < -200 && pagina < paginas - 1) _irA(pagina + 1);
@@ -245,7 +267,6 @@ class _RoutineSectionState extends State<RoutineSection> {
                 ),
               ),
               const SizedBox(height: 10),
-              // Abajo: <  puntos · hechas · escuchar  >
               SizedBox(
                 height: altoNavegacion,
                 child: Row(
@@ -301,7 +322,6 @@ class _RoutineSectionState extends State<RoutineSection> {
     );
   }
 
-  /// Lee en voz alta las tareas que se ven ahora en pantalla.
   static String _textoParaLeer(AgendaViewModel vm, List<Tarea> visibles) {
     String hora(DateTime d) =>
         '${d.hour}${d.minute == 0 ? '' : ' y ${d.minute}'}';
@@ -316,24 +336,32 @@ class _RoutineSectionState extends State<RoutineSection> {
   }
 
   Widget _tarjeta(AgendaViewModel vm, Tarea t, int indice) {
+    final esPlanBAceptado = t.tienePlanBAceptadoPara(vm.alumnoId);
+    final tienePropuestaPendiente = t.tienePlanBPropuestoPara(vm.alumnoId);
+
     return TareaCard(
-      key: ValueKey(t.id),
+      key: ValueKey('${t.id}_${esPlanBAceptado ? 'planb' : 'orig'}'),
       tarea: t,
       indice: indice,
       actual: vm.esActual(t),
       completada: vm.esCompletada(t),
-      // Si se ha cerrado sola el botón queda desactivado
+      esPlanBActivo: esPlanBAceptado,
       onToggle: vm.esCerradaAutomaticamente(t)
           ? null
           : () => vm.toggleTask(t.id),
       pasosHechos: t.numPasosHechos(vm.alumnoId),
-      // Pulsar la tarea abre sus pasos dentro de este mismo recuadro
-      onAbrir: () => setState(() => _abierta = t.id),
+      onAbrir: tienePropuestaPendiente
+          ? () => mostrarPropuestaPlanBDialog(
+              context,
+              vm: vm,
+              tarea: t,
+              propuesta: t.propuestaPlanBPara(vm.alumnoId)!,
+            )
+          : () => setState(() => _abierta = t.id),
     );
   }
 }
 
-/// Botón pequeño de la columna derecha: dibujo arriba y texto debajo.
 class _BotonLateral extends StatelessWidget {
   const _BotonLateral({
     required this.icono,
@@ -344,8 +372,8 @@ class _BotonLateral extends StatelessWidget {
     this.colorIcono,
   });
 
-  final IconData icono; // símbolo, o reserva del pictograma
-  final String? pictograma; // palabra que se busca en ARASAAC
+  final IconData icono;
+  final String? pictograma;
   final String texto;
   final Color fondo;
   final Color? colorIcono;
@@ -371,8 +399,6 @@ class _BotonLateral extends StatelessWidget {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  // Pictograma de ARASAAC o, si no hay, un símbolo sencillo
-                  // (un "+" o un tick) dentro de un círculo de color.
                   if (pictograma != null)
                     PictogramaImagen(
                       consulta: pictograma,
@@ -415,7 +441,6 @@ class _BotonLateral extends StatelessWidget {
   }
 }
 
-/// Altavoz para escuchar las tareas que se ven en pantalla.
 class _BotonEscuchar extends StatelessWidget {
   const _BotonEscuchar({required this.onTap});
 
@@ -452,7 +477,6 @@ class _BotonEscuchar extends StatelessWidget {
   }
 }
 
-/// Botón < o > para pasar de página (abajo, junto a los puntos).
 class FlechaPagina extends StatelessWidget {
   const FlechaPagina({
     super.key,
@@ -533,8 +557,7 @@ class PuntosPagina extends StatelessWidget {
 }
 
 /// Una tarea en vertical: dibujo arriba, hora y nombre en el centro y el
-/// botón de "hecha" abajo. En los temas de varios colores cada tarjeta lleva
-/// un color pastel distinto.
+/// botón de "hecha" abajo.
 class TareaCard extends StatelessWidget {
   const TareaCard({
     super.key,
@@ -546,6 +569,7 @@ class TareaCard extends StatelessWidget {
     this.mostrarBotonHecha = true,
     this.pasosHechos = 0,
     this.onAbrir,
+    this.esPlanBActivo = false,
   });
 
   final Tarea tarea;
@@ -553,15 +577,10 @@ class TareaCard extends StatelessWidget {
   final bool actual;
   final bool completada;
   final VoidCallback? onToggle;
-
-  /// Cuántos pasos lleva hechos el alumno (para el "2 de 6 pasos").
   final int pasosHechos;
-
-  /// Al pulsar la tarjeta se entra en la tarea.
   final VoidCallback? onAbrir;
-
-  /// En la vista semanal las tareas solo se consultan.
   final bool mostrarBotonHecha;
+  final bool esPlanBActivo;
 
   static String _hora(DateTime d) =>
       '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
@@ -630,8 +649,6 @@ class TareaCard extends StatelessWidget {
     final tarjeta = Opacity(
       opacity: completada ? 0.75 : 1,
       child: Container(
-        // El borde de la tarea de ahora es más grueso: se resta del relleno
-        // para que el contenido quede en el mismo sitio que en las demás
         padding: EdgeInsets.all(actual ? 12 - 2.5 : 12),
         decoration: BoxDecoration(
           color: actual && p.acentos.isEmpty ? p.cardTint : fondo,
@@ -643,11 +660,8 @@ class TareaCard extends StatelessWidget {
         ),
         child: LayoutBuilder(
           builder: (context, c) {
-            // El dibujo crece con la tarjeta, dejando sitio a lo demás
             final picto = math.min(
               c.maxWidth * 0.62,
-              // Mismo tamaño en todas las tarjetas: el dibujo no salta de
-              // sitio ni cambia de tamaño entre la tarea de ahora y las demás
               c.maxHeight * 0.23,
             );
             final altoBoton = context.medida(76);
@@ -655,6 +669,29 @@ class TareaCard extends StatelessWidget {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                if (esPlanBActivo)
+                  Center(
+                    child: Container(
+                      margin: const EdgeInsets.only(bottom: 4),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: p.greenSoft,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: p.green),
+                      ),
+                      child: Text(
+                        'PLAN B ACTIVO',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          color: p.greenDark,
+                        ),
+                      ),
+                    ),
+                  ),
                 Center(
                   child: PictogramaImagen(
                     url: url,
@@ -666,8 +703,6 @@ class TareaCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 8),
-                // Si el texto no cabe en el alto de la pantalla, se encoge un
-                // poco en lugar de desbordarse (nunca crece).
                 Expanded(
                   child: hayExtras
                       ? Column(
@@ -675,8 +710,6 @@ class TareaCard extends StatelessWidget {
                           children: [
                             Flexible(child: _textosAjustados(context, c)),
                             const SizedBox(height: 8),
-                            // Solo si una tarea trae mucho contenido extra
-                            // hace falta desplazar dentro de su tarjeta.
                             Expanded(
                               child: SingleChildScrollView(
                                 child: Column(
@@ -720,7 +753,6 @@ class TareaCard extends StatelessWidget {
     );
 
     if (onAbrir == null) return tarjeta;
-    // Los botones de dentro (hecha, audio, vídeo) siguen funcionando igual
     return GestureDetector(
       onTap: onAbrir,
       behavior: HitTestBehavior.opaque,
@@ -762,15 +794,12 @@ class TareaCard extends StatelessWidget {
     );
   }
 
-  /// [_textos] con el ancho de la tarjeta, encogido solo si no cabe.
   Widget _textosAjustados(BuildContext context, BoxConstraints c) => FittedBox(
     fit: BoxFit.scaleDown,
     alignment: Alignment.topCenter,
     child: SizedBox(width: c.maxWidth, child: _textos(context)),
   );
 
-  /// Debajo del dibujo: nombre, descripción y la hora. En la tarea de ahora,
-  /// la hora, el tiempo que queda y la barra van juntos en un recuadro.
   Widget _textos(BuildContext context) {
     final p = context.palette;
     final hora = Text(
@@ -822,7 +851,6 @@ class TareaCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // La hora y, debajo, "AHORA"
                 hora,
                 const SizedBox(height: 4),
                 Center(

@@ -5,7 +5,7 @@ import '../../core/app_theme.dart';
 import '../../models/usuario.dart';
 import '../../viewmodels/auth_view_model.dart';
 import 'avatar_usuario.dart';
-import 'insignia_mensajes.dart';
+import 'insignia_contador.dart';
 import 'perfil_dialog.dart';
 
 /// Piezas comunes de los paneles de inicio (profesorado y familias).
@@ -50,7 +50,8 @@ class AccesoPanel {
     required this.color,
     required this.onTap,
     this.destacada = false,
-    this.conInsignia = false,
+    this.insignia,
+    this.etiquetaInsignia = 'sin leer',
     this.envolver,
   });
 
@@ -61,7 +62,8 @@ class AccesoPanel {
   final Color color;
   final VoidCallback onTap;
   final bool destacada;
-  final bool conInsignia;
+  final Stream<int> Function()? insignia;
+  final String etiquetaInsignia;
 
   /// Para poner encima de la tarjeta otro aviso (p. ej. avisos sin leer).
   final Widget Function(Widget tarjeta)? envolver;
@@ -197,9 +199,13 @@ class TarjetaAcceso extends StatelessWidget {
       ),
     );
 
-    final envuelta = acceso.envolver?.call(tarjeta) ?? tarjeta;
-    if (!acceso.conInsignia) return envuelta;
-    final uid = context.read<AuthViewModel>().usuario?.id;
-    return uid == null ? envuelta : InsigniaMensajes(uid: uid, child: envuelta);
+    final crear = acceso.insignia;
+    return crear == null
+        ? tarjeta
+        : InsigniaContador(
+            crear: crear,
+            etiqueta: acceso.etiquetaInsignia,
+            child: tarjeta,
+          );
   }
 }

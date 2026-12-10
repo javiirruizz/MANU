@@ -10,6 +10,7 @@ import '../models/franja_dia.dart';
 import '../models/meal_item.dart';
 import '../models/mood_option.dart';
 import '../models/resultado_favorita.dart';
+import '../models/plan_b.dart';
 import '../models/tarea.dart';
 import '../models/tarea_favorita.dart';
 import '../models/usuario.dart';
@@ -42,7 +43,7 @@ class AgendaViewModel extends ChangeNotifier {
        _moods = repository.getMoods(),
        _reminder = repository.getReminder() {
     _franja = FranjaDia.de(_now);
-    // Reloj interno: cada minuto recalcula la tarea actual (Archivo 2)
+    // Reloj interno: cada minuto recalcula la tarea actual
     _reloj = Timer.periodic(const Duration(minutes: 1), (_) => _tick());
     _inicializarAgenda();
     // Mantiene la preferencia al día aunque se cambie desde otro dispositivo
@@ -103,6 +104,11 @@ class AgendaViewModel extends ChangeNotifier {
   String? _error;
   String? _aviso;
 
+  // Control de avisos sonoros/visuales de Plan B (HU 27)
+  final Set<String> _propuestasPlanBAvisadas = {};
+  final Set<String> _propuestasPlanBMostradas = {};
+  String? _ultimaTareaPlanBAceptadaId;
+
   // Vista semanal
   VistaAgenda _vista = VistaAgenda.diaria;
   bool _vistaSemanalHabilitada;
@@ -119,7 +125,8 @@ class AgendaViewModel extends ChangeNotifier {
   late FranjaDia _franja;
 
   // ---- Datos para la vista ----
-  List<Tarea> get tasks => List.unmodifiable(_tareas.where(_cumpleFiltro).where(_esDeLaFranja));
+  List<Tarea> get tasks =>
+      List.unmodifiable(_tareas.where(_cumpleFiltro).where(_esDeLaFranja));
   List<MealItem> get meals => List.unmodifiable(_meals);
   List<MoodOption> get moods => List.unmodifiable(_moods);
   String get reminder => _reminder;
@@ -130,6 +137,31 @@ class AgendaViewModel extends ChangeNotifier {
 
   FiltroTareas get filtro => _filtro;
   bool get dayCompleted => _dayCompleted;
+
+  /// Primera tarea con propuesta de Plan B pendiente de aceptar por el alumno (HU 27).
+  Tarea? get tareaConPropuestaPlanB => _tareas
+      .where((t) => !esCompletada(t) && t.tienePlanBPropuestoPara(alumnoId))
+      .firstOrNull;
+
+  /// Comprueba si la propuesta actual aún no ha abierto su diálogo emergente.
+  bool debeMostrarModalPlanB(Tarea tarea) {
+    final prop = tarea.propuestaPlanBPara(alumnoId);
+    if (prop == null || !prop.estaPropuesto) return false;
+    final clave = '${tarea.id}_${prop.incidenciaId}';
+    return !_propuestasPlanBMostradas.contains(clave);
+  }
+
+  void marcarModalPlanBMostrado(Tarea tarea) {
+    final prop = tarea.propuestaPlanBPara(alumnoId);
+    if (prop == null) return;
+    _propuestasPlanBMostradas.add('${tarea.id}_${prop.incidenciaId}');
+  }
+
+  String? consumirTareaPlanBAceptada() {
+    final id = _ultimaTareaPlanBAceptadaId;
+    _ultimaTareaPlanBAceptadaId = null;
+    return id;
+  }
 
   // ---- Estado de cada tarea ----
   bool esCompletada(Tarea t) => t.estaFinalizadaPara(alumnoId, _now);
@@ -234,16 +266,12 @@ class AgendaViewModel extends ChangeNotifier {
 
   Future<void> _inicializarAgenda() async {
     try {
-      // Inicializar las notificaciones
       await _notificaciones.init();
     } catch (e) {
       debugPrint('Error al inicializar notificaciones: $e');
     }
 
-    // Evitar continuar si se ha cerrado la pantalla
     if (_disposed) return;
-
-    // Cargar las tareas cuando termine la inicialización
     _iniciarStream();
   }
 
@@ -262,30 +290,112 @@ class AgendaViewModel extends ChangeNotifier {
   }
 
   void _onTareas(List<Tarea> todas) {
-    // 1. Filtrar solo las de hoy y ordenarlas
-    final hoy = todas.where((t) => _mismoDia(t.fecha, _now)).toList();
+    // 1. Filtrar las de hoy (solo en las que el alumno puede participar),
+    // aplicar el Plan B aceptado si procede y ordenarlas
+    final hoy = todas
+        .where((t) => _mismoDia(t.fecha, _now) && t.puedeParticipar(alumnoId))
+        .map((t) => t.paraAlumno(alumnoId))
+        .toList();
     hoy.sort((a, b) => a.horaInicio.compareTo(b.horaInicio));
     _tareas = hoy;
 
-    // 2. Programar notificaciones locales (Archivo 1)
+    // 2. Detectar si acaba de llegar una propuesta de Plan B para avisar con audio
+    final propuestaPendiente = tareaConPropuestaPlanB;
+    if (propuestaPendiente != null) {
+      final prop = propuestaPendiente.propuestaPlanBPara(alumnoId)!;
+      final clave = '${propuestaPendiente.id}_${prop.incidenciaId}';
+      if (_propuestasPlanBAvisadas.add(clave)) {
+        _reproducirAvisoPlanB(propuestaPendiente);
+      }
+    }
+
+    // 3. Programar notificaciones locales
     _notificaciones.reprogramar(
       _tareas.where((t) => !esCompletada(t)).toList(),
     );
     notifyListeners();
   }
 
+  Future<void> _reproducirAvisoPlanB(Tarea tarea) async {
+    final prop = tarea.propuestaPlanBPara(alumnoId);
+    if (prop == null) return;
+    try {
+      await _audioService.reproducirExito();
+    } catch (_) {}
+
+    final urlAudio = prop.planB.audioUrl;
+    if (urlAudio != null && urlAudio.isNotEmpty) {
+      await _audioService.reproducirAudio(urlAudio);
+    } else {
+      await _audioService.leerTexto(
+        'Hola. Hay un cambio tranquilo en tu agenda. '
+        '${prop.motivo}. '
+        'Ahora vamos a hacer: ${prop.planB.tituloVisible}.',
+      );
+    }
+  }
+
+  /// Reproduce la explicación completa de la propuesta de Plan B (HU 27).
+  Future<void> escucharExplicacionPlanB(Tarea tarea) async {
+    final prop = tarea.propuestaPlanBPara(alumnoId);
+    if (prop == null) return;
+    final urlAudio = prop.planB.audioUrl;
+    if (urlAudio != null && urlAudio.isNotEmpty) {
+      await _audioService.reproducirAudio(urlAudio);
+      return;
+    }
+    final detalle = prop.planB.descripcion.trim().isNotEmpty
+        ? ' ${prop.planB.descripcion.trim()}.'
+        : '';
+    await _audioService.leerTexto(
+      'Cambio de actividad. ${prop.motivo}. '
+      'La nueva actividad es: ${prop.planB.tituloVisible}.$detalle',
+    );
+  }
+
+  /// HU 27: el alumno acepta la propuesta de Plan B y carga la nueva actividad.
+  Future<bool> aceptarPlanB(String tareaId) async {
+    final i = _tareas.indexWhere((t) => t.id == tareaId);
+    if (i == -1) return false;
+    final original = _tareas[i];
+    final prop = original.propuestaPlanBPara(alumnoId);
+    if (prop == null) return false;
+
+    final aceptada = prop.copyWith(
+      estado: EstadoPropuestaPlanB.aceptado,
+      fechaAceptacion: DateTime.now(),
+    );
+    final actualizada = original.copyWith(
+      planesBPropuestos: {...original.planesBPropuestos, alumnoId: aceptada},
+    );
+
+    _tareas[i] = actualizada.paraAlumno(alumnoId);
+    _ultimaTareaPlanBAceptadaId = tareaId;
+    _audioService.reproducirExito();
+    notifyListeners();
+
+    try {
+      await _tareaRepo.aceptarPlanB(tareaId, alumnoId);
+      return true;
+    } catch (e) {
+      _tareas[i] = original;
+      _ultimaTareaPlanBAceptadaId = null;
+      _avisar('No se pudo aceptar el cambio de actividad', e);
+      return false;
+    }
+  }
+
   void _tick() {
     final antes = _now;
     _now = DateTime.now();
     if (antes.day != _now.day || antes.month != _now.month) {
-      _iniciarStream(); // Si cambia el día, pedimos un stream nuevo
+      _iniciarStream();
     } else {
-      notifyListeners(); // Actualiza la UI para las tareas "actuales"
+      notifyListeners();
     }
   }
 
   // ---- Acciones ----
-  /// El alumno activa o quita la vista semanal desde "Mi espacio".
   Future<bool> cambiarVistaSemanalHabilitada(bool activar) async {
     final anterior = _vistaSemanalHabilitada;
     final anteriorVista = _vista;
@@ -311,7 +421,6 @@ class AgendaViewModel extends ChangeNotifier {
     if (_vista == vista) return;
     _vista = vista;
     if (vista == VistaAgenda.semanal) {
-      // Al abrirla se empieza siempre por la semana actual y el día de hoy
       _lunes = _lunesDe(_now);
       _diaSeleccionado = _soloFecha(_now);
       _escucharSemana();
@@ -327,7 +436,6 @@ class AgendaViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// [semanas] = 1 para la siguiente, -1 para la anterior.
   void cambiarSemana(int semanas) {
     final l = lunes;
     final d = diaSeleccionado;
@@ -345,7 +453,10 @@ class AgendaViewModel extends ChangeNotifier {
         .streamTareasAlumnoSemana(alumnoId, lunes)
         .listen(
           (lista) {
-            _tareasSemana = lista;
+            _tareasSemana = lista
+                .where((t) => t.puedeParticipar(alumnoId))
+                .map((t) => t.paraAlumno(alumnoId))
+                .toList();
             _cargandoSemana = false;
             notifyListeners();
           },
@@ -362,10 +473,9 @@ class AgendaViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Devuelve `true` si el cambio se ha guardado en el servidor.
   Future<bool> toggleTask(String id) async {
     final t = _tareas.where((t) => t.id == id).firstOrNull;
-    if (t == null) return false;
+    if (t == null || !t.puedeParticipar(alumnoId)) return false;
     return marcarTarea(id, !esCompletada(t));
   }
 
@@ -375,30 +485,27 @@ class AgendaViewModel extends ChangeNotifier {
     final i = _tareas.indexWhere((t) => t.id == id);
     if (i == -1) return false;
     final original = _tareas[i];
-    // Si ya se ha cerrado sola, el alumno no puede desmarcarla
+    if (!original.puedeParticipar(alumnoId)) return false;
     if (esCerradaAutomaticamente(original)) return false;
 
-    // --- 1. Actualización optimista de la UI ---
     final mapa = {...original.completadaPor};
     if (completada) {
       mapa[alumnoId] = DateTime.now();
-      _audioService.reproducirExito(); // Audio al instante
+      _audioService.reproducirExito();
     } else {
       mapa.remove(alumnoId);
     }
     _tareas[i] = original.copyWith(completadaPor: mapa);
     notifyListeners();
 
-    // --- 2. Enviar a servidor ---
     try {
       if (completada) {
         await _tareaRepo.marcarCompletada(id, alumnoId);
       } else {
         await _tareaRepo.desmarcarCompletada(id, alumnoId);
       }
-      return true; // El stream confirmará el cambio
+      return true;
     } catch (e) {
-      // Rollback visual si la petición falla, y aviso visible
       debugPrint('Error guardando tarea: $e');
       final j = _tareas.indexWhere((t) => t.id == id);
       if (j != -1) _tareas[j] = original;
@@ -409,16 +516,17 @@ class AgendaViewModel extends ChangeNotifier {
 
   Tarea? tareaPorId(String id) => _tareas.where((t) => t.id == id).firstOrNull;
 
-  /// Marca un paso. Solo se permite el siguiente que le toca al alumno,
-  /// para que siga la secuencia en orden.
   Future<bool> marcarPaso(String tareaId, String pasoId) async {
     final t = tareaPorId(tareaId);
-    if (t == null || t.siguientePaso(alumnoId)?.id != pasoId) return false;
+    if (t == null ||
+        !t.puedeParticipar(alumnoId) ||
+        t.siguientePaso(alumnoId)?.id != pasoId) {
+      return false;
+    }
     _audioService.reproducirExito();
     return _cambiarPaso(t, pasoId, hecho: true);
   }
 
-  /// Desmarca un paso. Solo el último marcado, por si se ha equivocado.
   Future<bool> desmarcarPaso(String tareaId, String pasoId) async {
     final t = tareaPorId(tareaId);
     if (t == null || t.ultimoPasoHecho(alumnoId)?.id != pasoId) return false;
@@ -490,7 +598,8 @@ class AgendaViewModel extends ChangeNotifier {
     }
   }
 
-  static const textoLimiteFavoritas = 'Ya tienes ${Usuario.maxTareasFavoritas} favoritas. Quita un corazón para poner otro.';
+  static const textoLimiteFavoritas =
+      'Ya tienes ${Usuario.maxTareasFavoritas} favoritas. Quita un corazón para poner otro.';
 
   /// HU 22: guarda emoción y estrellas de una tarea terminada
   /// (y la deja completada en la misma escritura).
@@ -534,7 +643,6 @@ class AgendaViewModel extends ChangeNotifier {
     }
   }
 
-  /// Valoración del día completo (botón "¡Día completado!").
   Future<bool> guardarValoracionDia(String emocionId, int estrellas) async {
     try {
       await _tareaRepo.guardarValoracionDia(
@@ -554,7 +662,6 @@ class AgendaViewModel extends ChangeNotifier {
     }
   }
 
-  /// Mensaje puntual para mostrar en un SnackBar (se consume al leerlo).
   String? consumirAviso() {
     final a = _aviso;
     _aviso = null;
@@ -562,7 +669,6 @@ class AgendaViewModel extends ChangeNotifier {
   }
 
   void _avisar(String texto, Object e) {
-    // El detalle técnico solo va a la consola; al alumno, un mensaje sencillo
     debugPrint('$texto: $e');
     _aviso = '$texto. Inténtalo otra vez.';
     notifyListeners();
@@ -597,7 +703,7 @@ class AgendaViewModel extends ChangeNotifier {
     _subSemana?.cancel();
     _subUsuario?.cancel();
     _reloj.cancel();
-    _notificaciones.cancelarTodos(); // Limpieza al salir
+    _notificaciones.cancelarTodos();
     super.dispose();
   }
 }

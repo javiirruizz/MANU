@@ -7,16 +7,15 @@ import '../core/app_theme.dart';
 import '../core/tamanos.dart';
 import '../models/paso.dart';
 import '../models/tarea.dart';
+import '../models/valoracion.dart';
 import '../viewmodels/agenda_view_model.dart';
 import 'widgets/boton_favorita.dart';
 import 'widgets/pictograma_imagen.dart';
 import 'widgets/routine_section.dart';
+import 'widgets/valoracion_dialog.dart';
 
 /// Abre la tarea a pantalla completa. La pantalla nueva no ve los providers
 /// de la agenda, así que se le pasa el ViewModel.
-///
-/// En la agenda del alumno ya no se usa: la tarea se abre dentro del mismo
-/// recuadro de las tareas (ver [TareaDetalle]).
 Future<void> abrirTarea(BuildContext context, Tarea tarea) {
   final vm = context.read<AgendaViewModel>();
   return Navigator.of(context).push(
@@ -53,10 +52,6 @@ class TareaDetallePage extends StatelessWidget {
 }
 
 /// Dentro de una tarea: sus pasos en fila, con el mismo aspecto que "Hoy".
-/// Solo se puede marcar el paso que toca. Si no tiene pasos, se ve la
-/// tarea en grande. Se muestra dentro del recuadro de las tareas, así que
-/// el alumno no cambia de pantalla mientras va haciendo los pasos;
-/// [onCerrar] vuelve a la lista de tareas.
 class TareaDetalle extends StatefulWidget {
   const TareaDetalle({
     super.key,
@@ -81,7 +76,23 @@ class _TareaDetalleState extends State<TareaDetalle> {
 
   Future<void> _terminar(AgendaViewModel vm, Tarea tarea) async {
     final ok = await vm.completarTarea(tarea.id);
-    if (ok && mounted) widget.onCerrar();
+    if (!ok || !mounted) return;
+    await mostrarValoracionTarea(
+      context,
+      vm: vm,
+      tarea: tarea,
+      valoracionActual: tarea.valoraciones[vm.alumnoId],
+    );
+    if (mounted) widget.onCerrar();
+  }
+
+  Future<void> _valorar(AgendaViewModel vm, Tarea tarea) async {
+    await mostrarValoracionTarea(
+      context,
+      vm: vm,
+      tarea: tarea,
+      valoracionActual: tarea.valoraciones[vm.alumnoId],
+    );
   }
 
   @override
@@ -112,7 +123,7 @@ class _TareaDetalleState extends State<TareaDetalle> {
   }
 
   /// Sin pasos: la propia tarea es el único paso. Primero se marca con su
-  /// botón y después "¡Terminé!" la cierra y vuelve a la agenda.
+  /// botón y después "¡Terminé!" la cierra y abre la valoración.
   Widget _sinPasos(BuildContext context, AgendaViewModel vm, Tarea tarea) {
     final p = context.palette;
     final terminada = vm.esCompletada(tarea);
@@ -147,7 +158,9 @@ class _TareaDetalleState extends State<TareaDetalle> {
                 child: _FinalCard(
                   hecha: terminada,
                   toca: hecha && !terminada,
+                  valoracion: tarea.valoraciones[vm.alumnoId],
                   onTerminar: () => _terminar(vm, tarea),
+                  onValorar: () => _valorar(vm, tarea),
                 ),
               ),
             ],
@@ -179,11 +192,9 @@ class _TareaDetalleState extends State<TareaDetalle> {
               ((c.maxWidth + _separacion) / (anchoMinimo + _separacion))
                   .floor()
                   .clamp(1, 4);
-          // Después de los pasos va uno más: terminar la tarea
           final total = pasos.length + 1;
           final paginas = (total / porPagina).ceil();
 
-          // Al marcar un paso, se pasa sola a la página del siguiente
           if (_hechosAntes != hechos) {
             _hechosAntes = hechos;
             final i = siguiente == null
@@ -216,7 +227,9 @@ class _TareaDetalleState extends State<TareaDetalle> {
                               ? _FinalCard(
                                   hecha: terminada,
                                   toca: siguiente == null && !terminada,
+                                  valoracion: tarea.valoraciones[vm.alumnoId],
                                   onTerminar: () => _terminar(vm, tarea),
+                                  onValorar: () => _valorar(vm, tarea),
                                 )
                               : _paso(
                                   vm,
@@ -415,7 +428,6 @@ class _Cabecera extends StatelessWidget {
 }
 
 /// Un paso: número y dibujo arriba, el texto en medio y el botón abajo.
-/// Hecho: verde y tachado. El que toca: borde de color. Los demás: con candado.
 class _PasoCard extends StatelessWidget {
   const _PasoCard({
     super.key,
@@ -560,23 +572,28 @@ class _PasoCard extends StatelessWidget {
   }
 }
 
-/// El último "paso": terminar la tarea. Se habilita al hacer todos los demás.
+/// El último "paso": terminar la tarea y valorar cómo se ha sentido.
 class _FinalCard extends StatelessWidget {
   const _FinalCard({
     required this.hecha,
     required this.toca,
     required this.onTerminar,
+    required this.onValorar,
+    this.valoracion,
   });
 
   final bool hecha;
   final bool toca;
   final VoidCallback onTerminar;
+  final VoidCallback onValorar;
+  final ValoracionTarea? valoracion;
 
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
     final bloqueada = !hecha && !toca;
     final alto = context.medida(84);
+    final yaValorada = valoracion != null && valoracion!.emocionId.isNotEmpty;
 
     return Opacity(
       opacity: bloqueada ? 0.45 : 1,
@@ -592,7 +609,10 @@ class _FinalCard extends StatelessWidget {
         ),
         child: LayoutBuilder(
           builder: (context, c) {
-            final icono = math.min(c.maxWidth * 0.55, c.maxHeight * 0.38);
+            final icono = math.min(
+              c.maxWidth * 0.50,
+              c.maxHeight * (hecha ? 0.28 : 0.38),
+            );
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -631,6 +651,36 @@ class _FinalCard extends StatelessWidget {
                     ),
                   ),
                 ),
+                if (hecha) ...[
+                  const SizedBox(height: 8),
+                  FilledButton.icon(
+                    onPressed: onValorar,
+                    icon: Icon(
+                      yaValorada ? Icons.mood : Icons.add_reaction_outlined,
+                      size: 28,
+                    ),
+                    label: Text(
+                      yaValorada
+                          ? '${valoracion!.emocionEtiqueta}'
+                                '${valoracion!.estrellas > 0 ? ' · ${valoracion!.estrellas}★' : ''}'
+                          : '¿Cómo te sentiste?',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: context.letra(Letra.detalle),
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: yaValorada ? p.surface : p.primary,
+                      foregroundColor: yaValorada ? p.greenDark : Colors.white,
+                      minimumSize: Size.fromHeight(context.medida(62)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 8),
                 Semantics(
                   container: true,
