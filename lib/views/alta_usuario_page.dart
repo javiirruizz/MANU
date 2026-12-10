@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../core/app_colors.dart';
 import '../data/clase_repository.dart';
+import '../models/avatar_animal.dart';
 import '../models/clase.dart';
 import '../models/pictograma_clave.dart';
 import '../models/usuario.dart';
@@ -31,6 +32,7 @@ class _AltaUsuarioPageState extends State<AltaUsuarioPage> {
   DateTime? _fechaNacimiento;
   final Set<String> _alumnosSeleccionadosIds = {};
   String? _claseSeleccionadaId;
+  String? _fotoUrl;
   ModoLogin _modoLogin = ModoLogin.texto;
   List<PictogramaClave> _secuenciaInicial = const [];
   bool _pedirCambioPrimerAcceso = true;
@@ -119,6 +121,7 @@ class _AltaUsuarioPageState extends State<AltaUsuarioPage> {
           ? PictogramaClave.secuenciaAPassword(secuenciaUsada)
           : null,
       debeCambiarPassword: pediraCambio,
+      fotoUrl: Usuario.esRolConAgenda(_rol) ? _fotoUrl : null,
     );
 
     if (creado == null || !mounted) return;
@@ -198,6 +201,7 @@ class _AltaUsuarioPageState extends State<AltaUsuarioPage> {
       _rol = RolUsuario.alumno;
       _fechaNacimiento = null;
       _claseSeleccionadaId = null;
+      _fotoUrl = null;
       _alumnosSeleccionadosIds.clear();
       _modoLogin = ModoLogin.texto;
       _secuenciaInicial = const [];
@@ -677,6 +681,9 @@ class _AltaUsuarioPageState extends State<AltaUsuarioPage> {
                       if (_rol != RolUsuario.alumno) {
                         _claseSeleccionadaId = null;
                       }
+                      if (!Usuario.esRolConAgenda(_rol)) {
+                        _fotoUrl = null;
+                      }
                     }),
                   ),
                   const SizedBox(height: 12),
@@ -738,6 +745,13 @@ class _AltaUsuarioPageState extends State<AltaUsuarioPage> {
                         'El alumno elegirá sus propios pictogramas en el primer acceso',
                         style: TextStyle(fontSize: 13),
                       ),
+                    ),
+                  ],
+                  if (Usuario.esRolConAgenda(_rol)) ...[
+                    const SizedBox(height: 12),
+                    _SelectorAvatarInicial(
+                      valorActual: _fotoUrl,
+                      onChanged: (v) => setState(() => _fotoUrl = v),
                     ),
                   ],
                   if (_rol == RolUsuario.alumno) ...[
@@ -927,6 +941,7 @@ class _EditarUsuarioDialogState extends State<_EditarUsuarioDialog> {
   late final TextEditingController _telefonoCtrl;
   DateTime? _fechaNacimiento;
   String? _claseId;
+  String? _fotoUrl;
   late final Set<String> _alumnosIds;
   String? _errorDialogo;
   bool _guardando = false;
@@ -941,6 +956,7 @@ class _EditarUsuarioDialogState extends State<_EditarUsuarioDialog> {
     );
     _fechaNacimiento = widget.usuario.fechaNacimiento;
     _claseId = widget.usuario.claseId;
+    _fotoUrl = widget.usuario.fotoUrl;
     _alumnosIds = Set.of(widget.usuario.alumnoIds);
   }
 
@@ -992,6 +1008,11 @@ class _EditarUsuarioDialogState extends State<_EditarUsuarioDialog> {
       alumnoIds: widget.usuario.rol == RolUsuario.familiar
           ? _alumnosIds.toList()
           : null,
+      fotoUrl: widget.usuario.tieneAgenda ? _fotoUrl : null,
+      limpiarFotoUrl:
+          widget.usuario.tieneAgenda &&
+          _fotoUrl == null &&
+          widget.usuario.fotoUrl != null,
     );
 
     if (!mounted) return;
@@ -1071,6 +1092,13 @@ class _EditarUsuarioDialogState extends State<_EditarUsuarioDialog> {
                     ),
                 ],
               ),
+              if (widget.usuario.tieneAgenda) ...[
+                const SizedBox(height: 12),
+                _SelectorAvatarInicial(
+                  valorActual: _fotoUrl,
+                  onChanged: (v) => setState(() => _fotoUrl = v),
+                ),
+              ],
               if (widget.usuario.rol == RolUsuario.alumno) ...[
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String?>(
@@ -1170,6 +1198,81 @@ class _EditarUsuarioDialogState extends State<_EditarUsuarioDialog> {
           child: Text(_guardando ? 'Guardando...' : 'Guardar cambios'),
         ),
       ],
+    );
+  }
+}
+
+class _SelectorAvatarInicial extends StatelessWidget {
+  const _SelectorAvatarInicial({
+    required this.valorActual,
+    required this.onChanged,
+  });
+
+  final String? valorActual;
+  final ValueChanged<String?> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.cardBlue,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppColors.primary.withAlpha(60)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  'Avatar para el inicio de sesión (opcional)',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.primary,
+                  ),
+                ),
+              ),
+              if (valorActual != null)
+                TextButton(
+                  onPressed: () => onChanged(null),
+                  child: const Text('Quitar'),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final animal in AvatarAnimal.todos)
+                Tooltip(
+                  message: animal.nombre,
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: () => onChanged(
+                      valorActual == animal.valor ? null : animal.valor,
+                    ),
+                    child: Container(
+                      padding: const EdgeInsets.all(3),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: valorActual == animal.valor
+                              ? AppColors.primary
+                              : Colors.transparent,
+                          width: 3,
+                        ),
+                      ),
+                      child: DibujoAnimal(animal: animal, size: 46),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

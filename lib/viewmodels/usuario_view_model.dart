@@ -106,6 +106,11 @@ class UsuarioViewModel extends ChangeNotifier {
 
     try {
       _usuarios = await _repository.listarUsuarios();
+      if (_solicitante.esAdministrador) {
+        try {
+          await _repository.sincronizarPerfilesLoginExistentes(_usuarios);
+        } catch (_) {}
+      }
       if (_usuarioSeleccionado != null) {
         final id = _usuarioSeleccionado!.id;
         final i = _usuarios.indexWhere((u) => u.id == id);
@@ -133,6 +138,7 @@ class UsuarioViewModel extends ChangeNotifier {
     ModoLogin modoLogin = ModoLogin.texto,
     String? passwordInicial,
     bool debeCambiarPassword = true,
+    String? fotoUrl,
   }) async {
     _mensajeError = null;
     _mensajeExito = null;
@@ -154,6 +160,7 @@ class UsuarioViewModel extends ChangeNotifier {
         modoLogin: modoLogin,
         passwordInicial: passwordInicial,
         debeCambiarPassword: debeCambiarPassword,
+        fotoUrl: fotoUrl,
       );
       _usuarios = [..._usuarios, creado.usuario];
       _mensajeExito = 'Cuenta "${creado.usuario.nombreUsuario}" creada.';
@@ -190,6 +197,8 @@ class UsuarioViewModel extends ChangeNotifier {
     String? claseId,
     bool limpiarClase = false,
     List<String>? alumnoIds,
+    String? fotoUrl,
+    bool limpiarFotoUrl = false,
   }) async {
     _mensajeError = null;
     _mensajeExito = null;
@@ -209,6 +218,8 @@ class UsuarioViewModel extends ChangeNotifier {
         claseId: claseId,
         limpiarClase: limpiarClase,
         alumnoIds: alumnoIds,
+        fotoUrl: fotoUrl,
+        limpiarFotoUrl: limpiarFotoUrl,
       );
       _reemplazar(actualizado);
       _mensajeExito = 'Datos de "${actualizado.nombre}" actualizados.';

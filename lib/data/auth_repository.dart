@@ -1,8 +1,11 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 
+import '../models/perfil_acceso.dart';
 import '../models/pictograma_clave.dart';
 import '../models/usuario.dart';
+import 'usuario_repository.dart';
 
 class CredencialesInvalidasException implements Exception {
   const CredencialesInvalidasException();
@@ -22,11 +25,13 @@ class CuentaNoActivaException implements Exception {
 
 class AuthRepository {
   AuthRepository({FirebaseAuth? auth, FirebaseFirestore? firestore})
-    : _auth = auth ?? FirebaseAuth.instance,
-      _db = firestore ?? FirebaseFirestore.instance;
+    : _auth = auth ?? (Firebase.apps.isNotEmpty ? FirebaseAuth.instance : null),
+      _db =
+          firestore ??
+          (Firebase.apps.isNotEmpty ? FirebaseFirestore.instance : null);
 
-  final FirebaseAuth _auth;
-  final FirebaseFirestore _db;
+  final FirebaseAuth? _auth;
+  final FirebaseFirestore? _db;
 
   static const dominio = 'miagenda.app';
 
@@ -34,12 +39,37 @@ class AuthRepository {
   static String emailDe(String nombreUsuario) =>
       '${nombreUsuario.trim().toLowerCase()}@$dominio';
 
+  /// Lista los perfiles públicos de alumnos activos para el inicio de sesión
+  /// accesible mediante avatar.
+  Future<List<PerfilAcceso>> listarPerfilesAlumnos() async {
+    final db = _db;
+    if (db == null) {
+      final locales = await UsuarioRepository().getAlumnos();
+      final lista = locales.map(PerfilAcceso.fromUsuario).toList();
+      lista.sort(
+        (a, b) => a.nombre.toLowerCase().compareTo(b.nombre.toLowerCase()),
+      );
+      return lista;
+    }
+
+    final snap = await db.collection('perfilesLogin').get();
+    final lista = snap.docs
+        .map((d) => PerfilAcceso.fromMap(d.id, d.data()))
+        .where((p) => p.estaActivo)
+        .toList();
+    lista.sort(
+      (a, b) => a.nombre.toLowerCase().compareTo(b.nombre.toLowerCase()),
+    );
+    return lista;
+  }
+
   /// Consulta si el usuario tiene configurado el login con pictogramas.
   Future<ModoLogin> consultarModoLogin(String nombreUsuario) async {
     final nu = nombreUsuario.trim().toLowerCase();
-    if (nu.isEmpty) return ModoLogin.texto;
+    final db = _db;
+    if (nu.isEmpty || db == null) return ModoLogin.texto;
     try {
-      final doc = await _db.collection('nombresUsuario').doc(nu).get();
+      final doc = await db.collection('nombresUsuario').doc(nu).get();
       final modo = doc.data()?['modoLogin'] as String?;
       if (modo != null) {
         return ModoLogin.values.asNameMap()[modo] ?? ModoLogin.texto;
@@ -51,30 +81,38 @@ class AuthRepository {
   /// Busca con qué email está registrada la cuenta. Si no hay entrada
   /// (cuentas antiguas), usa el email interno.
   Future<String> _emailParaLogin(String nu) async {
-    try {
-      final doc = await _db.collection('nombresUsuario').doc(nu).get();
-      final email = doc.data()?['email'] as String?;
-      if (email != null && email.isNotEmpty) return email;
-    } catch (_) {}
+    final db = _db;
+    if (db != null) {
+      try {
+        final doc = await db.collection('nombresUsuario').doc(nu).get();
+        final email = doc.data()?['email'] as String?;
+        if (email != null && email.isNotEmpty) return email;
+      } catch (_) {}
+    }
     return emailDe(nu);
   }
 
   Future<Usuario> iniciarSesion(String nombreUsuario, String password) async {
+    final auth = _auth;
+    final db = _db;
+    if (auth == null || db == null) {
+      throw const CredencialesInvalidasException();
+    }
     final nu = nombreUsuario.trim().toLowerCase();
 
     try {
-      final cred = await _auth.signInWithEmailAndPassword(
+      final cred = await auth.signInWithEmailAndPassword(
         email: await _emailParaLogin(nu),
         password: password,
       );
-      final doc = await _db.collection('usuarios').doc(cred.user!.uid).get();
+      final doc = await db.collection('usuarios').doc(cred.user!.uid).get();
       if (!doc.exists || doc.data() == null) {
-        await _auth.signOut();
+        await auth.signOut();
         throw const CredencialesInvalidasException();
       }
       final usuario = Usuario.fromMap(doc.id, doc.data()!);
       if (usuario.estado != EstadoCuenta.activa) {
-        await _auth.signOut();
+        await auth.signOut();
         throw CuentaNoActivaException(usuario.estado);
       }
       return usuario;
@@ -91,33 +129,40 @@ class AuthRepository {
   }
 
   Future<Usuario?> restaurarSesion() async {
-    final user = await _auth.authStateChanges().first;
+    final auth = _auth;
+    final db = _db;
+    if (auth == null || db == null) return null;
+    final user = await auth.authStateChanges().first;
     if (user == null) return null;
-    final doc = await _db.collection('usuarios').doc(user.uid).get();
+    final doc = await db.collection('usuarios').doc(user.uid).get();
     if (!doc.exists || doc.data() == null) {
-      await _auth.signOut();
+      await auth.signOut();
       return null;
     }
     final usuario = Usuario.fromMap(doc.id, doc.data()!);
     if (usuario.estado != EstadoCuenta.activa) {
-      await _auth.signOut();
+      await auth.signOut();
       return null;
     }
     return usuario;
   }
 
-  Future<void> cerrarSesion() => _auth.signOut();
+  Future<void> cerrarSesion() async {
+    await _auth?.signOut();
+  }
 
   /// Cambio de contraseña obligatorio en el primer acceso.
   Future<void> cambiarPassword(String nueva) async {
-    final user = _auth.currentUser;
-    if (user == null) {
+    final auth = _auth;
+    final db = _db;
+    final user = auth?.currentUser;
+    if (user == null || db == null) {
       throw StateError(
         'No hay ningún usuario autenticado para cambiar la contraseña.',
       );
     }
     await user.updatePassword(nueva);
-    await _db.collection('usuarios').doc(user.uid).update({
+    await db.collection('usuarios').doc(user.uid).update({
       'debeCambiarPassword': false,
     });
   }

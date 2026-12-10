@@ -26,6 +26,7 @@ class CopiaSeguridadRepository {
   static const colecciones = [
     'usuarios',
     'nombresUsuario',
+    'perfilesLogin',
     'clases',
     'comedores',
     'menus',

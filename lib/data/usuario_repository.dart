@@ -5,6 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 
 import '../models/estado_acceso_tiempo_libre.dart';
+import '../models/perfil_acceso.dart';
 import '../models/tarea_favorita.dart';
 import '../models/pictograma_clave.dart';
 import '../models/usuario.dart';
@@ -109,9 +110,56 @@ class UsuarioRepository {
 
   /// HU 06: guarda la foto de perfil (solo cambia ese campo).
   Future<void> actualizarFotoPerfil(String usuarioId, String url) async {
+    final idx = _usuariosLocales.indexWhere((u) => u.id == usuarioId);
+    if (idx != -1) {
+      _usuariosLocales[idx] = _usuariosLocales[idx].copyWith(fotoUrl: url);
+    }
     final db = _db;
     if (db == null) return;
     await db.collection('usuarios').doc(usuarioId).update({'fotoUrl': url});
+    final perfilDoc = await db.collection('perfilesLogin').doc(usuarioId).get();
+    if (perfilDoc.exists) {
+      await perfilDoc.reference.update({'fotoUrl': url});
+    }
+  }
+
+  Future<void> _sincronizarPerfilLogin(Usuario u) async {
+    final db = _db;
+    if (db == null) return;
+    final ref = db.collection('perfilesLogin').doc(u.id);
+    if (u.tieneAgenda && u.estado == EstadoCuenta.activa) {
+      await ref.set(PerfilAcceso.fromUsuario(u).toMap());
+    } else {
+      await ref.delete();
+    }
+  }
+
+  /// Sincroniza en `perfilesLogin` las cuentas de alumnos existentes que se
+  /// crearon antes de existir esta colección pública.
+  Future<void> sincronizarPerfilesLoginExistentes(List<Usuario> usuarios) async {
+    final db = _db;
+    if (db == null) return;
+    final existentesSnap = await db.collection('perfilesLogin').get();
+    final existentes = {
+      for (final d in existentesSnap.docs) d.id: d.data(),
+    };
+    for (final u in usuarios) {
+      if (u.tieneAgenda && u.estado == EstadoCuenta.activa) {
+        final actual = existentes[u.id];
+        final esperado = PerfilAcceso.fromUsuario(u).toMap();
+        if (actual == null ||
+            actual['nombre'] != esperado['nombre'] ||
+            actual['nombreUsuario'] != esperado['nombreUsuario'] ||
+            actual['fotoUrl'] != esperado['fotoUrl'] ||
+            actual['modoLogin'] != esperado['modoLogin'] ||
+            actual['rol'] != esperado['rol'] ||
+            actual['estado'] != esperado['estado']) {
+          await db.collection('perfilesLogin').doc(u.id).set(esperado);
+        }
+      } else if (existentes.containsKey(u.id)) {
+        await db.collection('perfilesLogin').doc(u.id).delete();
+      }
+    }
   }
 
   /// Guarda cómo puede ver su agenda el alumno ('' = solo diaria, 'semanal').
@@ -346,6 +394,7 @@ class UsuarioRepository {
     ModoLogin modoLogin = ModoLogin.texto,
     String? passwordInicial,
     bool debeCambiarPassword = true,
+    String? fotoUrl,
   }) async {
     verificarAcceso(
       usuario: solicitante,
@@ -408,6 +457,7 @@ class UsuarioRepository {
       fechaNacimiento: fechaNacimiento,
       claseId: rol == RolUsuario.alumno ? claseId : null,
       debeCambiarPassword: debeCambiarPassword,
+      fotoUrl: fotoUrl,
       alumnoIds: rol == RolUsuario.familiar ? alumnoIds : const [],
       modoLogin: modoLogin,
     );
@@ -420,6 +470,7 @@ class UsuarioRepository {
         'uid': usuario.id,
         'modoLogin': modoLogin.name,
       });
+      await _sincronizarPerfilLogin(usuario);
     } catch (_) {
       await cred.user!.delete();
       rethrow;
@@ -442,6 +493,8 @@ class UsuarioRepository {
     String? claseId,
     bool limpiarClase = false,
     List<String>? alumnoIds,
+    String? fotoUrl,
+    bool limpiarFotoUrl = false,
   }) async {
     verificarAcceso(
       usuario: solicitante,
@@ -499,7 +552,7 @@ class UsuarioRepository {
       claseId: limpiarClase ? null : (claseId ?? actual.claseId),
       sensaciones: actual.sensaciones,
       debeCambiarPassword: actual.debeCambiarPassword,
-      fotoUrl: actual.fotoUrl,
+      fotoUrl: limpiarFotoUrl ? null : (fotoUrl ?? actual.fotoUrl),
       alumnoIds: actual.rol == RolUsuario.familiar
           ? (alumnoIds ?? actual.alumnoIds)
           : const [],
@@ -517,6 +570,7 @@ class UsuarioRepository {
         ?.collection('usuarios')
         .doc(usuarioId)
         .update(actualizado.toMap());
+    await _sincronizarPerfilLogin(actualizado);
 
     return actualizado;
   }
@@ -626,6 +680,7 @@ class UsuarioRepository {
       'estado': nuevoEstado.name,
       'estadoActualizadoEn': FieldValue.serverTimestamp(),
     });
+    await _sincronizarPerfilLogin(actualizado);
 
     return actualizado;
   }
@@ -682,6 +737,7 @@ class UsuarioRepository {
         ?.collection('usuarios')
         .doc(usuarioId)
         .update(actualizado.toMap());
+    await _sincronizarPerfilLogin(actualizado);
     return actualizado;
   }
 
@@ -714,6 +770,7 @@ class UsuarioRepository {
         ?.collection('usuarios')
         .doc(usuarioId)
         .update(actualizado.toMap());
+    await _sincronizarPerfilLogin(actualizado);
     return actualizado;
   }
 

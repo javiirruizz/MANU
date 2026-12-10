@@ -1,4 +1,4 @@
-      allow read: if activo() && request.auth.uid in resource.data.participantes;rules_version = '2';
+rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -100,6 +100,16 @@ service cloud.firestore {
       allow get: if true;
       allow list: if esAdmin(); // para las copias de seguridad (HU 47)
       allow write: if esAdmin();
+    }
+
+    // Perfiles públicos de alumnos para elegir avatar al iniciar sesión
+    match /perfilesLogin/{id} {
+      allow read: if true;
+      allow create, delete: if esAdmin();
+      allow update: if esAdmin() || (
+        request.auth != null && request.auth.uid == id && activo() &&
+        soloCambia(['fotoUrl'])
+      );
     }
 
     // Tareas
