@@ -25,7 +25,7 @@ class GestorTareasScreen extends StatefulWidget {
 class _GestorTareasScreenState extends State<GestorTareasScreen> {
   bool _tieneAcceso(Usuario? user) {
     if (user == null) return false;
-    if (user.rol == RolUsuario.alumno || user.rol == RolUsuario.familiar) {
+    if (user.tieneAgenda || user.rol == RolUsuario.familiar) {
       return false;
     }
     return user.tienePermiso(PermisoUsuario.gestionarTareas);

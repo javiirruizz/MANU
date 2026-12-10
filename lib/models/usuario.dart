@@ -1,7 +1,12 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'pictograma_clave.dart';
 
-enum RolUsuario { familiar, administrador, profesor, alumno }
+import 'estado_acceso_tiempo_libre.dart';
+import 'tarea_favorita.dart';
+
+/// El exalumno usa la agenda igual que un alumno, pero es autónomo: no
+/// necesita consentimientos de la familia (un familiar vinculado es opcional).
+enum RolUsuario { familiar, administrador, profesor, alumno, exalumno }
 
 enum EstadoCuenta { activa, suspendida, baja }
 
@@ -95,6 +100,7 @@ enum PermisoUsuario {
           PermisoUsuario.autorizarActividades,
         };
       case RolUsuario.alumno:
+      case RolUsuario.exalumno:
         return {
           PermisoUsuario.marcarTareas,
           PermisoUsuario.gestionarTiempoLibre,
@@ -125,9 +131,14 @@ class Usuario {
     this.debeCambiarPassword = false,
     this.fotoUrl,
     this.alumnoIds = const [],
+    this.tareasFavoritas = const [],
+    this.accesoTiempoLibre = EstadoAccesoTiempoLibre.sinSolicitar,
     this.amigosIds = const [],
     this.modoLogin = ModoLogin.texto,
   }) : _permisos = permisos;
+
+  /// HU 21.1: como mucho 3 favoritas, para no sobrecargar al alumno.
+  static const maxTareasFavoritas = 3;
 
   final String id;
   final String nombreUsuario;
@@ -148,6 +159,8 @@ class Usuario {
   final bool debeCambiarPassword;
   final String? fotoUrl; // HU 06: foto o pictograma de perfil
   final List<String> alumnoIds; // Alumnos vinculados si el rol es familiar
+  final List<TareaFavorita> tareasFavoritas; // HU 21.1
+  final EstadoAccesoTiempoLibre accesoTiempoLibre; // HU 45
   final List<String> amigosIds; // HU 43: red de amigos aprobados del alumno
   final ModoLogin modoLogin; // Preferencia de inicio de sesión
 
@@ -163,6 +176,28 @@ class Usuario {
   bool get vistaSemanalHabilitada => preferenciaVisualizacion == vistaSemanal;
 
   bool get esAdministrador => rol == RolUsuario.administrador;
+
+  /// Alumnos y exalumnos: los que tienen agenda propia.
+  bool get tieneAgenda => esRolConAgenda(rol);
+
+  static bool esRolConAgenda(RolUsuario rol) {
+    return rol == RolUsuario.alumno || rol == RolUsuario.exalumno;
+  }
+
+  /// HU 45: le sale la tarde como "Mi tiempo libre" en su agenda.
+  bool get puedeUsarTiempoLibre {
+    return tieneAgenda &&
+        estado == EstadoCuenta.activa &&
+        accesoTiempoLibre == EstadoAccesoTiempoLibre.aprobado &&
+        tienePermiso(PermisoUsuario.gestionarTiempoLibre);
+  }
+
+  /// HU 45: el profesorado y la administración deciden quién entra en la red.
+  bool get puedeGestionarRedTiempoLibre =>
+      esAdministrador || rol == RolUsuario.profesor;
+
+  /// Solo los alumnos dependen del consentimiento de su familia (RGPD).
+  bool get necesitaConsentimientoFamiliar => rol == RolUsuario.alumno;
 
   bool tienePermiso(PermisoUsuario permiso) {
     if (esAdministrador) return true;
@@ -198,6 +233,8 @@ class Usuario {
     bool? debeCambiarPassword,
     String? fotoUrl,
     List<String>? alumnoIds,
+    List<TareaFavorita>? tareasFavoritas,
+    EstadoAccesoTiempoLibre? accesoTiempoLibre,
     List<String>? amigosIds,
     ModoLogin? modoLogin,
   }) {
@@ -222,6 +259,8 @@ class Usuario {
       debeCambiarPassword: debeCambiarPassword ?? this.debeCambiarPassword,
       fotoUrl: fotoUrl ?? this.fotoUrl,
       alumnoIds: alumnoIds ?? this.alumnoIds,
+      tareasFavoritas: tareasFavoritas ?? this.tareasFavoritas,
+      accesoTiempoLibre: accesoTiempoLibre ?? this.accesoTiempoLibre,
       amigosIds: amigosIds ?? this.amigosIds,
       modoLogin: modoLogin ?? this.modoLogin,
     );
@@ -251,7 +290,7 @@ class Usuario {
           .toSet();
     }
     if (permisos != null &&
-        rol == RolUsuario.alumno &&
+        esRolConAgenda(rol) &&
         ((m['permisosVersion'] as num?) ?? 1) < 2) {
       permisos = {...permisos, PermisoUsuario.crearTareasPropias};
     }
@@ -277,6 +316,12 @@ class Usuario {
       debeCambiarPassword: m['debeCambiarPassword'] ?? false,
       fotoUrl: m['fotoUrl'] as String?,
       alumnoIds: List<String>.from(m['alumnoIds'] ?? []),
+      tareasFavoritas: (m['tareasFavoritas'] as List<dynamic>? ?? [])
+          .map((f) => TareaFavorita.fromMap(Map<String, dynamic>.from(f)))
+          .toList(),
+      accesoTiempoLibre: EstadoAccesoTiempoLibre.desdeTexto(
+        m['accesoTiempoLibre'],
+      ),
       amigosIds: List<String>.from(m['amigosIds'] ?? []),
       modoLogin:
           ModoLogin.values.asNameMap()[m['modoLogin']] ?? ModoLogin.texto,
@@ -305,6 +350,8 @@ class Usuario {
     'debeCambiarPassword': debeCambiarPassword,
     if (fotoUrl != null) 'fotoUrl': fotoUrl,
     'alumnoIds': alumnoIds,
+    'tareasFavoritas': tareasFavoritas.map((f) => f.toMap()).toList(),
+    'accesoTiempoLibre': accesoTiempoLibre.name,
     'amigosIds': amigosIds,
     'modoLogin': modoLogin.name,
   };

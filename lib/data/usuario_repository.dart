@@ -4,6 +4,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 
+import '../models/estado_acceso_tiempo_libre.dart';
+import '../models/tarea_favorita.dart';
 import '../models/pictograma_clave.dart';
 import '../models/usuario.dart';
 import 'auth_repository.dart';
@@ -98,8 +100,9 @@ class UsuarioRepository {
 
   final List<Usuario> _usuariosLocales = List.of(_usuariosIniciales);
 
+  /// Alumnos y exalumnos (todos los que tienen agenda).
   Future<List<Usuario>> getAlumnos({bool soloActivos = true}) async {
-    final lista = await listarUsuarios(filtroRol: RolUsuario.alumno);
+    final lista = (await listarUsuarios()).where((u) => u.tieneAgenda).toList();
     if (!soloActivos) return lista;
     return lista.where((u) => u.estado == EstadoCuenta.activa).toList();
   }
@@ -127,6 +130,107 @@ class UsuarioRepository {
     await db.collection('usuarios').doc(usuarioId).update({
       'preferenciaVisualizacion': valor,
     });
+  }
+
+  /// HU 21.1: guarda las tareas favoritas del alumno (como mucho 3).
+  Future<void> guardarTareasFavoritas(
+    String usuarioId,
+    List<TareaFavorita> favoritas,
+  ) async {
+    if (favoritas.length > Usuario.maxTareasFavoritas) {
+      throw ArgumentError(
+        'Solo se pueden anclar ${Usuario.maxTareasFavoritas} tareas favoritas.',
+      );
+    }
+
+    final idx = _usuariosLocales.indexWhere((u) => u.id == usuarioId);
+    if (idx != -1) {
+      _usuariosLocales[idx] = _usuariosLocales[idx].copyWith(
+        tareasFavoritas: favoritas,
+      );
+    }
+
+    await _db?.collection('usuarios').doc(usuarioId).update({
+      'tareasFavoritas': favoritas.map((f) => f.toMap()).toList(),
+    });
+  }
+
+  /// HU 45: solo el profesorado o la administración da o quita el acceso
+  /// (el alumno no lo pide).
+  Future<void> cambiarAccesoTiempoLibre({
+    required Usuario solicitante,
+    required String usuarioId,
+    required EstadoAccesoTiempoLibre nuevoEstado,
+  }) async {
+    if (!solicitante.puedeGestionarRedTiempoLibre) {
+      throw const AccesoDenegadoException(
+        'Acceso denegado: solo el profesorado y la administración gestionan la red Mi tiempo libre.',
+      );
+    }
+
+    final usuario = await obtenerUsuarioPorId(usuarioId);
+    if (usuario == null || !usuario.tieneAgenda) {
+      throw ArgumentError(
+        'Solo los alumnos y exalumnos pueden formar parte de Mi tiempo libre.',
+      );
+    }
+
+    await _guardarAccesoTiempoLibre(usuarioId, nuevoEstado, solicitante.id);
+  }
+
+  /// HU 46: al quitar el consentimiento de red social, el alumno sale de
+  /// Mi tiempo libre en ese mismo momento.
+  Future<void> bloquearTiempoLibrePorConsentimiento(
+    String usuarioId,
+    String porId,
+  ) async {
+    final usuario = await obtenerUsuarioPorId(usuarioId);
+    if (usuario == null ||
+        usuario.accesoTiempoLibre != EstadoAccesoTiempoLibre.aprobado) {
+      return;
+    }
+    await _guardarAccesoTiempoLibre(
+      usuarioId,
+      EstadoAccesoTiempoLibre.denegado,
+      porId,
+    );
+  }
+
+  Future<void> _guardarAccesoTiempoLibre(
+    String usuarioId,
+    EstadoAccesoTiempoLibre estado,
+    String porId,
+  ) async {
+    final idx = _usuariosLocales.indexWhere((u) => u.id == usuarioId);
+    if (idx != -1) {
+      _usuariosLocales[idx] = _usuariosLocales[idx].copyWith(
+        accesoTiempoLibre: estado,
+      );
+    }
+
+    await _db?.collection('usuarios').doc(usuarioId).update({
+      'accesoTiempoLibre': estado.name,
+      'accesoTiempoLibrePor': porId,
+      'accesoTiempoLibreEn': FieldValue.serverTimestamp(),
+    });
+  }
+
+  /// HU 45: alumnos y exalumnos en tiempo real, para la red Mi tiempo libre.
+  Stream<List<Usuario>> streamUsuariosConAgenda() {
+    final db = _db;
+    if (db == null) {
+      return Stream.value(
+        _usuariosLocales.where((u) => u.tieneAgenda).toList(),
+      );
+    }
+    final roles = [RolUsuario.alumno.name, RolUsuario.exalumno.name];
+    return db
+        .collection('usuarios')
+        .where('rol', whereIn: roles)
+        .snapshots()
+        .map(
+          (s) => s.docs.map((d) => Usuario.fromMap(d.id, d.data())).toList(),
+        );
   }
 
   /// Datos de un usuario en tiempo real.

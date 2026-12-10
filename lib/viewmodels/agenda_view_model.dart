@@ -6,10 +6,13 @@ import '../data/audio_service.dart';
 import '../data/notification_service.dart';
 import '../data/tarea_repository.dart';
 import '../data/usuario_repository.dart';
+import '../models/franja_dia.dart';
 import '../models/meal_item.dart';
 import '../models/mood_option.dart';
+import '../models/resultado_favorita.dart';
 import '../models/plan_b.dart';
 import '../models/tarea.dart';
+import '../models/tarea_favorita.dart';
 import '../models/usuario.dart';
 import '../models/valoracion.dart';
 
@@ -27,8 +30,10 @@ class AgendaViewModel extends ChangeNotifier {
     UsuarioRepository? usuarioRepository,
     AudioService? audioService,
     bool vistaSemanalHabilitada = false,
+    bool tiempoLibreHabilitado = false,
     DateTime? today,
   }) : _tareaRepo = tareaRepository,
+       _tiempoLibreHabilitado = tiempoLibreHabilitado,
        _notificaciones = notificaciones,
        _usuarioRepo = usuarioRepository,
        _audioService = audioService ?? AudioService(),
@@ -37,12 +42,15 @@ class AgendaViewModel extends ChangeNotifier {
        _meals = repository.getMeals(),
        _moods = repository.getMoods(),
        _reminder = repository.getReminder() {
+    _franja = FranjaDia.de(_now);
     // Reloj interno: cada minuto recalcula la tarea actual
     _reloj = Timer.periodic(const Duration(minutes: 1), (_) => _tick());
     _inicializarAgenda();
     // Mantiene la preferencia al día aunque se cambie desde otro dispositivo
     _subUsuario = usuarioRepository?.streamUsuario(alumnoId).listen((u) {
       if (u == null) return;
+      _favoritas = u.tareasFavoritas;
+      _tiempoLibreHabilitado = u.puedeUsarTiempoLibre;
       _vistaSemanalHabilitada = u.vistaSemanalHabilitada;
       if (!_vistaSemanalHabilitada) _vista = VistaAgenda.diaria;
       notifyListeners();
@@ -109,8 +117,16 @@ class AgendaViewModel extends ChangeNotifier {
   List<Tarea> _tareasSemana = [];
   bool _cargandoSemana = false;
 
+  // HU 21.1: tareas favoritas
+  List<TareaFavorita> _favoritas = const [];
+
+  // HU 45: mañana / tarde (Mi tiempo libre)
+  bool _tiempoLibreHabilitado;
+  late FranjaDia _franja;
+
   // ---- Datos para la vista ----
-  List<Tarea> get tasks => List.unmodifiable(_tareas.where(_cumpleFiltro));
+  List<Tarea> get tasks =>
+      List.unmodifiable(_tareas.where(_cumpleFiltro).where(_esDeLaFranja));
   List<MealItem> get meals => List.unmodifiable(_meals);
   List<MoodOption> get moods => List.unmodifiable(_moods);
   String get reminder => _reminder;
@@ -165,6 +181,23 @@ class AgendaViewModel extends ChangeNotifier {
     FiltroTareas.pendientes => !esCompletada(t),
     FiltroTareas.completadas => esCompletada(t),
   };
+
+  /// Sin acceso a Mi tiempo libre se ve el día entero, como siempre.
+  bool _esDeLaFranja(Tarea t) {
+    return !_tiempoLibreHabilitado || FranjaDia.de(t.horaInicio) == _franja;
+  }
+
+  // ---- HU 45: Mi tiempo libre ----
+  bool get tiempoLibreHabilitado => _tiempoLibreHabilitado;
+  FranjaDia get franja => _franja;
+
+  void setFranja(FranjaDia franja) {
+    if (_franja == franja) {
+      return;
+    }
+    _franja = franja;
+    notifyListeners();
+  }
 
   static bool _mismoDia(DateTime a, DateTime b) =>
       a.year == b.year && a.month == b.month && a.day == b.day;
@@ -531,6 +564,45 @@ class AgendaViewModel extends ChangeNotifier {
     if (i != -1) _tareas[i] = tarea;
   }
 
+  // ---- HU 21.1: favoritas ----
+  List<TareaFavorita> get favoritas => List.unmodifiable(_favoritas);
+
+  bool esFavorita(Tarea tarea) {
+    return _favoritas.any((f) => f.corresponde(tarea));
+  }
+
+  /// Pone o quita el corazón. Si ya hay 3, no la ancla y avisa en voz alta.
+  Future<ResultadoFavorita> alternarFavorita(Tarea tarea) async {
+    final anteriores = _favoritas;
+    final quitar = esFavorita(tarea);
+
+    if (!quitar && anteriores.length >= Usuario.maxTareasFavoritas) {
+      readAloud(textoLimiteFavoritas);
+      return ResultadoFavorita.limiteAlcanzado;
+    }
+
+    if (quitar) {
+      _favoritas = anteriores.where((f) => !f.corresponde(tarea)).toList();
+    } else {
+      _favoritas = [...anteriores, TareaFavorita.desdeTarea(tarea)];
+    }
+    notifyListeners();
+
+    try {
+      await _usuarioRepo?.guardarTareasFavoritas(alumnoId, _favoritas);
+      return quitar ? ResultadoFavorita.quitada : ResultadoFavorita.anclada;
+    } catch (e) {
+      _favoritas = anteriores;
+      _avisar('No se ha podido guardar tu favorita', e);
+      return ResultadoFavorita.error;
+    }
+  }
+
+  static const textoLimiteFavoritas =
+      'Ya tienes ${Usuario.maxTareasFavoritas} favoritas. Quita un corazón para poner otro.';
+
+  /// HU 22: guarda emoción y estrellas de una tarea terminada
+  /// (y la deja completada en la misma escritura).
   Future<bool> guardarValoracion(
     String tareaId,
     String emocionId,

@@ -45,6 +45,8 @@ class AgendaPage extends StatelessWidget {
         usuarioRepository: UsuarioRepository(),
         vistaSemanalHabilitada:
             ctx.read<AuthViewModel>().usuario?.vistaSemanalHabilitada ?? false,
+        tiempoLibreHabilitado:
+            ctx.read<AuthViewModel>().usuario?.puedeUsarTiempoLibre ?? false,
       ),
       child: Builder(
         builder: (context) {

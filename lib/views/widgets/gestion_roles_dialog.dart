@@ -47,6 +47,8 @@ class _GestionRolesDialogState extends State<GestionRolesDialog> {
         return AppColors.green;
       case RolUsuario.alumno:
         return AppColors.orange;
+      case RolUsuario.exalumno:
+        return AppColors.greenDark;
     }
   }
 
@@ -60,6 +62,8 @@ class _GestionRolesDialogState extends State<GestionRolesDialog> {
         return Icons.family_restroom;
       case RolUsuario.alumno:
         return Icons.face;
+      case RolUsuario.exalumno:
+        return Icons.school_outlined;
     }
   }
 

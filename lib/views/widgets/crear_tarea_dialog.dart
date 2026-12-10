@@ -9,30 +9,31 @@ import '../../data/arasaac_service.dart';
 import '../../data/tarea_repository.dart';
 import '../../models/paso.dart';
 import '../../models/tarea.dart';
+import '../../models/tarea_favorita.dart';
 import '../../models/usuario.dart';
+import 'favoritas_para_crear.dart';
 import 'pictograma_imagen.dart';
 
 /// Ventana sencilla para que el alumno añada una tarea suya para hoy.
 /// Solo aparece si el profesor le ha dado el permiso "Crear mis propias
 /// tareas". El dibujo se busca solo en ARASAAC a partir del nombre.
-Future<void> mostrarCrearTarea(
-  BuildContext context, {
-  required Usuario alumno,
-  TareaRepository? repositorio,
-}) {
+/// Arriba salen sus tareas favoritas (HU 21.1) para rellenarla de un toque.
+Future<void> mostrarCrearTarea(BuildContext context, {required Usuario alumno, List<TareaFavorita> favoritas = const [], TareaRepository? repositorio}) {
   return showDialog<void>(
     context: context,
     builder: (_) => _CrearTareaDialog(
       alumno: alumno,
+      favoritas: favoritas,
       repo: repositorio ?? TareaRepository(),
     ),
   );
 }
 
 class _CrearTareaDialog extends StatefulWidget {
-  const _CrearTareaDialog({required this.alumno, required this.repo});
+  const _CrearTareaDialog({required this.alumno, required this.favoritas, required this.repo});
 
   final Usuario alumno;
+  final List<TareaFavorita> favoritas;
   final TareaRepository repo;
 
   @override
@@ -47,6 +48,7 @@ class _CrearTareaDialogState extends State<_CrearTareaDialog> {
   Timer? _espera;
   bool _guardando = false;
   String? _error;
+  TareaFavorita? _favoritaElegida;
 
   @override
   void initState() {
@@ -114,6 +116,38 @@ class _CrearTareaDialogState extends State<_CrearTareaDialog> {
     });
   }
 
+  /// Rellena el nombre, el dibujo y la duración con los de la favorita.
+  void _usarFavorita(TareaFavorita favorita) {
+    _espera?.cancel();
+    setState(() {
+      _favoritaElegida = favorita;
+      _nombre.text = favorita.nombre;
+      _consulta = favorita.nombre;
+      _fin = _deMinutos(_minutos(_inicio) + favorita.duracionMinutos);
+      _error = null;
+    });
+  }
+
+  /// La favorita elegida, si el nombre no se ha cambiado después.
+  TareaFavorita? _favoritaVigente(String nombre) {
+    final favorita = _favoritaElegida;
+    if (favorita == null || favorita.clave != TareaFavorita.claveDe(nombre)) {
+      return null;
+    }
+    return favorita;
+  }
+
+  Future<List<Paso>> _pasosPara(String nombre) async {
+    final favorita = _favoritaVigente(nombre);
+    if (favorita != null && favorita.pasos.isNotEmpty) {
+      return favorita.pasos;
+    }
+
+    final pictogramaId = favorita?.pictogramaId ?? (await ArasaacService.instance.buscarId(nombre))?.toString();
+    // El paso único guarda el dibujo de la tarea
+    return [Paso(id: '1', descripcion: nombre, orden: 1, pictogramaId: pictogramaId)];
+  }
+
   Future<void> _guardar() async {
     final nombre = _nombre.text.trim();
     if (nombre.isEmpty) {
@@ -132,7 +166,7 @@ class _CrearTareaDialogState extends State<_CrearTareaDialog> {
     final hoy = DateTime.now();
     DateTime a(TimeOfDay t) =>
         DateTime(hoy.year, hoy.month, hoy.day, t.hour, t.minute);
-    final pictogramaId = await ArasaacService.instance.buscarId(nombre);
+    final pasos = await _pasosPara(nombre);
 
     final tarea = Tarea(
       id: '',
@@ -145,15 +179,7 @@ class _CrearTareaDialogState extends State<_CrearTareaDialog> {
       aulaId: '',
       creadaPor: widget.alumno.id,
       alumnoIds: [widget.alumno.id],
-      // El paso único guarda el dibujo de la tarea
-      pasos: [
-        Paso(
-          id: '1',
-          descripcion: nombre,
-          orden: 1,
-          pictogramaId: pictogramaId?.toString(),
-        ),
-      ],
+      pasos: pasos,
     );
 
     try {
@@ -240,6 +266,10 @@ class _CrearTareaDialogState extends State<_CrearTareaDialog> {
                   ),
                 ],
               ),
+              if (widget.favoritas.isNotEmpty) ...[
+                const SizedBox(height: 18),
+                FavoritasParaCrear(favoritas: widget.favoritas, elegida: _favoritaElegida, onElegir: _guardando ? null : _usarFavorita),
+              ],
               const SizedBox(height: 18),
               Row(
                 children: [

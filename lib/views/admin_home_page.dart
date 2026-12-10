@@ -12,8 +12,12 @@ import '../models/usuario.dart';
 import '../viewmodels/auth_view_model.dart';
 import '../viewmodels/gestor_tareas_view_model.dart';
 import '../viewmodels/usuario_view_model.dart';
+import 'admin/comprobador_copia_automatica.dart';
+import 'admin/consentimientos_page.dart';
+import 'admin/copias_seguridad_page.dart';
 import 'admin/incidencias_page.dart';
 import 'agenda_page.dart';
+import 'profesor/red_tiempo_libre_page.dart';
 import 'profesor/seguimiento_page.dart';
 import 'widgets/confirmar_salida.dart';
 import 'widgets/perfil_dialog.dart';
@@ -246,6 +250,51 @@ class AdminHomePage extends StatelessWidget {
           ).push(MaterialPageRoute(builder: (_) => const SeguimientoPage())),
         ),
 
+      // --- Red Mi tiempo libre (HU 45) ---
+      if (user.puedeGestionarRedTiempoLibre)
+        AccesoPanel(
+          icono: Icons.park_outlined,
+          titulo: 'Red Mi tiempo libre',
+          detalle: 'Quién puede usar la tarde',
+          fondo: p.greenSoft,
+          color: p.greenDark,
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => RedTiempoLibrePage(solicitante: user),
+            ),
+          ),
+        ),
+
+      // --- Privacidad y consentimientos (HU 46) ---
+      if (user.esAdministrador)
+        AccesoPanel(
+          icono: Icons.privacy_tip_outlined,
+          titulo: 'Privacidad y consentimientos',
+          detalle: 'Supervisar y revocar (RGPD)',
+          fondo: p.badge,
+          color: p.primary,
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => ConsentimientosPage(solicitante: user),
+            ),
+          ),
+        ),
+
+      // --- Copias de seguridad (HU 47) ---
+      if (user.esAdministrador)
+        AccesoPanel(
+          icono: Icons.backup_outlined,
+          titulo: 'Copias de seguridad',
+          detalle: 'Cada 15 días y manuales',
+          fondo: p.cardTint,
+          color: p.primary,
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => CopiasSeguridadPage(solicitante: user),
+            ),
+          ),
+        ),
+
       if (user.rol == RolUsuario.profesor)
         AccesoPanel(
           icono: Icons.chat_bubble_outline,
@@ -326,7 +375,9 @@ class AdminHomePage extends StatelessWidget {
           ),
         ],
       ),
-      body: EscuchaAusencias(
+      body: ComprobadorCopiaAutomatica(
+        usuario: user,
+        child: EscuchaAusencias(
         child: SafeArea(
           child: Center(
             child: ConstrainedBox(
