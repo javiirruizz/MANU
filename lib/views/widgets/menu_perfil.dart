@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 import '../../core/app_theme.dart';
 import '../../core/tamanos.dart';
 import '../../data/notificacion_repository.dart';
-import '../../models/estado_acceso_tiempo_libre.dart';
 import '../../models/notificacion.dart';
 import '../../models/usuario.dart';
 import '../../viewmodels/agenda_view_model.dart';
@@ -186,21 +185,6 @@ class _MenuPerfil extends StatelessWidget {
           onTap: () => agenda.cambiarVistaSemanalHabilitada(
             !agenda.vistaSemanalHabilitada,
           ),
-        ),
-      // HU 45: pedir entrar en "Mi tiempo libre" (lo decide el profesorado)
-      if (esAlumno && agenda != null && agenda.estadoTiempoLibre == EstadoAccesoTiempoLibre.sinSolicitar)
-        _Opcion(
-          icono: Icons.park_outlined,
-          texto: 'Pedir tiempo libre',
-          color: const Color(0xFFDCEDC8),
-          onTap: () => agenda.solicitarTiempoLibre(),
-        ),
-      if (esAlumno && agenda != null && agenda.estadoTiempoLibre == EstadoAccesoTiempoLibre.pendiente)
-        _Opcion(
-          icono: Icons.hourglass_top,
-          texto: 'Esperando permiso',
-          color: const Color(0xFFE0E0E0),
-          onTap: () => agenda.readAloud('Has pedido tu tiempo libre. Tu profesor todavía no ha contestado.'),
         ),
       _Opcion(
         icono: Icons.palette_outlined,

@@ -95,32 +95,31 @@ void main() {
 
       expect(base.puedeUsarTiempoLibre, isTrue);
       expect(base.copyWith(rol: RolUsuario.exalumno).puedeUsarTiempoLibre, isTrue);
-      expect(base.copyWith(accesoTiempoLibre: EstadoAccesoTiempoLibre.pendiente).puedeUsarTiempoLibre, isFalse);
+      expect(base.copyWith(accesoTiempoLibre: EstadoAccesoTiempoLibre.sinSolicitar).puedeUsarTiempoLibre, isFalse);
       expect(base.copyWith(accesoTiempoLibre: EstadoAccesoTiempoLibre.denegado).puedeUsarTiempoLibre, isFalse);
       expect(base.copyWith(estado: EstadoCuenta.suspendida).puedeUsarTiempoLibre, isFalse);
       expect(base.copyWith(rol: RolUsuario.familiar).puedeUsarTiempoLibre, isFalse);
     });
 
     test('el estado de acceso se guarda y se lee con el usuario', () {
-      const u = Usuario(id: 'a', nombreUsuario: 'a', nombre: 'A', rol: RolUsuario.alumno, accesoTiempoLibre: EstadoAccesoTiempoLibre.pendiente);
+      const u = Usuario(id: 'a', nombreUsuario: 'a', nombre: 'A', rol: RolUsuario.alumno, accesoTiempoLibre: EstadoAccesoTiempoLibre.aprobado);
 
-      expect(Usuario.fromMap('a', u.toMap()).accesoTiempoLibre, EstadoAccesoTiempoLibre.pendiente);
+      expect(Usuario.fromMap('a', u.toMap()).accesoTiempoLibre, EstadoAccesoTiempoLibre.aprobado);
       expect(Usuario.fromMap('a', {'rol': 'alumno'}).accesoTiempoLibre, EstadoAccesoTiempoLibre.sinSolicitar);
     });
 
-    test('al aprobar la solicitud el alumno puede usar el tiempo libre', () async {
+    test('cuando el profesor le da acceso el alumno puede usar el tiempo libre', () async {
       final repo = UsuarioRepository();
-      await repo.solicitarAccesoTiempoLibre(alumno);
-      expect((await repo.obtenerUsuarioPorId(alumno))!.accesoTiempoLibre, EstadoAccesoTiempoLibre.pendiente);
+      expect((await repo.obtenerUsuarioPorId(alumno))!.puedeUsarTiempoLibre, isFalse);
 
       await repo.cambiarAccesoTiempoLibre(solicitante: await profesor(repo), usuarioId: alumno, nuevoEstado: EstadoAccesoTiempoLibre.aprobado);
 
       expect((await repo.obtenerUsuarioPorId(alumno))!.puedeUsarTiempoLibre, isTrue);
     });
 
-    test('al denegar el acceso el alumno queda bloqueado del módulo', () async {
+    test('al bloquear el acceso el alumno queda fuera del módulo', () async {
       final repo = UsuarioRepository();
-      await repo.solicitarAccesoTiempoLibre(alumno);
+      await repo.cambiarAccesoTiempoLibre(solicitante: await profesor(repo), usuarioId: alumno, nuevoEstado: EstadoAccesoTiempoLibre.aprobado);
 
       await repo.cambiarAccesoTiempoLibre(solicitante: await profesor(repo), usuarioId: alumno, nuevoEstado: EstadoAccesoTiempoLibre.denegado);
 
@@ -160,17 +159,6 @@ void main() {
       vm.dispose();
     });
 
-    test('el alumno puede pedir el acceso desde su agenda', () async {
-      final repo = UsuarioRepository();
-      final vm = await agenda(repo);
-
-      expect(await vm.solicitarTiempoLibre(), isTrue);
-      expect(vm.estadoTiempoLibre, EstadoAccesoTiempoLibre.pendiente);
-      expect((await repo.obtenerUsuarioPorId(alumno))!.accesoTiempoLibre, EstadoAccesoTiempoLibre.pendiente);
-
-      vm.dispose();
-    });
-
     testWidgets('el botón Mañana / Tarde solo sale a quien tiene acceso', (tester) async {
       Future<AgendaViewModel> mostrar(UsuarioRepository repo) async {
         final vm = crearVm(repo);
@@ -199,19 +187,18 @@ void main() {
       vm.dispose();
     });
 
-    testWidgets('el profesor aprueba una solicitud desde la red', (tester) async {
+    testWidgets('el profesor da acceso a un alumno desde la red', (tester) async {
       final repo = UsuarioRepository();
-      await repo.solicitarAccesoTiempoLibre(alumno);
       final profe = await profesor(repo);
 
       await tester.pumpWidget(MaterialApp(home: RedTiempoLibrePage(solicitante: profe, repositorio: repo)));
       await tester.pump();
 
-      expect(find.text('Solicitudes pendientes (1)'), findsOneWidget);
-      await tester.tap(find.text('Aprobar'));
+      expect(find.text('Con acceso (0)'), findsOneWidget);
+      await tester.tap(find.text('Dar acceso').first);
       await tester.pumpAndSettle();
 
-      expect(find.text('Solicitudes pendientes (0)'), findsOneWidget);
+      expect(find.text('Con acceso (1)'), findsOneWidget);
       expect((await repo.obtenerUsuarioPorId(alumno))!.puedeUsarTiempoLibre, isTrue);
     });
   });

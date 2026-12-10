@@ -78,8 +78,8 @@ class _RedTiempoLibrePageState extends State<RedTiempoLibrePage> {
     }
 
     final ordenados = [...usuarios]..sort((a, b) => a.nombre.compareTo(b.nombre));
-    final pendientes = ordenados.where((u) => u.accesoTiempoLibre == EstadoAccesoTiempoLibre.pendiente).toList();
-    final resto = ordenados.where((u) => u.accesoTiempoLibre != EstadoAccesoTiempoLibre.pendiente).toList();
+    final conAcceso = ordenados.where((u) => u.accesoTiempoLibre == EstadoAccesoTiempoLibre.aprobado).toList();
+    final sinAcceso = ordenados.where((u) => u.accesoTiempoLibre != EstadoAccesoTiempoLibre.aprobado).toList();
 
     return Center(
       child: ConstrainedBox(
@@ -89,12 +89,12 @@ class _RedTiempoLibrePageState extends State<RedTiempoLibrePage> {
           children: [
             Text('A quien tenga acceso le aparecerá el botón Mañana / Tarde en su agenda: la tarde es su tiempo libre.', style: TextStyle(color: context.palette.textSoft)),
             const SizedBox(height: 16),
-            _titulo(context, 'Solicitudes pendientes (${pendientes.length})'),
-            if (pendientes.isEmpty) const Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Text('No hay solicitudes pendientes.')),
-            for (final u in pendientes) fila(u),
+            _titulo(context, 'Con acceso (${conAcceso.length})'),
+            if (conAcceso.isEmpty) const Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Text('Todavía nadie tiene acceso.')),
+            for (final u in conAcceso) fila(u),
             const SizedBox(height: 20),
-            _titulo(context, 'Alumnos y exalumnos'),
-            for (final u in resto) fila(u),
+            _titulo(context, 'Sin acceso (${sinAcceso.length})'),
+            for (final u in sinAcceso) fila(u),
           ],
         ),
       ),
@@ -144,13 +144,13 @@ class _FilaUsuario extends StatelessWidget {
                 onPressed: () => onCambiar(usuario, EstadoAccesoTiempoLibre.aprobado),
                 style: FilledButton.styleFrom(backgroundColor: p.greenDark),
                 icon: const Icon(Icons.check),
-                label: Text(estado == EstadoAccesoTiempoLibre.pendiente ? 'Aprobar' : 'Dar acceso'),
+                label: const Text('Dar acceso'),
               ),
             if (estado != EstadoAccesoTiempoLibre.denegado)
               OutlinedButton.icon(
                 onPressed: () => onCambiar(usuario, EstadoAccesoTiempoLibre.denegado),
                 icon: const Icon(Icons.block),
-                label: Text(estado == EstadoAccesoTiempoLibre.pendiente ? 'Denegar' : 'Bloquear'),
+                label: const Text('Bloquear'),
               ),
           ],
         ),

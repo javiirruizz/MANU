@@ -147,20 +147,8 @@ class UsuarioRepository {
     });
   }
 
-  /// HU 45: el alumno o exalumno pide entrar en la red "Mi tiempo libre".
-  Future<void> solicitarAccesoTiempoLibre(String usuarioId) async {
-    final usuario = await obtenerUsuarioPorId(usuarioId);
-    if (usuario == null || !usuario.tieneAgenda) {
-      throw ArgumentError('Solo los alumnos y exalumnos pueden pedir acceso a Mi tiempo libre.');
-    }
-    if (usuario.accesoTiempoLibre != EstadoAccesoTiempoLibre.sinSolicitar) {
-      return;
-    }
-
-    await _guardarAccesoTiempoLibre(usuarioId, EstadoAccesoTiempoLibre.pendiente, usuarioId);
-  }
-
-  /// HU 45: el profesorado o la administración aprueba, deniega o bloquea.
+  /// HU 45: solo el profesorado o la administración da o quita el acceso
+  /// (el alumno no lo pide).
   Future<void> cambiarAccesoTiempoLibre({required Usuario solicitante, required String usuarioId, required EstadoAccesoTiempoLibre nuevoEstado}) async {
     if (!solicitante.puedeGestionarRedTiempoLibre) {
       throw const AccesoDenegadoException('Acceso denegado: solo el profesorado y la administración gestionan la red Mi tiempo libre.');
@@ -178,7 +166,7 @@ class UsuarioRepository {
   /// Mi tiempo libre en ese mismo momento.
   Future<void> bloquearTiempoLibrePorConsentimiento(String usuarioId, String porId) async {
     final usuario = await obtenerUsuarioPorId(usuarioId);
-    if (usuario == null || usuario.accesoTiempoLibre == EstadoAccesoTiempoLibre.sinSolicitar || usuario.accesoTiempoLibre == EstadoAccesoTiempoLibre.denegado) {
+    if (usuario == null || usuario.accesoTiempoLibre != EstadoAccesoTiempoLibre.aprobado) {
       return;
     }
     await _guardarAccesoTiempoLibre(usuarioId, EstadoAccesoTiempoLibre.denegado, porId);

@@ -1,7 +1,7 @@
 /// HU 45: estado de un alumno o exalumno en la red "Mi tiempo libre".
+/// Lo decide siempre el profesorado o la administración.
 enum EstadoAccesoTiempoLibre {
-  sinSolicitar('Sin solicitar'),
-  pendiente('Pendiente'),
+  sinSolicitar('Sin acceso'),
   aprobado('Con acceso'),
   denegado('Bloqueado');
 
