@@ -2,7 +2,9 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'tarea_favorita.dart';
 
-enum RolUsuario { familiar, administrador, profesor, alumno }
+/// El exalumno usa la agenda igual que un alumno, pero es autónomo: no
+/// necesita consentimientos de la familia (un familiar vinculado es opcional).
+enum RolUsuario { familiar, administrador, profesor, alumno, exalumno }
 
 enum EstadoCuenta { activa, suspendida, baja }
 
@@ -91,6 +93,7 @@ enum PermisoUsuario {
           PermisoUsuario.autorizarActividades,
         };
       case RolUsuario.alumno:
+      case RolUsuario.exalumno:
         return {
           PermisoUsuario.marcarTareas,
           PermisoUsuario.gestionarTiempoLibre,
@@ -158,6 +161,16 @@ class Usuario {
   bool get vistaSemanalHabilitada => preferenciaVisualizacion == vistaSemanal;
 
   bool get esAdministrador => rol == RolUsuario.administrador;
+
+  /// Alumnos y exalumnos: los que tienen agenda propia.
+  bool get tieneAgenda => esRolConAgenda(rol);
+
+  static bool esRolConAgenda(RolUsuario rol) {
+    return rol == RolUsuario.alumno || rol == RolUsuario.exalumno;
+  }
+
+  /// Solo los alumnos dependen del consentimiento de su familia (RGPD).
+  bool get necesitaConsentimientoFamiliar => rol == RolUsuario.alumno;
 
   bool tienePermiso(PermisoUsuario permiso) {
     if (esAdministrador) return true;
@@ -247,7 +260,7 @@ class Usuario {
     // incluyen: a los alumnos se les da por defecto. Si después el profesor
     // lo quita, se guarda con la versión nueva y se respeta.
     if (permisos != null &&
-        rol == RolUsuario.alumno &&
+        esRolConAgenda(rol) &&
         ((m['permisosVersion'] as num?) ?? 1) < 2) {
       permisos = {...permisos, PermisoUsuario.crearTareasPropias};
     }

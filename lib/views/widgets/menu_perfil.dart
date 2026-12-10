@@ -25,7 +25,7 @@ class BotonPerfil extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    final esAlumno = usuario.rol == RolUsuario.alumno;
+    final esAlumno = usuario.tieneAgenda;
     final nombre = usuario.nombre.trim().split(' ').first;
 
     Widget boton(int sinLeer) => Semantics(
@@ -142,7 +142,7 @@ class _MenuPerfil extends StatelessWidget {
     final p = context.palette;
     final usuario = context.watch<AuthViewModel>().usuario;
     if (usuario == null) return const SizedBox.shrink();
-    final esAlumno = usuario.rol == RolUsuario.alumno;
+    final esAlumno = usuario.tieneAgenda;
     final agenda = context.watch<AgendaViewModel?>();
 
     // Cierra este menú y abre la opción elegida

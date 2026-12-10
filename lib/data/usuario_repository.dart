@@ -98,8 +98,9 @@ class UsuarioRepository {
 
   final List<Usuario> _usuariosLocales = List.of(_usuariosIniciales);
 
+  /// Alumnos y exalumnos (todos los que tienen agenda).
   Future<List<Usuario>> getAlumnos({bool soloActivos = true}) async {
-    final lista = await listarUsuarios(filtroRol: RolUsuario.alumno);
+    final lista = (await listarUsuarios()).where((u) => u.tieneAgenda).toList();
     if (!soloActivos) return lista;
     return lista.where((u) => u.estado == EstadoCuenta.activa).toList();
   }

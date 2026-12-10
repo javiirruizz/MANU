@@ -79,7 +79,7 @@ class _EnviarNotificacionDialogState extends State<EnviarNotificacionDialog> {
         .map((d) => Usuario.fromMap(d.id, d.data()))
         .toList();
 
-    final alumnos = usuarios.where((u) => u.rol == RolUsuario.alumno).toList()
+    final alumnos = usuarios.where((u) => u.tieneAgenda).toList()
       ..sort((a, b) => a.nombre.compareTo(b.nombre));
 
     final familiares = usuarios

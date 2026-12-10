@@ -89,7 +89,7 @@ class _RoutineSectionState extends State<RoutineSection> {
     // El profesor decide si el alumno puede crear sus propias tareas
     final puedeCrear =
         usuario != null &&
-        usuario.rol == RolUsuario.alumno &&
+        usuario.tieneAgenda &&
         usuario.tienePermiso(PermisoUsuario.crearTareasPropias);
 
     return Row(

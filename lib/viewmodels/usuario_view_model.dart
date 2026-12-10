@@ -35,7 +35,7 @@ class UsuarioViewModel extends ChangeNotifier {
   List<Usuario> get usuarios => List.unmodifiable(_usuariosFiltrados);
   List<Usuario> get alumnos => List.unmodifiable(
     _usuarios.where(
-      (u) => u.rol == RolUsuario.alumno && u.estado == EstadoCuenta.activa,
+      (u) => u.tieneAgenda && u.estado == EstadoCuenta.activa,
     ),
   );
   Usuario? get usuarioSeleccionado => _usuarioSeleccionado;

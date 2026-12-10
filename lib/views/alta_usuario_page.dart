@@ -799,6 +799,7 @@ class _AltaUsuarioPageState extends State<AltaUsuarioPage> {
     RolUsuario.profesor => 'Profesor',
     RolUsuario.familiar => 'Familiar',
     RolUsuario.alumno => 'Alumno',
+    RolUsuario.exalumno => 'Exalumno',
   };
 }
 

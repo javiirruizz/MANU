@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 import '../../data/audio_service.dart';
 import '../../data/notificacion_repository.dart';
 import '../../models/notificacion.dart';
-import '../../models/usuario.dart';
 import '../../viewmodels/agenda_view_model.dart';
 import '../../viewmodels/auth_view_model.dart';
 import 'menu_perfil.dart';
@@ -75,7 +74,7 @@ class TopBar extends StatelessWidget {
           const SizedBox(width: 20),
 
           // Receptor en tiempo real de notificaciones push para el alumno (HU 35)
-          if (usuario != null && usuario.rol == RolUsuario.alumno)
+          if (usuario != null && usuario.tieneAgenda)
             _ReceptorNotificaciones(alumnoId: usuario.id),
 
           // Un único botón: avatar y nombre. Dentro están el avatar, los
