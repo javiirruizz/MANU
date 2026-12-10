@@ -378,34 +378,35 @@ class AdminHomePage extends StatelessWidget {
       body: ComprobadorCopiaAutomatica(
         usuario: user,
         child: EscuchaAusencias(
-        child: SafeArea(
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 960),
-              child: ListView(
-                padding: const EdgeInsets.all(20),
-                children: [
-                  CabeceraPanel(
-                    user: user,
-                    etiqueta: user.esAdministrador
-                        ? 'Administración'
-                        : 'Profesorado',
-                  ),
-                  const SizedBox(height: 20),
-                  CuadriculaAccesos(accesos: accesos),
-                  if (user.tienePermiso(PermisoUsuario.gestionarTareas)) ...[
-                    const SizedBox(height: 16),
-                    Center(
-                      child: TextButton.icon(
-                        onPressed: () => _cargarHorario(context),
-                        icon: const Icon(Icons.science_outlined),
-                        label: const Text(
-                          'Cargar horario de ejemplo (3 semanas)',
+          child: SafeArea(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 960),
+                child: ListView(
+                  padding: const EdgeInsets.all(20),
+                  children: [
+                    CabeceraPanel(
+                      user: user,
+                      etiqueta: user.esAdministrador
+                          ? 'Administración'
+                          : 'Profesorado',
+                    ),
+                    const SizedBox(height: 20),
+                    CuadriculaAccesos(accesos: accesos),
+                    if (user.tienePermiso(PermisoUsuario.gestionarTareas)) ...[
+                      const SizedBox(height: 16),
+                      Center(
+                        child: TextButton.icon(
+                          onPressed: () => _cargarHorario(context),
+                          icon: const Icon(Icons.science_outlined),
+                          label: const Text(
+                            'Cargar horario de ejemplo (3 semanas)',
+                          ),
                         ),
                       ),
-                    ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
           ),
