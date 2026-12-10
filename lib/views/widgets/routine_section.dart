@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/app_theme.dart'; // Importante: extensión del tema
 import '../../core/tamanos.dart';
+import '../../models/franja_dia.dart';
 import '../../models/tarea.dart';
 import '../../models/usuario.dart';
 import '../../viewmodels/agenda_view_model.dart';
@@ -47,14 +48,16 @@ class _RoutineSectionState extends State<RoutineSection> {
   /// Tarea abierta (con sus pasos) dentro del recuadro, o null.
   String? _abierta;
 
-  /// Filtro para el que ya se ha saltado a la página de la tarea actual.
-  FiltroTareas? _filtroColocado;
+  /// Filtro y franja (mañana o tarde) para los que ya se ha saltado a la
+  /// página de la tarea actual.
+  String? _filtroColocado;
 
   /// Al abrir la agenda se va a la página de la tarea que toca ahora;
   /// después el alumno pasa las páginas a su ritmo.
   void _colocar(List<Tarea> tareas, AgendaViewModel vm, int porPagina) {
-    if (_filtroColocado == vm.filtro || tareas.isEmpty) return;
-    _filtroColocado = vm.filtro;
+    final clave = '${vm.filtro.name}-${vm.franja.name}';
+    if (_filtroColocado == clave || tareas.isEmpty) return;
+    _filtroColocado = clave;
     var i = tareas.indexWhere(vm.esActual);
     if (i == -1) i = tareas.indexWhere(vm.esProxima);
     _pagina = i == -1 ? 0 : i ~/ porPagina;
@@ -185,9 +188,10 @@ class _RoutineSectionState extends State<RoutineSection> {
 
     final tareas = vm.tasks;
     if (tareas.isEmpty) {
+      final esTiempoLibre = vm.tiempoLibreHabilitado && vm.franja == FranjaDia.tarde;
       return Center(
         child: Text(
-          _vacios[vm.filtro]!,
+          esTiempoLibre ? 'Esta tarde es tu tiempo libre.' : _vacios[vm.filtro]!,
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: context.letra(Letra.normal),

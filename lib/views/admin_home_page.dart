@@ -13,6 +13,7 @@ import '../viewmodels/auth_view_model.dart';
 import '../viewmodels/gestor_tareas_view_model.dart';
 import '../viewmodels/usuario_view_model.dart';
 import 'agenda_page.dart';
+import 'profesor/red_tiempo_libre_page.dart';
 import 'profesor/seguimiento_page.dart';
 import 'widgets/confirmar_salida.dart';
 import 'widgets/perfil_dialog.dart';
@@ -225,6 +226,21 @@ class AdminHomePage extends StatelessWidget {
           onTap: () => Navigator.of(
             context,
           ).push(MaterialPageRoute(builder: (_) => const SeguimientoPage())),
+        ),
+
+      // --- Red Mi tiempo libre (HU 45) ---
+      if (user.puedeGestionarRedTiempoLibre)
+        AccesoPanel(
+          icono: Icons.park_outlined,
+          titulo: 'Red Mi tiempo libre',
+          detalle: 'Quién puede usar la tarde',
+          fondo: p.greenSoft,
+          color: p.greenDark,
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => RedTiempoLibrePage(solicitante: user),
+            ),
+          ),
         ),
 
       if (user.rol == RolUsuario.profesor)

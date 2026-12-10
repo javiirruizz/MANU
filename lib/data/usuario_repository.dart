@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 
+import '../models/estado_acceso_tiempo_libre.dart';
 import '../models/tarea_favorita.dart';
 import '../models/usuario.dart';
 import 'auth_repository.dart';
@@ -144,6 +145,56 @@ class UsuarioRepository {
     await _db?.collection('usuarios').doc(usuarioId).update({
       'tareasFavoritas': favoritas.map((f) => f.toMap()).toList(),
     });
+  }
+
+  /// HU 45: el alumno o exalumno pide entrar en la red "Mi tiempo libre".
+  Future<void> solicitarAccesoTiempoLibre(String usuarioId) async {
+    final usuario = await obtenerUsuarioPorId(usuarioId);
+    if (usuario == null || !usuario.tieneAgenda) {
+      throw ArgumentError('Solo los alumnos y exalumnos pueden pedir acceso a Mi tiempo libre.');
+    }
+    if (usuario.accesoTiempoLibre != EstadoAccesoTiempoLibre.sinSolicitar) {
+      return;
+    }
+
+    await _guardarAccesoTiempoLibre(usuarioId, EstadoAccesoTiempoLibre.pendiente, usuarioId);
+  }
+
+  /// HU 45: el profesorado o la administración aprueba, deniega o bloquea.
+  Future<void> cambiarAccesoTiempoLibre({required Usuario solicitante, required String usuarioId, required EstadoAccesoTiempoLibre nuevoEstado}) async {
+    if (!solicitante.puedeGestionarRedTiempoLibre) {
+      throw const AccesoDenegadoException('Acceso denegado: solo el profesorado y la administración gestionan la red Mi tiempo libre.');
+    }
+
+    final usuario = await obtenerUsuarioPorId(usuarioId);
+    if (usuario == null || !usuario.tieneAgenda) {
+      throw ArgumentError('Solo los alumnos y exalumnos pueden formar parte de Mi tiempo libre.');
+    }
+
+    await _guardarAccesoTiempoLibre(usuarioId, nuevoEstado, solicitante.id);
+  }
+
+  Future<void> _guardarAccesoTiempoLibre(String usuarioId, EstadoAccesoTiempoLibre estado, String porId) async {
+    final idx = _usuariosLocales.indexWhere((u) => u.id == usuarioId);
+    if (idx != -1) {
+      _usuariosLocales[idx] = _usuariosLocales[idx].copyWith(accesoTiempoLibre: estado);
+    }
+
+    await _db?.collection('usuarios').doc(usuarioId).update({
+      'accesoTiempoLibre': estado.name,
+      'accesoTiempoLibrePor': porId,
+      'accesoTiempoLibreEn': FieldValue.serverTimestamp(),
+    });
+  }
+
+  /// HU 45: alumnos y exalumnos en tiempo real, para la red Mi tiempo libre.
+  Stream<List<Usuario>> streamUsuariosConAgenda() {
+    final db = _db;
+    if (db == null) {
+      return Stream.value(_usuariosLocales.where((u) => u.tieneAgenda).toList());
+    }
+    final roles = [RolUsuario.alumno.name, RolUsuario.exalumno.name];
+    return db.collection('usuarios').where('rol', whereIn: roles).snapshots().map((s) => s.docs.map((d) => Usuario.fromMap(d.id, d.data())).toList());
   }
 
   /// Datos de un usuario en tiempo real.

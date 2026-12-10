@@ -4,6 +4,7 @@ import '../../core/app_theme.dart'; // Importante
 import '../../core/tamanos.dart';
 import '../../viewmodels/agenda_view_model.dart';
 import 'pictograma_imagen.dart';
+import 'selector_franja.dart';
 
 /// La fecha de hoy en un solo recuadro con su pictograma.
 class DateBar extends StatelessWidget {
@@ -21,6 +22,7 @@ class DateBar extends StatelessWidget {
         borderRadius: BorderRadius.circular(18),
       ),
       child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           // Un único recuadro con la fecha de hoy
           Flexible(
@@ -38,6 +40,10 @@ class DateBar extends StatelessWidget {
               ),
             ),
           ),
+          if (vm.tiempoLibreHabilitado) ...[
+            const SizedBox(width: 16),
+            SelectorFranja(vm: vm),
+          ],
         ],
       ),
     );

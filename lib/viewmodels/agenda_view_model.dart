@@ -6,6 +6,8 @@ import '../data/audio_service.dart';
 import '../data/notification_service.dart';
 import '../data/tarea_repository.dart';
 import '../data/usuario_repository.dart';
+import '../models/estado_acceso_tiempo_libre.dart';
+import '../models/franja_dia.dart';
 import '../models/meal_item.dart';
 import '../models/mood_option.dart';
 import '../models/resultado_favorita.dart';
@@ -28,8 +30,10 @@ class AgendaViewModel extends ChangeNotifier {
     UsuarioRepository? usuarioRepository,
     AudioService? audioService,
     bool vistaSemanalHabilitada = false,
+    bool tiempoLibreHabilitado = false,
     DateTime? today,
   }) : _tareaRepo = tareaRepository,
+       _tiempoLibreHabilitado = tiempoLibreHabilitado,
        _notificaciones = notificaciones,
        _usuarioRepo = usuarioRepository,
        _audioService = audioService ?? AudioService(),
@@ -38,6 +42,7 @@ class AgendaViewModel extends ChangeNotifier {
        _meals = repository.getMeals(),
        _moods = repository.getMoods(),
        _reminder = repository.getReminder() {
+    _franja = FranjaDia.de(_now);
     // Reloj interno: cada minuto recalcula la tarea actual (Archivo 2)
     _reloj = Timer.periodic(const Duration(minutes: 1), (_) => _tick());
     _inicializarAgenda();
@@ -45,6 +50,8 @@ class AgendaViewModel extends ChangeNotifier {
     _subUsuario = usuarioRepository?.streamUsuario(alumnoId).listen((u) {
       if (u == null) return;
       _favoritas = u.tareasFavoritas;
+      _estadoTiempoLibre = u.accesoTiempoLibre;
+      _tiempoLibreHabilitado = u.puedeUsarTiempoLibre;
       _vistaSemanalHabilitada = u.vistaSemanalHabilitada;
       if (!_vistaSemanalHabilitada) _vista = VistaAgenda.diaria;
       notifyListeners();
@@ -109,8 +116,13 @@ class AgendaViewModel extends ChangeNotifier {
   // HU 21.1: tareas favoritas
   List<TareaFavorita> _favoritas = const [];
 
+  // HU 45: mañana / tarde (Mi tiempo libre)
+  bool _tiempoLibreHabilitado;
+  EstadoAccesoTiempoLibre _estadoTiempoLibre = EstadoAccesoTiempoLibre.sinSolicitar;
+  late FranjaDia _franja;
+
   // ---- Datos para la vista ----
-  List<Tarea> get tasks => List.unmodifiable(_tareas.where(_cumpleFiltro));
+  List<Tarea> get tasks => List.unmodifiable(_tareas.where(_cumpleFiltro).where(_esDeLaFranja));
   List<MealItem> get meals => List.unmodifiable(_meals);
   List<MoodOption> get moods => List.unmodifiable(_moods);
   String get reminder => _reminder;
@@ -140,6 +152,42 @@ class AgendaViewModel extends ChangeNotifier {
     FiltroTareas.pendientes => !esCompletada(t),
     FiltroTareas.completadas => esCompletada(t),
   };
+
+  /// Sin acceso a Mi tiempo libre se ve el día entero, como siempre.
+  bool _esDeLaFranja(Tarea t) {
+    return !_tiempoLibreHabilitado || FranjaDia.de(t.horaInicio) == _franja;
+  }
+
+  // ---- HU 45: Mi tiempo libre ----
+  bool get tiempoLibreHabilitado => _tiempoLibreHabilitado;
+  EstadoAccesoTiempoLibre get estadoTiempoLibre => _estadoTiempoLibre;
+  FranjaDia get franja => _franja;
+
+  void setFranja(FranjaDia franja) {
+    if (_franja == franja) {
+      return;
+    }
+    _franja = franja;
+    notifyListeners();
+  }
+
+  /// El alumno pide al profesorado poder usar Mi tiempo libre.
+  Future<bool> solicitarTiempoLibre() async {
+    if (_estadoTiempoLibre != EstadoAccesoTiempoLibre.sinSolicitar) {
+      return false;
+    }
+    _estadoTiempoLibre = EstadoAccesoTiempoLibre.pendiente;
+    notifyListeners();
+
+    try {
+      await _usuarioRepo?.solicitarAccesoTiempoLibre(alumnoId);
+      return true;
+    } catch (e) {
+      _estadoTiempoLibre = EstadoAccesoTiempoLibre.sinSolicitar;
+      _avisar('No se ha podido enviar tu petición', e);
+      return false;
+    }
+  }
 
   static bool _mismoDia(DateTime a, DateTime b) =>
       a.year == b.year && a.month == b.month && a.day == b.day;
