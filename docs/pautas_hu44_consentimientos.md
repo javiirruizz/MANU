@@ -43,6 +43,19 @@ en `historialConsentimientos` (lo hace el repositorio, no hay que hacer nada).
 - Los **exalumnos** no necesitan consentimientos: no los enseñes en esta pantalla
   (`usuario.necesitaConsentimientoFamiliar` es `false` para ellos).
 
+## Reglas de Firestore
+
+Las reglas ya permiten todo lo de la HU 44 (archivo `firestore.rules` del proyecto,
+publicado en la consola de Firebase). Para que no las rechace Firestore:
+
+- Usa siempre `cambiarPorFamilia`, no escribas en `consentimientos` a mano: las reglas
+  solo aceptan los campos `alumnoId`, `permisos`, `actualizadoPor` (el uid del familiar)
+  y `actualizadoEn`.
+- El familiar solo puede escribir en los consentimientos de los alumnos que tiene en su
+  `alumnoIds`. Si sale `permission-denied`, revisa que el alumno esté vinculado a ese familiar.
+- Si cambias o añades reglas, parte de `firestore.rules` y pásale el archivo entero a
+  quien publique, para no borrar las de las otras HU.
+
 ## Qué tienen que comprobar las otras HU
 
 - **HU 41 (galería) y etiquetado**: antes de subir o etiquetar, mirar

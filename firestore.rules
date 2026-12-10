@@ -1,0 +1,316 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function perfil() {
+      return get(/databases/$(database)/documents/usuarios/$(request.auth.uid)).data;
+    }
+    function activo() {
+      return request.auth != null && perfil().get('estado', 'activa') == 'activa';
+    }
+    function esAdmin() {
+      return activo() && perfil().rol == 'administrador';
+    }
+    function esProfesorOAdmin() {
+      return activo() && (perfil().rol == 'administrador' || perfil().rol == 'profesor');
+    }
+    function esFamiliar() {
+      return activo() && perfil().rol == 'familiar';
+    }
+    // Alumnos y exalumnos tienen la misma agenda
+    function rolConAgenda(rol) {
+      return rol in ['alumno', 'exalumno'];
+    }
+    // El familiar está vinculado a ese alumno
+    function esSuHijo(alumnoId) {
+      return esFamiliar() && alumnoId in perfil().get('alumnoIds', []);
+    }
+    function puedeAutorizarActividades() {
+      let p = perfil();
+      return esFamiliar() && (
+        !('permisos' in p) ||
+        'autorizarActividades' in p.permisos
+      );
+    }
+    function puedeCrearPropias() {
+      let p = perfil();
+      return rolConAgenda(p.rol) && (
+        !('permisos' in p) ||
+        'crearTareasPropias' in p.permisos ||
+        p.get('permisosVersion', 1) < 2
+      );
+    }
+
+    function puedePasarLista() {
+      let p = perfil();
+      return activo() && rolConAgenda(p.rol)
+        && 'permisos' in p && 'pasarLista' in p.permisos;
+    }
+    // Solo cambian estas claves del documento
+    function soloCambia(claves) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(claves);
+    }
+    // Dentro del mapa [campo], solo cambia la entrada del propio usuario
+    function soloSuEntrada(campo) {
+      return request.resource.data.get(campo, {})
+        .diff(resource.data.get(campo, {}))
+        .affectedKeys().hasOnly([request.auth.uid]);
+    }
+
+    // HU 21.1: como mucho 3 tareas favoritas
+    function favoritasValidas() {
+      return request.resource.data.get('tareasFavoritas', []).size() <= 3;
+    }
+    // HU 45: campos del acceso a Mi tiempo libre
+    function camposTiempoLibre() {
+      return ['accesoTiempoLibre', 'accesoTiempoLibrePor', 'accesoTiempoLibreEn'];
+    }
+    // Si cambia quién dio el acceso, tiene que ser quien escribe
+    function firmaTiempoLibre() {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(['accesoTiempoLibrePor'])
+        || request.resource.data.accesoTiempoLibrePor == request.auth.uid;
+    }
+
+    // Usuarios
+    match /usuarios/{id} {
+      allow read: if request.auth != null && (request.auth.uid == id || activo());
+      allow create: if esAdmin();
+      allow delete: if false; // el historial nunca se borra
+      allow update: if esAdmin() || (
+        // El propio usuario (HU 21.1: sus tareas favoritas)
+        request.auth.uid == id && activo() && favoritasValidas() &&
+        soloCambia(['debeCambiarPassword', 'fotoUrl', 'preferenciaVisualizacion', 'tareasFavoritas'])
+      ) || (
+        // Profesorado: permisos, favoritas y acceso a Mi tiempo libre (HU 45) de alumnos y exalumnos
+        esProfesorOAdmin() && rolConAgenda(resource.data.rol) &&
+        favoritasValidas() && firmaTiempoLibre() &&
+        soloCambia(['permisos', 'permisosVersion', 'tareasFavoritas'].concat(camposTiempoLibre()))
+      ) || (
+        // Familia: favoritas de sus hijos
+        esSuHijo(id) && favoritasValidas() && soloCambia(['tareasFavoritas'])
+      ) || (
+        // Familia: al quitar el consentimiento de red social, su hijo sale de Mi tiempo libre (HU 44/46)
+        esSuHijo(id) && soloCambia(camposTiempoLibre()) &&
+        request.resource.data.accesoTiempoLibre == 'denegado' && firmaTiempoLibre()
+      );
+    }
+
+    // Nombres de usuario (login)
+    match /nombresUsuario/{nu} {
+      allow get: if true;
+      allow list: if esAdmin(); // para las copias de seguridad (HU 47)
+      allow write: if esAdmin();
+    }
+
+    // Tareas
+    match /tareas/{tareaId} {
+      allow read: if activo();
+
+      // Profesorado y administración gestionan tareas escolares
+      allow create, update, delete: if esProfesorOAdmin();
+
+      // Familiar: tareas domésticas ("Casa") únicamente de SUS hijos
+      allow create: if esFamiliar()
+        && request.resource.data.creadaPor == request.auth.uid
+        && request.resource.data.aulaId == 'Casa'
+        && request.resource.data.alumnoIds.size() > 0
+        && request.resource.data.alumnoIds.hasOnly(perfil().get('alumnoIds', []));
+      allow update: if esFamiliar()
+        && resource.data.creadaPor == request.auth.uid
+        && resource.data.aulaId == 'Casa'
+        && request.resource.data.creadaPor == request.auth.uid
+        && request.resource.data.aulaId == 'Casa'
+        && request.resource.data.alumnoIds.hasOnly(perfil().get('alumnoIds', []));
+      allow delete: if esFamiliar()
+        && resource.data.creadaPor == request.auth.uid
+        && resource.data.aulaId == 'Casa';
+
+      // HU42: familiar autoriza o deniega la participación de SUS hijos en actividades colectivas
+      allow update: if puedeAutorizarActividades()
+        && resource.data.get('requiereAutorizacion', false) == true
+        && soloCambia(['autorizaciones', 'alumnoIds'])
+        && request.resource.data.get('autorizaciones', {})
+             .diff(resource.data.get('autorizaciones', {}))
+             .affectedKeys()
+             .hasOnly(perfil().get('alumnoIds', []))
+        && request.resource.data.get('alumnoIds', []).toSet()
+             .difference(resource.data.get('alumnoIds', []).toSet())
+             .hasOnly(perfil().get('alumnoIds', []))
+        && resource.data.get('alumnoIds', []).toSet()
+             .difference(request.resource.data.get('alumnoIds', []).toSet())
+             .hasOnly(perfil().get('alumnoIds', []));
+
+      // HU22 y HU27: el alumno solo puede marcar SU tarea, valorarla o aceptar SU Plan B
+      allow update: if activo()
+        && request.auth.uid in resource.data.alumnoIds
+        && soloCambia(['completadaPor', 'valoraciones', 'pasosHechos', 'planesBPropuestos'])
+        && soloSuEntrada('completadaPor')
+        && soloSuEntrada('valoraciones')
+        && soloSuEntrada('pasosHechos')
+        && soloSuEntrada('planesBPropuestos');
+
+      // Alumno o exalumno: crear tareas propias si tiene permiso
+      allow create: if activo() && puedeCrearPropias()
+        && request.resource.data.creadaPor == request.auth.uid
+        && request.resource.data.alumnoIds == [request.auth.uid];
+    }
+
+    // Valoración del día completo (botón "¡Día completado!")
+    match /valoracionesDia/{id} {
+      allow read: if activo()
+        && (esProfesorOAdmin() || resource.data.alumnoId == request.auth.uid);
+      allow create, update: if activo()
+        && request.resource.data.alumnoId == request.auth.uid
+        && id.matches(request.auth.uid + '_.*');
+      allow delete: if esProfesorOAdmin();
+    }
+
+    // Menú del comedor y comedores
+    match /menus/{id} {
+      allow read: if activo();
+      allow write: if esProfesorOAdmin();
+    }
+    match /comedores/{id} {
+      allow read: if activo();
+      allow write: if esAdmin();
+    }
+
+    // Pictogramas propios, aulas, clases, contingencias e incidencias (HU26)
+    match /pictogramas/{id} {
+      allow read: if activo();
+      allow write: if esProfesorOAdmin();
+    }
+    match /aulas/{id} {
+      allow read: if activo();
+      allow write: if esProfesorOAdmin();
+    }
+    match /clases/{id} {
+      allow read: if activo();
+      allow write: if esProfesorOAdmin();
+    }
+    match /contingencias/{id} {
+      allow read: if activo();
+      allow write: if esProfesorOAdmin();
+    }
+    match /incidenciasLogisticas/{incidenciaId} {
+      allow read: if activo();
+      allow create, update, delete: if esProfesorOAdmin();
+    }
+
+    // Notificaciones (HU35/HU36 + Buzón de familiares + HU42)
+    match /notificaciones/{id} {
+      allow read: if activo();
+
+      allow create: if esProfesorOAdmin() || (
+        puedeAutorizarActividades() &&
+        request.resource.data.get('tipo', '') == 'autorizacion_permitida' &&
+        request.resource.data.get('emisorId', '') == request.auth.uid &&
+        request.resource.data.get('autorizadoPorId', '') == request.auth.uid &&
+        request.resource.data.get('idAlumnos', []).size() == 1 &&
+        request.resource.data.get('idAlumnos', []).hasOnly(perfil().get('alumnoIds', [])) &&
+        request.resource.data.get('idFamiliares', []).size() == 0
+      );
+
+      allow delete: if esProfesorOAdmin();
+
+      allow update: if esProfesorOAdmin() || (
+        activo() &&
+        (
+          request.auth.uid in resource.data.get('idAlumnos', []) ||
+          request.auth.uid in resource.data.get('idFamiliares', [])
+        ) &&
+        soloCambia(['leidaPor'])
+      ) || (
+        puedeAutorizarActividades() &&
+        request.auth.uid in resource.data.get('idFamiliares', []) &&
+        resource.data.get('tipo', 'aviso') == 'autorizacion_actividad' &&
+        soloCambia(['estadoAutorizacion', 'autorizadoPorId', 'fechaAutorizacion', 'leidaPor']) &&
+        request.resource.data.autorizadoPorId == request.auth.uid &&
+        request.resource.data.estadoAutorizacion in ['permitido', 'denegado'] &&
+        request.resource.data.get('leidaPor', []).toSet()
+          .difference(resource.data.get('leidaPor', []).toSet())
+          .hasOnly([request.auth.uid])
+      );
+    }
+
+    // Chats
+    match /conversaciones/{cid} {
+      // La administración también lee, solo para las copias de seguridad (HU 47)
+      allow read: if activo() && (request.auth.uid in resource.data.participantes || esAdmin());
+      allow create: if activo() &&
+        request.auth.uid in request.resource.data.participantes;
+      allow update: if activo() &&
+        request.auth.uid in resource.data.participantes &&
+        request.resource.data.participantes == resource.data.participantes;
+      allow delete: if false;
+
+      match /mensajes/{mid} {
+        allow read: if activo() && request.auth.uid in
+          get(/databases/$(database)/documents/conversaciones/$(cid)).data.participantes;
+        allow create: if activo() &&
+          request.resource.data.autorId == request.auth.uid &&
+          request.auth.uid in
+          getAfter(/databases/$(database)/documents/conversaciones/$(cid)).data.participantes;
+        allow update, delete: if false;
+      }
+    }
+
+    // HU 47: la copia de seguridad lee todos los mensajes de golpe
+    match /{ruta=**}/mensajes/{mid} {
+      allow read: if esAdmin();
+    }
+
+    // Asistencia
+    match /asistencia/{id} {
+      allow read: if esProfesorOAdmin() || puedePasarLista();
+
+      allow create, update: if (esProfesorOAdmin() || puedePasarLista())
+        && request.resource.data.registradoPor == request.auth.uid
+        && id == request.resource.data.dia + '_' + request.resource.data.alumnoId;
+
+      allow delete: if false;
+    }
+
+    // HU 44 y 46: consentimientos de privacidad de cada alumno
+    function camposConsentimiento(alumnoId) {
+      return request.resource.data.keys().hasOnly(['alumnoId', 'permisos', 'actualizadoPor', 'actualizadoEn'])
+        && request.resource.data.alumnoId == alumnoId
+        && request.resource.data.actualizadoPor == request.auth.uid;
+    }
+    // La administración solo puede quitar un permiso, nunca darlo
+    function noConcede(tipo) {
+      return request.resource.data.get('permisos', {}).get(tipo, false) == false
+        || (resource != null && resource.data.get('permisos', {}).get(tipo, false) == true);
+    }
+    function soloRevoca() {
+      return noConcede('redSocial') && noConcede('subirImagenes')
+        && noConcede('etiquetado') && noConcede('visibilidadDatos');
+    }
+
+    match /consentimientos/{alumnoId} {
+      allow read: if esProfesorOAdmin() || esSuHijo(alumnoId);
+      allow create, update: if camposConsentimiento(alumnoId)
+        && (esSuHijo(alumnoId) || (esAdmin() && soloRevoca()));
+      allow delete: if false;
+    }
+
+    // Historial de cambios de consentimiento: no se edita ni se borra
+    match /historialConsentimientos/{id} {
+      allow read: if esAdmin() || (esFamiliar() && esSuHijo(resource.data.alumnoId));
+      allow create: if request.resource.data.porId == request.auth.uid
+        && (esAdmin() || esSuHijo(request.resource.data.alumnoId));
+      allow update, delete: if false;
+    }
+
+    // HU 47: copias de seguridad, solo la administración
+    match /copiasSeguridad/{id} {
+      allow read, write: if esAdmin();
+      match /partes/{parte} {
+        allow read, write: if esAdmin();
+      }
+    }
+    match /configuracion/{id} {
+      allow read, write: if esAdmin();
+    }
+  }
+}
