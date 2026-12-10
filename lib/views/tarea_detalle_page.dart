@@ -8,6 +8,7 @@ import '../core/tamanos.dart';
 import '../models/paso.dart';
 import '../models/tarea.dart';
 import '../viewmodels/agenda_view_model.dart';
+import 'widgets/boton_favorita.dart';
 import 'widgets/pictograma_imagen.dart';
 import 'widgets/routine_section.dart';
 
@@ -401,6 +402,8 @@ class _Cabecera extends StatelessWidget {
               color: p.primary,
             ),
           ),
+          const SizedBox(width: 4),
+          BotonFavorita(tarea: tarea, vm: vm),
           if (vm.esCompletada(tarea)) ...[
             const SizedBox(width: 12),
             Icon(Icons.check_circle, color: p.green, size: context.medida(40)),

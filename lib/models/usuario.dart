@@ -1,5 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import 'tarea_favorita.dart';
+
 enum RolUsuario { familiar, administrador, profesor, alumno }
 
 enum EstadoCuenta { activa, suspendida, baja }
@@ -119,7 +121,11 @@ class Usuario {
     this.debeCambiarPassword = false,
     this.fotoUrl,
     this.alumnoIds = const [],
+    this.tareasFavoritas = const [],
   }) : _permisos = permisos;
+
+  /// HU 21.1: como mucho 3 favoritas, para no sobrecargar al alumno.
+  static const maxTareasFavoritas = 3;
 
   final String id;
   final String nombreUsuario;
@@ -140,6 +146,7 @@ class Usuario {
   final bool debeCambiarPassword;
   final String? fotoUrl; // HU 06: foto o pictograma de perfil
   final List<String> alumnoIds; // Alumnos vinculados si el rol es familiar
+  final List<TareaFavorita> tareasFavoritas; // HU 21.1
 
   Set<PermisoUsuario> get permisos => _permisos != null
       ? Set.unmodifiable(_permisos)
@@ -186,6 +193,7 @@ class Usuario {
     bool? debeCambiarPassword,
     String? fotoUrl,
     List<String>? alumnoIds,
+    List<TareaFavorita>? tareasFavoritas,
   }) {
     return Usuario(
       id: id ?? this.id,
@@ -208,6 +216,7 @@ class Usuario {
       debeCambiarPassword: debeCambiarPassword ?? this.debeCambiarPassword,
       fotoUrl: fotoUrl ?? this.fotoUrl,
       alumnoIds: alumnoIds ?? this.alumnoIds,
+      tareasFavoritas: tareasFavoritas ?? this.tareasFavoritas,
     );
   }
 
@@ -264,6 +273,7 @@ class Usuario {
       debeCambiarPassword: m['debeCambiarPassword'] ?? false,
       fotoUrl: m['fotoUrl'] as String?,
       alumnoIds: List<String>.from(m['alumnoIds'] ?? []),
+      tareasFavoritas: (m['tareasFavoritas'] as List<dynamic>? ?? []).map((f) => TareaFavorita.fromMap(Map<String, dynamic>.from(f))).toList(),
     );
   }
 
@@ -289,5 +299,6 @@ class Usuario {
     'debeCambiarPassword': debeCambiarPassword,
     if (fotoUrl != null) 'fotoUrl': fotoUrl,
     'alumnoIds': alumnoIds,
+    'tareasFavoritas': tareasFavoritas.map((f) => f.toMap()).toList(),
   };
 }

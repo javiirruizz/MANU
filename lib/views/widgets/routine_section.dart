@@ -125,7 +125,7 @@ class _RoutineSectionState extends State<RoutineSection> {
                     icono: Icons.add_rounded,
                     texto: 'Nueva tarea',
                     fondo: p.badge,
-                    onTap: () => mostrarCrearTarea(context, alumno: usuario),
+                    onTap: () => mostrarCrearTarea(context, alumno: usuario, favoritas: vm.favoritas),
                   ),
                 ),
                 const SizedBox(height: 12),

@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 
+import '../models/tarea_favorita.dart';
 import '../models/usuario.dart';
 import 'auth_repository.dart';
 
@@ -125,6 +126,22 @@ class UsuarioRepository {
     if (db == null) return;
     await db.collection('usuarios').doc(usuarioId).update({
       'preferenciaVisualizacion': valor,
+    });
+  }
+
+  /// HU 21.1: guarda las tareas favoritas del alumno (como mucho 3).
+  Future<void> guardarTareasFavoritas(String usuarioId, List<TareaFavorita> favoritas) async {
+    if (favoritas.length > Usuario.maxTareasFavoritas) {
+      throw ArgumentError('Solo se pueden anclar ${Usuario.maxTareasFavoritas} tareas favoritas.');
+    }
+
+    final idx = _usuariosLocales.indexWhere((u) => u.id == usuarioId);
+    if (idx != -1) {
+      _usuariosLocales[idx] = _usuariosLocales[idx].copyWith(tareasFavoritas: favoritas);
+    }
+
+    await _db?.collection('usuarios').doc(usuarioId).update({
+      'tareasFavoritas': favoritas.map((f) => f.toMap()).toList(),
     });
   }
 

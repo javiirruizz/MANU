@@ -8,7 +8,9 @@ import '../data/tarea_repository.dart';
 import '../data/usuario_repository.dart';
 import '../models/meal_item.dart';
 import '../models/mood_option.dart';
+import '../models/resultado_favorita.dart';
 import '../models/tarea.dart';
+import '../models/tarea_favorita.dart';
 import '../models/usuario.dart';
 import '../models/valoracion.dart';
 
@@ -42,6 +44,7 @@ class AgendaViewModel extends ChangeNotifier {
     // Mantiene la preferencia al día aunque se cambie desde otro dispositivo
     _subUsuario = usuarioRepository?.streamUsuario(alumnoId).listen((u) {
       if (u == null) return;
+      _favoritas = u.tareasFavoritas;
       _vistaSemanalHabilitada = u.vistaSemanalHabilitada;
       if (!_vistaSemanalHabilitada) _vista = VistaAgenda.diaria;
       notifyListeners();
@@ -102,6 +105,9 @@ class AgendaViewModel extends ChangeNotifier {
   DateTime? _diaSeleccionado;
   List<Tarea> _tareasSemana = [];
   bool _cargandoSemana = false;
+
+  // HU 21.1: tareas favoritas
+  List<TareaFavorita> _favoritas = const [];
 
   // ---- Datos para la vista ----
   List<Tarea> get tasks => List.unmodifiable(_tareas.where(_cumpleFiltro));
@@ -423,6 +429,42 @@ class AgendaViewModel extends ChangeNotifier {
     final i = _tareas.indexWhere((t) => t.id == tarea.id);
     if (i != -1) _tareas[i] = tarea;
   }
+
+  // ---- HU 21.1: favoritas ----
+  List<TareaFavorita> get favoritas => List.unmodifiable(_favoritas);
+
+  bool esFavorita(Tarea tarea) {
+    return _favoritas.any((f) => f.corresponde(tarea));
+  }
+
+  /// Pone o quita el corazón. Si ya hay 3, no la ancla y avisa en voz alta.
+  Future<ResultadoFavorita> alternarFavorita(Tarea tarea) async {
+    final anteriores = _favoritas;
+    final quitar = esFavorita(tarea);
+
+    if (!quitar && anteriores.length >= Usuario.maxTareasFavoritas) {
+      readAloud(textoLimiteFavoritas);
+      return ResultadoFavorita.limiteAlcanzado;
+    }
+
+    if (quitar) {
+      _favoritas = anteriores.where((f) => !f.corresponde(tarea)).toList();
+    } else {
+      _favoritas = [...anteriores, TareaFavorita.desdeTarea(tarea)];
+    }
+    notifyListeners();
+
+    try {
+      await _usuarioRepo?.guardarTareasFavoritas(alumnoId, _favoritas);
+      return quitar ? ResultadoFavorita.quitada : ResultadoFavorita.anclada;
+    } catch (e) {
+      _favoritas = anteriores;
+      _avisar('No se ha podido guardar tu favorita', e);
+      return ResultadoFavorita.error;
+    }
+  }
+
+  static const textoLimiteFavoritas = 'Ya tienes ${Usuario.maxTareasFavoritas} favoritas. Quita un corazón para poner otro.';
 
   /// HU 22: guarda emoción y estrellas de una tarea terminada
   /// (y la deja completada en la misma escritura).
