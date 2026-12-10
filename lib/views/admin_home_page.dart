@@ -12,7 +12,9 @@ import '../models/usuario.dart';
 import '../viewmodels/auth_view_model.dart';
 import '../viewmodels/gestor_tareas_view_model.dart';
 import '../viewmodels/usuario_view_model.dart';
+import 'admin/comprobador_copia_automatica.dart';
 import 'admin/consentimientos_page.dart';
+import 'admin/copias_seguridad_page.dart';
 import 'agenda_page.dart';
 import 'profesor/red_tiempo_libre_page.dart';
 import 'profesor/seguimiento_page.dart';
@@ -259,6 +261,21 @@ class AdminHomePage extends StatelessWidget {
           ),
         ),
 
+      // --- Copias de seguridad (HU 47) ---
+      if (user.esAdministrador)
+        AccesoPanel(
+          icono: Icons.backup_outlined,
+          titulo: 'Copias de seguridad',
+          detalle: 'Cada 15 días y manuales',
+          fondo: p.cardTint,
+          color: p.primary,
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => CopiasSeguridadPage(solicitante: user),
+            ),
+          ),
+        ),
+
       if (user.rol == RolUsuario.profesor)
         AccesoPanel(
           icono: Icons.chat_bubble_outline,
@@ -312,34 +329,37 @@ class AdminHomePage extends StatelessWidget {
           ),
         ],
       ),
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 960),
-            child: ListView(
-              padding: const EdgeInsets.all(20),
-              children: [
-                CabeceraPanel(
-                  user: user,
-                  etiqueta: user.esAdministrador
-                      ? 'Administración'
-                      : 'Profesorado',
-                ),
-                const SizedBox(height: 20),
-                CuadriculaAccesos(accesos: accesos),
-                if (user.tienePermiso(PermisoUsuario.gestionarTareas)) ...[
-                  const SizedBox(height: 16),
-                  Center(
-                    child: TextButton.icon(
-                      onPressed: () => _cargarHorario(context),
-                      icon: const Icon(Icons.science_outlined),
-                      label: const Text(
-                        'Cargar horario de ejemplo (3 semanas)',
+      body: ComprobadorCopiaAutomatica(
+        usuario: user,
+        child: SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 960),
+              child: ListView(
+                padding: const EdgeInsets.all(20),
+                children: [
+                  CabeceraPanel(
+                    user: user,
+                    etiqueta: user.esAdministrador
+                        ? 'Administración'
+                        : 'Profesorado',
+                  ),
+                  const SizedBox(height: 20),
+                  CuadriculaAccesos(accesos: accesos),
+                  if (user.tienePermiso(PermisoUsuario.gestionarTareas)) ...[
+                    const SizedBox(height: 16),
+                    Center(
+                      child: TextButton.icon(
+                        onPressed: () => _cargarHorario(context),
+                        icon: const Icon(Icons.science_outlined),
+                        label: const Text(
+                          'Cargar horario de ejemplo (3 semanas)',
+                        ),
                       ),
                     ),
-                  ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         ),
