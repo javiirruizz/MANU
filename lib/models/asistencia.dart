@@ -2,8 +2,6 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'tipo_comida.dart';
 
-import 'tipo_comida.dart';
-
 enum EstadoAsistencia { presente, ausente }
 
 String claveDia(DateTime d) =>
