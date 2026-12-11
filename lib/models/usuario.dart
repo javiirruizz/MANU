@@ -3,6 +3,7 @@ import 'pictograma_clave.dart';
 
 import 'estado_acceso_tiempo_libre.dart';
 import 'tarea_favorita.dart';
+import 'ajustes_motricidad.dart';
 
 /// El exalumno usa la agenda igual que un alumno, pero es autónomo: no
 /// necesita consentimientos de la familia (un familiar vinculado es opcional).
@@ -135,6 +136,7 @@ class Usuario {
     this.accesoTiempoLibre = EstadoAccesoTiempoLibre.sinSolicitar,
     this.amigosIds = const [],
     this.modoLogin = ModoLogin.texto,
+    this.ajustesMotricidad = const AjustesMotricidad(),
   }) : _permisos = permisos;
 
   /// HU 21.1: como mucho 3 favoritas, para no sobrecargar al alumno.
@@ -163,6 +165,10 @@ class Usuario {
   final EstadoAccesoTiempoLibre accesoTiempoLibre; // HU 45
   final List<String> amigosIds; // HU 43: red de amigos aprobados del alumno
   final ModoLogin modoLogin; // Preferencia de inicio de sesión
+
+  /// Barrido con pulsador, tamaño y posición de los botones.
+  /// No va en toMap(): se guarda aparte para que editar la ficha no lo pise.
+  final AjustesMotricidad ajustesMotricidad;
 
   bool get usaLoginPictogramas => modoLogin == ModoLogin.pictogramas;
 
@@ -237,6 +243,7 @@ class Usuario {
     EstadoAccesoTiempoLibre? accesoTiempoLibre,
     List<String>? amigosIds,
     ModoLogin? modoLogin,
+    AjustesMotricidad? ajustesMotricidad,
   }) {
     return Usuario(
       id: id ?? this.id,
@@ -263,6 +270,7 @@ class Usuario {
       accesoTiempoLibre: accesoTiempoLibre ?? this.accesoTiempoLibre,
       amigosIds: amigosIds ?? this.amigosIds,
       modoLogin: modoLogin ?? this.modoLogin,
+      ajustesMotricidad: ajustesMotricidad ?? this.ajustesMotricidad,
     );
   }
 
@@ -325,6 +333,7 @@ class Usuario {
       amigosIds: List<String>.from(m['amigosIds'] ?? []),
       modoLogin:
           ModoLogin.values.asNameMap()[m['modoLogin']] ?? ModoLogin.texto,
+      ajustesMotricidad: AjustesMotricidad.fromMap(m['ajustesMotricidad']),
     );
   }
 

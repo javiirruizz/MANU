@@ -4,6 +4,7 @@ import '../models/paso.dart';
 import '../models/plan_b.dart';
 import '../models/tarea.dart';
 import '../models/valoracion.dart';
+import '../models/valoracion_plan_b.dart';
 
 typedef ValoracionesDiaMap = Map<DateTime, ValoracionTarea>;
 
@@ -114,6 +115,54 @@ class TareaRepository {
   }
 
   /// HU 27: el alumno acepta la propuesta de Plan B y sustituye la actividad.
+  /// HU 25: el profesor activa a mano el Plan B de una tarea. A cada alumno
+  /// asignado le llega la propuesta (la misma ventana que en la HU 27).
+  Future<void> activarPlanB(
+    Tarea tarea, {
+    required String motivo,
+    required String pictogramaMotivo,
+  }) async {
+    final db = _firestore;
+    final plan = tarea.planB;
+    if (db == null || plan == null || tarea.alumnoIds.isEmpty) return;
+    final ahora = DateTime.now();
+    final propuesta = PropuestaPlanB(
+      // Una por activación, para que el aviso salga otra vez si se repite
+      incidenciaId: 'manual_${ahora.millisecondsSinceEpoch}',
+      motivo: motivo,
+      pictogramaMotivo: pictogramaMotivo,
+      planB: plan,
+      fechaPropuesta: ahora,
+    );
+    await db.collection('tareas').doc(tarea.id).update({
+      for (final id in tarea.alumnoIds)
+        'planesBPropuestos.$id': propuesta.toMap(),
+    });
+  }
+
+  /// HU 25: deshace la activación: todos vuelven a la tarea de siempre.
+  Future<void> desactivarPlanB(String tareaId) async {
+    final db = _firestore;
+    if (db == null) return;
+    await db.collection('tareas').doc(tareaId).update({
+      'planesBPropuestos': FieldValue.delete(),
+    });
+  }
+
+  /// HU 28: guarda la ficha de un tutor o familiar sobre el Plan B que se
+  /// aplicó a un alumno. Solo escribe en la entrada de ese autor.
+  Future<void> guardarValoracionPlanB({
+    required String tareaId,
+    required String alumnoId,
+    required ValoracionPlanB valoracion,
+  }) async {
+    final db = _firestore;
+    if (db == null) return;
+    await db.collection('tareas').doc(tareaId).update({
+      'valoracionesPlanB.${valoracion.autorId}.$alumnoId': valoracion.toMap(),
+    });
+  }
+
   Future<void> aceptarPlanB(String tareaId, String alumnoId) async {
     final db = _firestore;
     if (db == null) return;
@@ -262,7 +311,8 @@ class TareaRepository {
                   .map((d) => Tarea.fromMap(d.id, d.data()))
                   .where(
                     (t) =>
-                        t.puedeParticipar(alumnoId) && !t.fecha.isBefore(inicio),
+                        t.puedeParticipar(alumnoId) &&
+                        !t.fecha.isBefore(inicio),
                   )
                   .toList()
                 ..sort((a, b) => a.horaInicio.compareTo(b.horaInicio)),

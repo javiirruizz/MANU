@@ -121,65 +121,73 @@ class _RoutineSectionState extends State<RoutineSection> {
         usuario.tieneAgenda &&
         usuario.tienePermiso(PermisoUsuario.crearTareasPropias);
 
+    final principal = Expanded(
+      child: _abierta != null
+          ? TareaDetalle(
+              key: ValueKey(_abierta),
+              tareaId: _abierta!,
+              onCerrar: () => setState(() => _abierta = null),
+            )
+          : Container(
+              padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+              decoration: BoxDecoration(
+                color: p.surface,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: _contenido(vm, context),
+            ),
+    );
+
+    final columna = SizedBox(
+      width: context.medida(190),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (puedeCrear) ...[
+            Expanded(
+              child: _BotonLateral(
+                icono: Icons.add_rounded,
+                texto: 'Nueva tarea',
+                fondo: p.badge,
+                onTap: () => mostrarCrearTarea(
+                  context,
+                  alumno: usuario,
+                  favoritas: vm.favoritas,
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
+          Expanded(
+            child: _BotonLateral(
+              icono: Icons.restaurant,
+              pictograma: 'comedor',
+              texto: 'Menú del comedor',
+              fondo: const Color(0xFFFFE9C7),
+              onTap: () => mostrarMenuComedor(context),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Expanded(
+            child: _BotonLateral(
+              icono: Icons.check_rounded,
+              texto: 'Día completado',
+              fondo: vm.dayCompleted ? p.greenSoft : p.cardTint,
+              colorIcono: p.green,
+              onTap: () => mostrarValoracionDia(context, vm: vm),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    // El alumno puede querer los botones del lado que mejor alcanza
+    final izquierda = AjustesMotricidadScope.of(context).botonesIzquierda;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Expanded(
-          child: _abierta != null
-              ? TareaDetalle(
-                  key: ValueKey(_abierta),
-                  tareaId: _abierta!,
-                  onCerrar: () => setState(() => _abierta = null),
-                )
-              : Container(
-                  padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
-                  decoration: BoxDecoration(
-                    color: p.surface,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: _contenido(vm, context),
-                ),
-        ),
-        const SizedBox(width: 12),
-        SizedBox(
-          width: context.medida(190),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (puedeCrear) ...[
-                Expanded(
-                  child: _BotonLateral(
-                    icono: Icons.add_rounded,
-                    texto: 'Nueva tarea',
-                    fondo: p.badge,
-                    onTap: () => mostrarCrearTarea(context, alumno: usuario, favoritas: vm.favoritas),
-                  ),
-                ),
-                const SizedBox(height: 12),
-              ],
-              Expanded(
-                child: _BotonLateral(
-                  icono: Icons.restaurant,
-                  pictograma: 'comedor',
-                  texto: 'Menú del comedor',
-                  fondo: const Color(0xFFFFE9C7),
-                  onTap: () => mostrarMenuComedor(context),
-                ),
-              ),
-              const SizedBox(height: 12),
-              Expanded(
-                child: _BotonLateral(
-                  icono: Icons.check_rounded,
-                  texto: 'Día completado',
-                  fondo: vm.dayCompleted ? p.greenSoft : p.cardTint,
-                  colorIcono: p.green,
-                  onTap: () => mostrarValoracionDia(context, vm: vm),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
+      children: izquierda
+          ? [columna, const SizedBox(width: 12), principal]
+          : [principal, const SizedBox(width: 12), columna],
     );
   }
 
@@ -212,10 +220,13 @@ class _RoutineSectionState extends State<RoutineSection> {
 
     final tareas = vm.tasks;
     if (tareas.isEmpty) {
-      final esTiempoLibre = vm.tiempoLibreHabilitado && vm.franja == FranjaDia.tarde;
+      final esTiempoLibre =
+          vm.tiempoLibreHabilitado && vm.franja == FranjaDia.tarde;
       return Center(
         child: Text(
-          esTiempoLibre ? 'Esta tarde es tu tiempo libre.' : _vacios[vm.filtro]!,
+          esTiempoLibre
+              ? 'Esta tarde es tu tiempo libre.'
+              : _vacios[vm.filtro]!,
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: context.letra(Letra.normal),
@@ -660,10 +671,7 @@ class TareaCard extends StatelessWidget {
         ),
         child: LayoutBuilder(
           builder: (context, c) {
-            final picto = math.min(
-              c.maxWidth * 0.62,
-              c.maxHeight * 0.23,
-            );
+            final picto = math.min(c.maxWidth * 0.62, c.maxHeight * 0.23);
             final altoBoton = context.medida(76);
 
             return Column(

@@ -7,7 +7,10 @@ import 'core/app_theme.dart';
 import 'data/auth_repository.dart';
 import 'firebase_options.dart';
 import 'viewmodels/auth_view_model.dart';
+import 'viewmodels/motricidad_view_model.dart';
 import 'viewmodels/theme_view_model.dart';
+import 'data/usuario_repository.dart';
+import 'views/widgets/barrido_conmutador.dart';
 import 'views/admin_home_page.dart';
 import 'views/agenda_page.dart';
 import 'views/cambiar_password_page.dart';
@@ -41,6 +44,11 @@ class MiAgendaApp extends StatelessWidget {
         ChangeNotifierProvider(
           create: (_) => ThemeViewModel(),
         ), // Inyectamos el gestor de temas
+        // Ajustes de movimiento del alumno con sesión iniciada (HU 24.2)
+        ChangeNotifierProxyProvider<AuthViewModel, MotricidadViewModel>(
+          create: (_) => MotricidadViewModel(UsuarioRepository()),
+          update: (_, auth, vm) => vm!..seguirA(auth.usuario),
+        ),
       ],
       // Usamos Consumer para que MaterialApp escuche los cambios y se redibuje al instante
       child: Consumer<ThemeViewModel>(
@@ -54,6 +62,11 @@ class MiAgendaApp extends StatelessWidget {
               altoContraste: themeVM.altoContraste,
             ),
             home: const AuthGate(), //[cite: 13]
+            // Barrido con pulsador por encima de todas las pantallas
+            builder: (context, child) => BarridoConmutador(
+              ajustes: context.watch<MotricidadViewModel>().ajustes,
+              child: child!,
+            ),
           );
         },
       ),

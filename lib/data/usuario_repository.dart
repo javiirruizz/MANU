@@ -10,6 +10,7 @@ import '../models/tarea_favorita.dart';
 import '../models/pictograma_clave.dart';
 import '../models/usuario.dart';
 import 'auth_repository.dart';
+import '../models/ajustes_motricidad.dart';
 
 class AccesoDenegadoException implements Exception {
   const AccesoDenegadoException(this.mensaje);
@@ -136,13 +137,13 @@ class UsuarioRepository {
 
   /// Sincroniza en `perfilesLogin` las cuentas de alumnos existentes que se
   /// crearon antes de existir esta colección pública.
-  Future<void> sincronizarPerfilesLoginExistentes(List<Usuario> usuarios) async {
+  Future<void> sincronizarPerfilesLoginExistentes(
+    List<Usuario> usuarios,
+  ) async {
     final db = _db;
     if (db == null) return;
     final existentesSnap = await db.collection('perfilesLogin').get();
-    final existentes = {
-      for (final d in existentesSnap.docs) d.id: d.data(),
-    };
+    final existentes = {for (final d in existentesSnap.docs) d.id: d.data()};
     for (final u in usuarios) {
       if (u.tieneAgenda && u.estado == EstadoCuenta.activa) {
         final actual = existentes[u.id];
@@ -177,6 +178,25 @@ class UsuarioRepository {
     if (db == null) return;
     await db.collection('usuarios').doc(usuarioId).update({
       'preferenciaVisualizacion': valor,
+    });
+  }
+
+  /// Guarda los ajustes de movimiento de un alumno (barrido, tamaño y
+  /// posición de los botones). Lo usan el propio alumno y su profesor.
+  Future<void> guardarAjustesMotricidad(
+    String usuarioId,
+    AjustesMotricidad ajustes,
+  ) async {
+    final idx = _usuariosLocales.indexWhere((u) => u.id == usuarioId);
+    if (idx != -1) {
+      _usuariosLocales[idx] = _usuariosLocales[idx].copyWith(
+        ajustesMotricidad: ajustes,
+      );
+    }
+    final db = _db;
+    if (db == null) return;
+    await db.collection('usuarios').doc(usuarioId).update({
+      'ajustesMotricidad': ajustes.toMap(),
     });
   }
 

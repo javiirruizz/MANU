@@ -12,6 +12,8 @@ import '../../data/agenda_pdf_service.dart';
 import '../../models/menu.dart';
 import '../../core/app_theme.dart';
 import '../widgets/pictograma_imagen.dart';
+import '../widgets/activar_plan_b_dialog.dart';
+import '../../models/plan_b.dart';
 
 enum TipoAsignacion { individual, grupal, clase, recurrente }
 
@@ -31,6 +33,8 @@ class GestorTareasPage extends StatefulWidget {
     this.onEliminarTarea,
     this.onCerrarTarea,
     this.onReabrirTarea,
+    this.onActivarPlanB,
+    this.onDesactivarPlanB,
     this.onFechaCambiada,
     this.subiendoMultimedia = false,
     this.onSubirVideo,
@@ -58,6 +62,11 @@ class GestorTareasPage extends StatefulWidget {
   final Future<void> Function(String tareaId)? onEliminarTarea;
   final Future<bool> Function(Tarea tarea)? onCerrarTarea;
   final Future<bool> Function(Tarea tarea)? onReabrirTarea;
+
+  /// HU 25: activar a mano el Plan B (tarea, motivo, palabra del pictograma).
+  final Future<bool> Function(Tarea tarea, String motivo, String pictograma)?
+  onActivarPlanB;
+  final Future<bool> Function(Tarea tarea)? onDesactivarPlanB;
   final Future<void> Function(DateTime nuevaFecha)? onFechaCambiada;
   final DateTime fechaSeleccionada;
 
@@ -97,6 +106,8 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
   final _aulaCtrl = TextEditingController();
   final _enlaceWebCtrl = TextEditingController();
   final _nuevoPasoCtrl = TextEditingController();
+  final _planBNombreCtrl = TextEditingController();
+  final _planBDescCtrl = TextEditingController();
   List<Paso> _pasos = [];
   String? _audioUrl;
   String? _videoUrl;
@@ -285,6 +296,8 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
     _filtroAulaCtrl.dispose();
     _enlaceWebCtrl.dispose();
     _nuevoPasoCtrl.dispose();
+    _planBNombreCtrl.dispose();
+    _planBDescCtrl.dispose();
     super.dispose();
   }
 
@@ -303,6 +316,8 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
     _aulaCtrl.clear();
     _enlaceWebCtrl.clear();
     _nuevoPasoCtrl.clear();
+    _planBNombreCtrl.clear();
+    _planBDescCtrl.clear();
     setState(() {
       _tareaEnEdicion = null;
       _pasos = [];
@@ -334,6 +349,8 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
       _horaInicio = TimeOfDay.fromDateTime(tarea.horaInicio);
       _horaFin = TimeOfDay.fromDateTime(tarea.horaFinal);
       _cierreAutomatico = tarea.cierreAutomatico;
+      _planBNombreCtrl.text = tarea.planB?.nombre ?? '';
+      _planBDescCtrl.text = tarea.planB?.descripcion ?? '';
 
       final invitados = tarea.alumnosInvitadosIds;
       if (invitados.length == 1 && !tarea.requiereAutorizacion) {
@@ -413,12 +430,13 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
         _alumnoSeleccionadoId != null ? [_alumnoSeleccionadoId!] : [],
       TipoAsignacion.grupal ||
       TipoAsignacion.recurrente => _alumnosGrupalesIds.toList(),
-      TipoAsignacion.clase => _claseSeleccionadaId == null
-          ? []
-          : widget.alumnos
-                .where((a) => a.claseId == _claseSeleccionadaId)
-                .map((a) => a.id)
-                .toList(),
+      TipoAsignacion.clase =>
+        _claseSeleccionadaId == null
+            ? []
+            : widget.alumnos
+                  .where((a) => a.claseId == _claseSeleccionadaId)
+                  .map((a) => a.id)
+                  .toList(),
     };
   }
 
@@ -933,49 +951,48 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
                                       Wrap(
                                         spacing: 6,
                                         runSpacing: 4,
-                                        children: tarea.autorizaciones.entries
-                                            .map((entry) {
-                                              final nombreAlumno = widget
-                                                  .alumnos
+                                        children: tarea.autorizaciones.entries.map((
+                                          entry,
+                                        ) {
+                                          final nombreAlumno =
+                                              widget.alumnos
                                                   .where(
                                                     (a) => a.id == entry.key,
                                                   )
                                                   .map((a) => a.nombre)
                                                   .firstOrNull ??
-                                                  entry.key;
-                                              final auth = entry.value;
-                                              final bg = auth.estaPermitida
-                                                  ? p.greenSoft
-                                                  : auth.estaDenegada
-                                                  ? Colors.red.shade50
-                                                  : p.orangeSoft;
-                                              final fg = auth.estaPermitida
-                                                  ? p.greenDark
-                                                  : auth.estaDenegada
-                                                  ? Colors.red.shade700
-                                                  : p.orange;
-                                              return Container(
-                                                padding:
-                                                    const EdgeInsets.symmetric(
-                                                      horizontal: 8,
-                                                      vertical: 2,
-                                                    ),
-                                                decoration: BoxDecoration(
-                                                  color: bg,
-                                                  borderRadius:
-                                                      BorderRadius.circular(8),
-                                                ),
-                                                child: Text(
-                                                  '$nombreAlumno: ${auth.estado.etiqueta}',
-                                                  style: TextStyle(
-                                                    fontSize: 12,
-                                                    fontWeight: FontWeight.w800,
-                                                    color: fg,
-                                                  ),
-                                                ),
-                                              );
-                                            })
-                                            .toList(),
+                                              entry.key;
+                                          final auth = entry.value;
+                                          final bg = auth.estaPermitida
+                                              ? p.greenSoft
+                                              : auth.estaDenegada
+                                              ? Colors.red.shade50
+                                              : p.orangeSoft;
+                                          final fg = auth.estaPermitida
+                                              ? p.greenDark
+                                              : auth.estaDenegada
+                                              ? Colors.red.shade700
+                                              : p.orange;
+                                          return Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 8,
+                                              vertical: 2,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: bg,
+                                              borderRadius:
+                                                  BorderRadius.circular(8),
+                                            ),
+                                            child: Text(
+                                              '$nombreAlumno: ${auth.estado.etiqueta}',
+                                              style: TextStyle(
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.w800,
+                                                color: fg,
+                                              ),
+                                            ),
+                                          );
+                                        }).toList(),
                                       ),
                                     ] else
                                       Text(
@@ -1035,9 +1052,12 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
                                         );
                                       },
                                     ),
+                                    if (tarea.planB != null)
+                                      _resumenPlanB(tarea),
                                   ],
                                 ),
                               ),
+                              if (tarea.planB != null) _botonPlanB(tarea),
                               if (!tarea.cerradaAutomaticamente(DateTime.now()))
                                 _botonCerrar(tarea),
                               IconButton(
@@ -1238,6 +1258,31 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
                   subtitle: const Text(
                     'Se da por terminada al acabar su hora, sin que el alumno la marque.',
                   ),
+                ),
+              ),
+              const SizedBox(height: 20),
+
+              // ---- PLAN B PREVENTIVO (HU 25) ----
+              etiqueta('Plan B, por si algo falla (Opcional):'),
+              TextFormField(
+                controller: _planBNombreCtrl,
+                style: const TextStyle(fontSize: 17),
+                decoration: _deco(
+                  p,
+                  'Actividad alternativa',
+                  hint: 'Ej. Juegos en el gimnasio',
+                  icono: Icons.alt_route_rounded,
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _planBDescCtrl,
+                maxLines: 2,
+                style: const TextStyle(fontSize: 17),
+                decoration: _deco(
+                  p,
+                  'Qué hará el alumno en su lugar',
+                  hint: 'El dibujo se busca solo a partir del nombre',
                 ),
               ),
               const SizedBox(height: 20),
@@ -1499,10 +1544,7 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
                             const SizedBox(height: 4),
                             Text(
                               'Al ser una actividad grupal fuera del horario escolar (L-V 08:30-14:00), los alumnos quedarán pendientes y no se añadirán hasta que su familiar pulse "Autorizar" en su buzón de avisos.',
-                              style: TextStyle(
-                                fontSize: 14,
-                                color: p.textDark,
-                              ),
+                              style: TextStyle(fontSize: 14, color: p.textDark),
                             ),
                           ],
                         ),
@@ -1740,7 +1782,9 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
             style: TextStyle(fontSize: 18, color: p.textDark),
             decoration: _deco(p, 'Selecciona la Clase *'),
             items: _clases
-                .map((c) => DropdownMenuItem(value: c.id, child: Text(c.nombre)))
+                .map(
+                  (c) => DropdownMenuItem(value: c.id, child: Text(c.nombre)),
+                )
                 .toList(),
             onChanged: (val) => setState(() => _claseSeleccionadaId = val),
             validator: (val) =>
@@ -1839,10 +1883,7 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
 
     if (esInicio) {
       // La hora de fin se mueve sola detrás, con la misma duración que había
-      final duracion = math.max(
-        30,
-        minutos(_horaFin) - minutos(_horaInicio),
-      );
+      final duracion = math.max(30, minutos(_horaFin) - minutos(_horaInicio));
       setState(() {
         _horaInicio = pick;
         _horaFin = deMinutos(minutos(pick) + duracion);
@@ -1863,6 +1904,209 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
   }
 
   /// Cierra la tarea para todos sus alumnos, o la reabre si ya estaba cerrada.
+  /// HU 25: el Plan B del formulario, o null si se ha dejado vacío.
+  PlanB? _planBFormulario() {
+    final nombre = _planBNombreCtrl.text.trim();
+    if (nombre.isEmpty) return null;
+    final anterior = _tareaEnEdicion?.planB;
+    return PlanB(
+      id: anterior?.id.isNotEmpty == true
+          ? anterior!.id
+          : 'planb_${DateTime.now().millisecondsSinceEpoch}',
+      nombre: nombre,
+      descripcion: _planBDescCtrl.text.trim(),
+      pictogramaConsulta: nombre,
+      // Si no cambia el nombre, se conservan su dibujo, audio y pasos
+      pictogramaId: anterior?.nombre == nombre ? anterior?.pictogramaId : null,
+      audioUrl: anterior?.nombre == nombre ? anterior?.audioUrl : null,
+      pasos: anterior?.nombre == nombre ? anterior!.pasos : const [],
+    );
+  }
+
+  /// HU 25 y 28: Plan B de la tarea, si está activo y cómo lo han valorado.
+  Widget _resumenPlanB(Tarea tarea) {
+    final p = context.palette;
+    final activadas = tarea.planesBPropuestos.length;
+    final aceptadas = tarea.planesBPropuestos.values
+        .where((x) => x.estaAceptado)
+        .length;
+    final media = tarea.mediaValoracionesPlanB;
+    final numValoraciones = tarea.valoracionesPlanB.values.fold<int>(
+      0,
+      (n, porAlumno) => n + porAlumno.length,
+    );
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: () => _verValoracionesPlanB(tarea),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Wrap(
+            spacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Icon(Icons.alt_route_rounded, size: 20, color: p.orange),
+              Text(
+                'Plan B: ${tarea.planB!.tituloVisible}',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
+                  color: p.orange,
+                ),
+              ),
+              if (activadas > 0)
+                Text(
+                  '· Activo: $aceptadas de $activadas lo han aceptado',
+                  style: TextStyle(fontSize: 14, color: p.textDark),
+                ),
+              if (media != null)
+                Text(
+                  '· ★ ${media.toStringAsFixed(1).replaceAll('.', ',')} '
+                  '($numValoraciones)',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                    color: p.textDark,
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _botonPlanB(Tarea tarea) {
+    final p = context.palette;
+    final activo = tarea.planesBPropuestos.isNotEmpty;
+    return IconButton(
+      icon: Icon(
+        activo ? Icons.undo_rounded : Icons.alt_route_rounded,
+        color: p.orange,
+        size: 28,
+      ),
+      tooltip: activo ? 'Desactivar Plan B' : 'Activar Plan B',
+      onPressed: () async {
+        bool? ok;
+        if (activo) {
+          final seguro = await showDialog<bool>(
+            context: context,
+            builder: (ctx) => AlertDialog(
+              title: const Text('Desactivar Plan B'),
+              content: Text(
+                'Los alumnos volverán a tener «${tarea.nombre}» en su agenda.',
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(ctx).pop(false),
+                  child: const Text('Cancelar'),
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.of(ctx).pop(true),
+                  child: const Text('Desactivar'),
+                ),
+              ],
+            ),
+          );
+          if (seguro != true) return;
+          ok = await widget.onDesactivarPlanB?.call(tarea);
+        } else {
+          final motivo = await pedirMotivoPlanB(context, tarea.planB!);
+          if (motivo == null) return;
+          ok = await widget.onActivarPlanB?.call(
+            tarea,
+            motivo.motivo,
+            motivo.pictograma,
+          );
+        }
+        if (!mounted || ok == null) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              !ok
+                  ? 'No se ha podido guardar el cambio.'
+                  : activo
+                  ? 'Plan B desactivado.'
+                  : 'Plan B enviado a los alumnos de la tarea.',
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  /// HU 25: las fichas de valoración del Plan B (HU 28), por alumno.
+  Future<void> _verValoracionesPlanB(Tarea tarea) {
+    final p = context.palette;
+    String nombreDe(String id) =>
+        widget.alumnos.where((a) => a.id == id).firstOrNull?.nombre ?? id;
+    final porAlumno = {
+      for (final id in tarea.alumnoIds)
+        if (tarea.valoracionesPlanBDe(id).isNotEmpty)
+          id: tarea.valoracionesPlanBDe(id),
+    };
+    return showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Plan B: ${tarea.planB!.tituloVisible}'),
+        content: SizedBox(
+          width: 600,
+          child: porAlumno.isEmpty
+              ? Text(
+                  'Todavía no hay valoraciones de este Plan B. Las hacen el '
+                  'tutor y la familia desde el seguimiento, después de usarlo.',
+                  style: TextStyle(fontSize: 16, color: p.textSoft),
+                )
+              : ListView(
+                  shrinkWrap: true,
+                  children: [
+                    for (final e in porAlumno.entries) ...[
+                      Padding(
+                        padding: const EdgeInsets.only(top: 10, bottom: 4),
+                        child: Text(
+                          nombreDe(e.key),
+                          style: TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w800,
+                            color: p.primary,
+                          ),
+                        ),
+                      ),
+                      for (final v in e.value)
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: Icon(
+                            v.esDeFamilia
+                                ? Icons.family_restroom
+                                : Icons.school_outlined,
+                            color: p.primary,
+                          ),
+                          title: Text(
+                            '${'★' * v.puntuacion}${'☆' * (5 - v.puntuacion)}'
+                            '  ${v.etiqueta}',
+                          ),
+                          subtitle: Text(
+                            [
+                              v.autorNombre,
+                              if (v.observaciones.isNotEmpty) v.observaciones,
+                            ].join(' · '),
+                          ),
+                        ),
+                    ],
+                  ],
+                ),
+        ),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Cerrar'),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _botonCerrar(Tarea tarea) {
     final p = context.palette;
     final cerrada =
@@ -2060,6 +2304,7 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
       videoUrl: _videoUrl,
       enlaceWeb: enlaceTexto.isEmpty ? null : enlaceTexto,
       cierreAutomatico: _cierreAutomatico,
+      planB: _planBFormulario(),
       requiereAutorizacion: requiereAutorizacion,
       autorizaciones: autorizacionesAGuardar,
     );

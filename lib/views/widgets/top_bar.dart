@@ -243,9 +243,10 @@ class _TabItem extends StatelessWidget {
       selected: selected,
       label: label,
       excludeSemantics: true,
-      child: GestureDetector(
+      // InkWell y no GestureDetector: así también se llega con el pulsador
+      child: InkWell(
         onTap: onTap,
-        behavior: HitTestBehavior.opaque,
+        borderRadius: BorderRadius.circular(11),
         child: Container(
           height: context.medida(56),
           alignment: Alignment.center,

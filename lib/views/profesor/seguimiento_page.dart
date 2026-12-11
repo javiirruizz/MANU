@@ -10,6 +10,11 @@ import '../../models/usuario.dart';
 import '../../models/valoracion.dart';
 import '../widgets/avatar_usuario.dart';
 import '../widgets/pictograma_imagen.dart';
+import '../widgets/ajustes_motricidad_dialog.dart';
+import '../widgets/valoracion_plan_b_dialog.dart';
+import '../../viewmodels/auth_view_model.dart';
+import '../../models/valoracion_plan_b.dart';
+import 'package:provider/provider.dart';
 
 /// HU 29: panel de seguimiento integral del alumno (progreso y emociones).
 /// Muestra una semana (por defecto la actual); el profesor puede cambiarla.
@@ -319,6 +324,32 @@ class _SeguimientoPageState extends State<SeguimientoPage> {
     );
   }
 
+  /// HU 24.2: el profesor ajusta el barrido y los botones del alumno.
+  Future<void> _ajustarMovimiento(Usuario alumno) {
+    return mostrarAjustesMotricidad(
+      context,
+      titulo: 'Botones y pulsador de ${alumno.nombre}',
+      inicial: alumno.ajustesMotricidad,
+      onGuardar: (ajustes) async {
+        try {
+          await _usuarios.guardarAjustesMotricidad(alumno.id, ajustes);
+        } catch (e) {
+          debugPrint('Error guardando ajustes de movimiento: $e');
+          return false;
+        }
+        if (!mounted) return true;
+        final actualizado = alumno.copyWith(ajustesMotricidad: ajustes);
+        setState(() {
+          _alumnos = [
+            for (final a in _alumnos) a.id == alumno.id ? actualizado : a,
+          ];
+          if (_seleccionado?.id == alumno.id) _seleccionado = actualizado;
+        });
+        return true;
+      },
+    );
+  }
+
   Widget _detalle(AppPalette p) {
     final alumno = _seleccionado;
     if (alumno == null) return const SizedBox.shrink();
@@ -342,6 +373,13 @@ class _SeguimientoPageState extends State<SeguimientoPage> {
               ),
             ),
           ),
+          // Solo el profesorado (el familiar entra con su lista de hijos)
+          if (widget.alumnoIds == null)
+            OutlinedButton.icon(
+              onPressed: () => _ajustarMovimiento(alumno),
+              icon: const Icon(Icons.accessibility_new_rounded),
+              label: const Text('Botones y pulsador'),
+            ),
         ],
       ),
       const SizedBox(height: 12),
@@ -533,6 +571,42 @@ class _SeguimientoPageState extends State<SeguimientoPage> {
     ]);
   }
 
+  /// HU 28: quien ha iniciado sesión, si es tutor o familia.
+  Usuario? get _yo =>
+      Provider.of<AuthViewModel?>(context, listen: false)?.usuario;
+
+  bool get _puedeValorarPlanB {
+    final yo = _yo;
+    return yo != null &&
+        (yo.esAdministrador ||
+            yo.rol == RolUsuario.profesor ||
+            yo.rol == RolUsuario.familiar);
+  }
+
+  Future<void> _valorarPlanB(Tarea tarea, String alumnoId) {
+    final yo = _yo!;
+    return mostrarValoracionPlanB(
+      context,
+      tarea: tarea,
+      alumnoId: alumnoId,
+      alumnoNombre: _seleccionado?.nombre ?? '',
+      yo: yo,
+      onGuardar: (valoracion) async {
+        try {
+          await _tareas.guardarValoracionPlanB(
+            tareaId: tarea.id,
+            alumnoId: alumnoId,
+            valoracion: valoracion,
+          );
+          return true;
+        } catch (e) {
+          debugPrint('Error guardando la valoración del Plan B: $e');
+          return false;
+        }
+      },
+    );
+  }
+
   List<Widget> _filasHistorial(AppPalette p, String alumnoId) {
     final filas = <Widget>[];
     DateTime? diaActual;
@@ -564,7 +638,15 @@ class _SeguimientoPageState extends State<SeguimientoPage> {
           ),
         );
       }
-      filas.add(_FilaTarea(tarea: t, alumnoId: alumnoId));
+      filas.add(
+        _FilaTarea(
+          tarea: t,
+          alumnoId: alumnoId,
+          onValorarPlanB: _puedeValorarPlanB
+              ? () => _valorarPlanB(t, alumnoId)
+              : null,
+        ),
+      );
     }
     return filas;
   }
@@ -659,10 +741,17 @@ class _Dato extends StatelessWidget {
 }
 
 class _FilaTarea extends StatelessWidget {
-  const _FilaTarea({required this.tarea, required this.alumnoId});
+  const _FilaTarea({
+    required this.tarea,
+    required this.alumnoId,
+    this.onValorarPlanB,
+  });
 
   final Tarea tarea;
   final String alumnoId;
+
+  /// HU 28: abre la ficha del Plan B. Null si quien mira no puede valorar.
+  final VoidCallback? onValorarPlanB;
 
   static String _h(DateTime d) =>
       '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
@@ -672,6 +761,7 @@ class _FilaTarea extends StatelessWidget {
     final p = context.palette;
     final hecha = tarea.estaFinalizadaPara(alumnoId, DateTime.now());
     final v = tarea.valoraciones[alumnoId];
+    final planB = tarea.propuestaPlanBPara(alumnoId);
 
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
@@ -726,8 +816,26 @@ class _FilaTarea extends StatelessWidget {
                         icono: Icons.checklist_rounded,
                         color: p.textSoft,
                       ),
+                    if (planB != null)
+                      _Etiqueta(
+                        texto:
+                            'Plan B: ${planB.planB.tituloVisible}'
+                            '${planB.estaAceptado ? '' : ' (sin aceptar)'}',
+                        icono: Icons.alt_route_rounded,
+                        color: p.orange,
+                      ),
                   ],
                 ),
+                // HU 28: ficha de evaluación del Plan B aplicado
+                if (planB != null &&
+                    planB.estaAceptado &&
+                    onValorarPlanB != null) ...[
+                  const SizedBox(height: 6),
+                  _BotonValorarPlanB(
+                    valoraciones: tarea.valoracionesPlanBDe(alumnoId),
+                    onTap: onValorarPlanB!,
+                  ),
+                ],
               ],
             ),
           ),
@@ -827,6 +935,40 @@ class _Etiqueta extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// "Valorar Plan B" o, si ya hay fichas, su media y cuántas son.
+class _BotonValorarPlanB extends StatelessWidget {
+  const _BotonValorarPlanB({required this.valoraciones, required this.onTap});
+
+  final List<ValoracionPlanB> valoraciones;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final media = valoraciones.isEmpty
+        ? null
+        : valoraciones.map((v) => v.puntuacion).reduce((a, b) => a + b) /
+              valoraciones.length;
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: OutlinedButton.icon(
+        onPressed: onTap,
+        icon: Icon(
+          media == null ? Icons.rate_review_outlined : Icons.star_rounded,
+          color: p.amber,
+        ),
+        label: Text(
+          media == null
+              ? 'Valorar Plan B'
+              : '${media.toStringAsFixed(1).replaceAll('.', ',')} · '
+                    '${valoraciones.length} '
+                    '${valoraciones.length == 1 ? 'valoración' : 'valoraciones'}',
+        ),
       ),
     );
   }
