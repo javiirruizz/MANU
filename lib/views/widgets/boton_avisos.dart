@@ -128,17 +128,58 @@ class _BotonAvisosState extends State<BotonAvisos>
                   horizontal: context.medida(16),
                   vertical: context.medida(14),
                 ),
-                child: Icon(
-                  sinLeer > 0
-                      ? Icons.notifications_active
-                      : Icons.notifications_none,
-                  color: sinLeer > 0 ? p.orange : p.textDark,
-                  size: context.medida(34),
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Icon(
+                      sinLeer > 0
+                          ? Icons.notifications_active
+                          : Icons.notifications_none,
+                      color: sinLeer > 0 ? p.orange : p.textDark,
+                      size: context.medida(34),
+                    ),
+                    // Número de avisos sin leer, pequeño en la esquina de la campana
+                    if (sinLeer > 0)
+                      Positioned(
+                        right: -context.medida(10),
+                        top: -context.medida(8),
+                        child: _Contador(numero: sinLeer),
+                      ),
+                  ],
                 ),
               ),
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+/// Globito naranja con el número, arriba a la derecha de la campana.
+class _Contador extends StatelessWidget {
+  const _Contador({required this.numero});
+
+  final int numero;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      constraints: BoxConstraints(minWidth: context.medida(22)),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+      decoration: BoxDecoration(
+        color: context.palette.orange,
+        borderRadius: BorderRadius.circular(11),
+        border: Border.all(color: Colors.white, width: 1.5),
+      ),
+      child: Text(
+        '$numero',
+        textAlign: TextAlign.center,
+        style: TextStyle(
+          color: Colors.white,
+          fontSize: context.letra(Letra.detalle) * 0.7,
+          fontWeight: FontWeight.w800,
+        ),
       ),
     );
   }
