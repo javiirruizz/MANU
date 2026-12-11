@@ -136,13 +136,13 @@ class UsuarioRepository {
 
   /// Sincroniza en `perfilesLogin` las cuentas de alumnos existentes que se
   /// crearon antes de existir esta colección pública.
-  Future<void> sincronizarPerfilesLoginExistentes(List<Usuario> usuarios) async {
+  Future<void> sincronizarPerfilesLoginExistentes(
+    List<Usuario> usuarios,
+  ) async {
     final db = _db;
     if (db == null) return;
     final existentesSnap = await db.collection('perfilesLogin').get();
-    final existentes = {
-      for (final d in existentesSnap.docs) d.id: d.data(),
-    };
+    final existentes = {for (final d in existentesSnap.docs) d.id: d.data()};
     for (final u in usuarios) {
       if (u.tieneAgenda && u.estado == EstadoCuenta.activa) {
         final actual = existentes[u.id];
@@ -160,6 +160,25 @@ class UsuarioRepository {
         await db.collection('perfilesLogin').doc(u.id).delete();
       }
     }
+  }
+
+  /// Guarda los colores que ha elegido el usuario en "Mi espacio".
+  Future<void> guardarPreferenciaTema(
+    String usuarioId, {
+    required String tema,
+    required bool altoContraste,
+  }) async {
+    final idx = _usuariosLocales.indexWhere((u) => u.id == usuarioId);
+    if (idx != -1) {
+      _usuariosLocales[idx] = _usuariosLocales[idx].copyWith(
+        temaInterfaz: tema,
+        altoContraste: altoContraste,
+      );
+    }
+    await _db?.collection('usuarios').doc(usuarioId).update({
+      'temaInterfaz': tema,
+      'altoContraste': altoContraste,
+    });
   }
 
   /// Guarda cómo puede ver su agenda el alumno ('' = solo diaria, 'semanal').
@@ -557,6 +576,12 @@ class UsuarioRepository {
           ? (alumnoIds ?? actual.alumnoIds)
           : const [],
       modoLogin: actual.modoLogin,
+      // Lo que no se edita aquí se conserva tal cual
+      tareasFavoritas: actual.tareasFavoritas,
+      accesoTiempoLibre: actual.accesoTiempoLibre,
+      amigosIds: actual.amigosIds,
+      temaInterfaz: actual.temaInterfaz,
+      altoContraste: actual.altoContraste,
     );
 
     final idx = _usuariosLocales.indexWhere((u) => u.id == usuarioId);

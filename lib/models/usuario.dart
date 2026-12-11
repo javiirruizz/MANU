@@ -135,6 +135,8 @@ class Usuario {
     this.accesoTiempoLibre = EstadoAccesoTiempoLibre.sinSolicitar,
     this.amigosIds = const [],
     this.modoLogin = ModoLogin.texto,
+    this.temaInterfaz = '',
+    this.altoContraste = false,
   }) : _permisos = permisos;
 
   /// HU 21.1: como mucho 3 favoritas, para no sobrecargar al alumno.
@@ -163,6 +165,10 @@ class Usuario {
   final EstadoAccesoTiempoLibre accesoTiempoLibre; // HU 45
   final List<String> amigosIds; // HU 43: red de amigos aprobados del alumno
   final ModoLogin modoLogin; // Preferencia de inicio de sesión
+
+  /// Colores elegidos en "Mi espacio" (nombre de TemaColor; vacío = el de siempre).
+  final String temaInterfaz;
+  final bool altoContraste;
 
   bool get usaLoginPictogramas => modoLogin == ModoLogin.pictogramas;
 
@@ -237,6 +243,8 @@ class Usuario {
     EstadoAccesoTiempoLibre? accesoTiempoLibre,
     List<String>? amigosIds,
     ModoLogin? modoLogin,
+    String? temaInterfaz,
+    bool? altoContraste,
   }) {
     return Usuario(
       id: id ?? this.id,
@@ -263,6 +271,8 @@ class Usuario {
       accesoTiempoLibre: accesoTiempoLibre ?? this.accesoTiempoLibre,
       amigosIds: amigosIds ?? this.amigosIds,
       modoLogin: modoLogin ?? this.modoLogin,
+      temaInterfaz: temaInterfaz ?? this.temaInterfaz,
+      altoContraste: altoContraste ?? this.altoContraste,
     );
   }
 
@@ -325,6 +335,8 @@ class Usuario {
       amigosIds: List<String>.from(m['amigosIds'] ?? []),
       modoLogin:
           ModoLogin.values.asNameMap()[m['modoLogin']] ?? ModoLogin.texto,
+      temaInterfaz: m['temaInterfaz'] as String? ?? '',
+      altoContraste: m['altoContraste'] == true,
     );
   }
 
@@ -354,5 +366,7 @@ class Usuario {
     'accesoTiempoLibre': accesoTiempoLibre.name,
     'amigosIds': amigosIds,
     'modoLogin': modoLogin.name,
+    'temaInterfaz': temaInterfaz,
+    'altoContraste': altoContraste,
   };
 }

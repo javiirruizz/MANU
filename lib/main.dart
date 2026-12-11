@@ -74,6 +74,13 @@ class AuthGate extends StatelessWidget {
     }
 
     final usuario = auth.usuario;
+
+    // Cada usuario ve los colores que eligió en "Mi espacio"
+    final tema = context.read<ThemeViewModel>();
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => tema.usarPreferenciasDe(usuario),
+    );
+
     if (usuario == null) return const LoginPage();
     if (usuario.debeCambiarPassword) return const CambiarPasswordPage();
     if (usuario.esAdministrador || usuario.rol == RolUsuario.profesor) {
