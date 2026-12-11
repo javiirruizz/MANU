@@ -3,12 +3,14 @@ import 'package:flutter/foundation.dart';
 
 import '../data/agenda_repository.dart';
 import '../data/audio_service.dart';
+import '../data/notificacion_repository.dart';
 import '../data/notification_service.dart';
 import '../data/tarea_repository.dart';
 import '../data/usuario_repository.dart';
 import '../models/franja_dia.dart';
 import '../models/meal_item.dart';
 import '../models/mood_option.dart';
+import '../models/notificacion.dart';
 import '../models/paso.dart';
 import '../models/resultado_favorita.dart';
 import '../models/plan_b.dart';
@@ -29,6 +31,7 @@ class AgendaViewModel extends ChangeNotifier {
     required TareaRepository tareaRepository,
     required NotificationService notificaciones,
     UsuarioRepository? usuarioRepository,
+    NotificacionService? notificacionService,
     AudioService? audioService,
     bool vistaSemanalHabilitada = false,
     bool tiempoLibreHabilitado = false,
@@ -37,6 +40,7 @@ class AgendaViewModel extends ChangeNotifier {
        _tiempoLibreHabilitado = tiempoLibreHabilitado,
        _notificaciones = notificaciones,
        _usuarioRepo = usuarioRepository,
+       _notificacionService = notificacionService ?? NotificacionService(),
        _audioService = audioService ?? AudioService(),
        _vistaSemanalHabilitada = vistaSemanalHabilitada,
        _now = today ?? DateTime.now(),
@@ -91,6 +95,7 @@ class AgendaViewModel extends ChangeNotifier {
   final TareaRepository _tareaRepo;
   final UsuarioRepository? _usuarioRepo;
   final NotificationService _notificaciones;
+  final NotificacionService _notificacionService;
   final AudioService _audioService;
 
   late final Timer _reloj;
@@ -354,6 +359,98 @@ class AgendaViewModel extends ChangeNotifier {
     } catch (e) {
       _avisar('No se ha podido borrar la actividad', e);
       return false;
+    }
+  }
+
+  /// HU 37.2: amigos autorizados de la red del centro a los que se puede invitar.
+  Future<List<Usuario>> cargarAmigosAutorizados(Usuario alumno) async {
+    if (!_tiempoLibreHabilitado || !alumno.puedeUsarTiempoLibre) {
+      return const [];
+    }
+    return _usuarioRepo?.getAmigosAutorizados(alumno) ?? const [];
+  }
+
+  /// HU 37.2: envía notificaciones de invitación a los amigos seleccionados y
+  /// registra sus ids en la actividad de ocio.
+  Future<({int enviadas, String? error})> invitarAmigosATarea({
+    required Tarea tarea,
+    required Usuario emisor,
+    required List<Usuario> amigos,
+  }) async {
+    if (!_tiempoLibreHabilitado || !emisor.puedeUsarTiempoLibre) {
+      return (enviadas: 0, error: 'No tienes acceso al módulo Mi tiempo libre.');
+    }
+    if (!tarea.esPropiaDeOcio(emisor.id)) {
+      return (
+        enviadas: 0,
+        error: 'Solo puedes invitar amigos a tus propias actividades de ocio.',
+      );
+    }
+    if (amigos.isEmpty) {
+      return (enviadas: 0, error: 'Elige al menos un amigo para invitar.');
+    }
+
+    final validos = amigos
+        .where((a) => emisor.puedeInvitarA(a) && !tarea.invitadosIds.contains(a.id))
+        .toList();
+    if (validos.isEmpty) {
+      return (
+        enviadas: 0,
+        error: 'No hay compañeros nuevos autorizados para invitar.',
+      );
+    }
+
+    final dd = tarea.fecha.day.toString().padLeft(2, '0');
+    final mm = tarea.fecha.month.toString().padLeft(2, '0');
+    final pictoUrl = tarea.pictogramas.isNotEmpty
+        ? tarea.pictogramas.first.urlResuelta
+        : null;
+    final ahora = DateTime.now();
+
+    try {
+      for (final amigo in validos) {
+        final noti = Notificacion(
+          idNotificacion: '',
+          idTarea: tarea.id,
+          idAlumnos: [amigo.id],
+          idFamiliares: const [],
+          fecha: ahora,
+          hora: tarea.horaInicio,
+          titulo: 'Invitación a ${tarea.nombre}',
+          mensaje:
+              '${emisor.nombre} te invita a «${tarea.nombre}» el $dd/$mm '
+              'de ${Tarea.hhmm(tarea.horaInicio)} a ${Tarea.hhmm(tarea.horaFinal)}.',
+          pictogramaId: tarea.pictogramaId,
+          pictogramaUrl: pictoUrl,
+          emisorId: emisor.id,
+          emisorNombre: emisor.nombre,
+          urgente: false,
+          tipo: Notificacion.tipoInvitacionOcio,
+          estadoInvitacion: 'pendiente',
+        );
+        await _notificacionService.guardarNotificacionEnBD(noti);
+      }
+
+      final actualizada = tarea.copyWith(
+        invitadosIds: {
+          ...tarea.invitadosIds,
+          for (final a in validos) a.id,
+        }.toList(),
+      );
+      await _tareaRepo.actualizarTarea(actualizada);
+      _todasDesdeHoy = [
+        ..._todasDesdeHoy.where((t) => t.id != actualizada.id),
+        actualizada,
+      ]..sort((a, b) => a.horaInicio.compareTo(b.horaInicio));
+      _tareas = _todasDesdeHoy.where((t) => _mismoDia(t.fecha, _now)).toList();
+      notifyListeners();
+      return (enviadas: validos.length, error: null);
+    } catch (e) {
+      debugPrint('Error enviando invitaciones de ocio: $e');
+      return (
+        enviadas: 0,
+        error: 'No se pudo enviar la invitación. Inténtalo otra vez.',
+      );
     }
   }
 

@@ -110,6 +110,15 @@ class UsuarioRepository {
     return lista.where((u) => u.estado == EstadoCuenta.activa).toList();
   }
 
+  /// HU 37.2: devuelve los compañeros activos de la red autorizada a los que
+  /// [alumno] puede invitar a sus actividades de ocio.
+  Future<List<Usuario>> getAmigosAutorizados(Usuario alumno) async {
+    if (!alumno.puedeUsarTiempoLibre) return const [];
+    final todos = await listarUsuarios();
+    return todos.where(alumno.puedeInvitarA).toList()
+      ..sort((a, b) => a.nombre.compareTo(b.nombre));
+  }
+
   /// HU 06: guarda la foto de perfil (solo cambia ese campo).
   Future<void> actualizarFotoPerfil(String usuarioId, String url) async {
     final idx = _usuariosLocales.indexWhere((u) => u.id == usuarioId);
