@@ -8,9 +8,11 @@ import '../../data/asistencia_repository.dart';
 import '../../data/usuario_repository.dart';
 import '../../models/asistencia.dart';
 import '../../models/tarea.dart';
+import '../../models/tipo_comida.dart';
 import '../../models/usuario.dart';
 import '../../viewmodels/auth_view_model.dart';
 import '../widgets/avatar_usuario.dart';
+import '../widgets/selector_tipo_comida.dart';
 
 class AsistenciaHoyPage extends StatefulWidget {
   const AsistenciaHoyPage({super.key});
@@ -88,11 +90,21 @@ class _AsistenciaHoyPageState extends State<AsistenciaHoyPage> {
     }
   }
 
-  Future<void> _marcar(Usuario a, EstadoAsistencia e) async {
+  Future<void> _marcar(
+    Usuario a,
+    EstadoAsistencia e, {
+    TipoComida? tipoComida,
+  }) async {
     final yo = context.read<AuthViewModel>().usuario;
     if (yo == null) return;
     try {
-      await _repo.marcar(autor: yo, alumno: a, estado: e, dia: _hoy);
+      await _repo.marcar(
+        autor: yo,
+        alumno: a,
+        estado: e,
+        dia: _hoy,
+        tipoComida: tipoComida,
+      );
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -120,9 +132,17 @@ class _AsistenciaHoyPageState extends State<AsistenciaHoyPage> {
         .where((a) => (a.comedorId ?? '').isNotEmpty)
         .toList();
     final comedor = conComedor.isEmpty ? _alumnos : conComedor;
-    final raciones = comedor
+    final comen = comedor
         .where((a) => _estado(a) != EstadoAsistencia.ausente)
-        .length;
+        .toList();
+    final raciones = comen.length;
+
+    // Raciones de cada tipo de menú (sin elegir cuenta como normal)
+    final porTipo = <TipoComida, int>{};
+    for (final a in comen) {
+      final t = _registros[a.id]?.tipoComida ?? TipoComida.normal;
+      porTipo[t] = (porTipo[t] ?? 0) + 1;
+    }
 
     int orden(Usuario a) => switch (_estado(a)) {
       EstadoAsistencia.ausente => 0,
@@ -187,25 +207,52 @@ class _AsistenciaHoyPageState extends State<AsistenciaHoyPage> {
                           color: p.surface,
                           borderRadius: BorderRadius.circular(20),
                         ),
-                        child: Row(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Icon(
-                              Icons.restaurant_menu,
-                              color: p.primary,
-                              size: 32,
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Text(
-                                'Raciones previstas hoy: $raciones '
-                                '(de ${comedor.length})',
-                                style: TextStyle(
-                                  fontSize: 21,
-                                  fontWeight: FontWeight.w800,
-                                  color: p.textDark,
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.restaurant_menu,
+                                  color: p.primary,
+                                  size: 32,
                                 ),
-                              ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Text(
+                                    'Raciones previstas hoy: $raciones '
+                                    '(de ${comedor.length})',
+                                    style: TextStyle(
+                                      fontSize: 21,
+                                      fontWeight: FontWeight.w800,
+                                      color: p.textDark,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
+                            if (porTipo.isNotEmpty) ...[
+                              const SizedBox(height: 10),
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: [
+                                  for (final t in TipoComida.values)
+                                    if (porTipo[t] != null)
+                                      Chip(
+                                        backgroundColor: p.badge,
+                                        label: Text(
+                                          '${t.etiqueta}: ${porTipo[t]}',
+                                          style: TextStyle(
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.w800,
+                                            color: p.textDark,
+                                          ),
+                                        ),
+                                      ),
+                                ],
+                              ),
+                            ],
                           ],
                         ),
                       ),
@@ -329,6 +376,14 @@ class _AsistenciaHoyPageState extends State<AsistenciaHoyPage> {
                 ),
               ],
             ),
+          ),
+          const SizedBox(width: 10),
+          SelectorTipoComida(
+            valor: r?.tipoComida ?? TipoComida.normal,
+            activo: !ausente,
+            tamanoLetra: 16,
+            onCambiar: (t) =>
+                _marcar(a, EstadoAsistencia.presente, tipoComida: t),
           ),
           const SizedBox(width: 10),
           ausente

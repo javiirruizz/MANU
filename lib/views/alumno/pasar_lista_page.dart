@@ -6,8 +6,10 @@ import '../../core/app_theme.dart';
 import '../../data/asistencia_repository.dart';
 import '../../models/asistencia.dart';
 import '../../models/tarea.dart';
+import '../../models/tipo_comida.dart';
 import '../../models/usuario.dart';
 import '../widgets/avatar_usuario.dart';
+import '../widgets/selector_tipo_comida.dart';
 
 /// El alumno encargado recorre las aulas y marca presentes y ausentes.
 class PasarListaPage extends StatefulWidget {
@@ -64,7 +66,12 @@ class _PasarListaPageState extends State<PasarListaPage> {
 
   EstadoAsistencia? _estado(Usuario a) => _registros[a.id]?.estado;
 
-  Future<void> _marcar(Usuario a, EstadoAsistencia e, String aula) async {
+  Future<void> _marcar(
+    Usuario a,
+    EstadoAsistencia e,
+    String aula, {
+    TipoComida? tipoComida,
+  }) async {
     try {
       await _repo.marcar(
         autor: widget.yo,
@@ -72,6 +79,7 @@ class _PasarListaPageState extends State<PasarListaPage> {
         estado: e,
         aula: aula,
         dia: _hoy,
+        tipoComida: tipoComida,
       );
     } catch (_) {
       if (!mounted) return;
@@ -355,6 +363,14 @@ class _PasarListaPageState extends State<PasarListaPage> {
                 color: p.textDark,
               ),
             ),
+          ),
+          const SizedBox(width: 10),
+          // Elegir el menú es decir que está y come en el comedor
+          SelectorTipoComida(
+            valor: _registros[a.id]?.tipoComida ?? TipoComida.normal,
+            activo: e != EstadoAsistencia.ausente,
+            onCambiar: (t) =>
+                _marcar(a, EstadoAsistencia.presente, aula, tipoComida: t),
           ),
           const SizedBox(width: 10),
           _boton(

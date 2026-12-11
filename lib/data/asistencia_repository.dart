@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../models/asistencia.dart';
 import '../models/tarea.dart';
+import '../models/tipo_comida.dart';
 import '../models/usuario.dart';
 import 'usuario_repository.dart';
 
@@ -104,6 +105,7 @@ class AsistenciaRepository {
     required EstadoAsistencia estado,
     String aula = '',
     DateTime? dia,
+    TipoComida? tipoComida,
   }) async {
     if (!puedeRegistrar(autor)) {
       throw const AccesoDenegadoException(
@@ -125,7 +127,9 @@ class AsistenciaRepository {
           'registradoPor': autor.id,
           'registradoPorNombre': autor.nombre,
           'registradoEn': FieldValue.serverTimestamp(),
-        });
+          // Si no se dice el menú, se queda el que ya tenía
+          if (tipoComida != null) 'tipoComida': tipoComida.name,
+        }, SetOptions(merge: true));
   }
 
   /// Aulas del día con sus alumnos, deducidas de las tareas.

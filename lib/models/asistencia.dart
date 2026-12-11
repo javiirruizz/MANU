@@ -1,5 +1,9 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import 'tipo_comida.dart';
+
+import 'tipo_comida.dart';
+
 enum EstadoAsistencia { presente, ausente }
 
 String claveDia(DateTime d) =>
@@ -17,6 +21,7 @@ class RegistroAsistencia {
     this.registradoPor = '',
     this.registradoPorNombre = '',
     this.registradoEn,
+    this.tipoComida = TipoComida.normal,
   });
 
   final String alumnoId;
@@ -27,6 +32,9 @@ class RegistroAsistencia {
   final String registradoPor;
   final String registradoPorNombre;
   final DateTime? registradoEn;
+
+  /// Menú que come en el comedor (solo cuenta si está presente).
+  final TipoComida tipoComida;
 
   /// Un solo documento por alumno y día.
   static String idDoc(String dia, String alumnoId) => '${dia}_$alumnoId';
@@ -46,5 +54,6 @@ class RegistroAsistencia {
         registradoEn: m['registradoEn'] is Timestamp
             ? (m['registradoEn'] as Timestamp).toDate()
             : null,
+        tipoComida: TipoComida.desde(m['tipoComida']),
       );
 }
