@@ -11,6 +11,8 @@ Future<void> mostrarAjustesMotricidad(
   required String titulo,
   required AjustesMotricidad inicial,
   required Future<bool> Function(AjustesMotricidad) onGuardar,
+  // Desde Mi espacio solo el pulsador: los botones están en Preferencias
+  bool soloBarrido = false,
 }) {
   return showDialog<void>(
     context: context,
@@ -18,6 +20,7 @@ Future<void> mostrarAjustesMotricidad(
       titulo: titulo,
       inicial: inicial,
       onGuardar: onGuardar,
+      soloBarrido: soloBarrido,
     ),
   );
 }
@@ -27,11 +30,13 @@ class _AjustesMotricidadDialog extends StatefulWidget {
     required this.titulo,
     required this.inicial,
     required this.onGuardar,
+    this.soloBarrido = false,
   });
 
   final String titulo;
   final AjustesMotricidad inicial;
   final Future<bool> Function(AjustesMotricidad) onGuardar;
+  final bool soloBarrido;
 
   @override
   State<_AjustesMotricidadDialog> createState() =>
@@ -91,22 +96,24 @@ class _AjustesMotricidadDialogState extends State<_AjustesMotricidadDialog> {
                 const _Ayuda(
                   'Espacio pasa al siguiente botón e Intro lo pulsa.',
                 ),
-              _Grupo<TamanoBotones>(
-                titulo: 'Tamaño de los botones',
-                valores: TamanoBotones.values,
-                actual: _ajustes.tamano,
-                etiqueta: (v) => v.etiqueta,
-                onElegir: (v) => _cambiar(_ajustes.copyWith(tamano: v)),
-              ),
-              _Grupo<bool>(
-                titulo: 'Botones de la agenda',
-                ayuda: 'Nueva tarea, Menú del comedor y Día completado.',
-                valores: const [false, true],
-                actual: _ajustes.botonesIzquierda,
-                etiqueta: (v) => v ? 'A la izquierda' : 'A la derecha',
-                onElegir: (v) =>
-                    _cambiar(_ajustes.copyWith(botonesIzquierda: v)),
-              ),
+              if (!widget.soloBarrido) ...[
+                _Grupo<TamanoBotones>(
+                  titulo: 'Tamaño de los botones',
+                  valores: TamanoBotones.values,
+                  actual: _ajustes.tamano,
+                  etiqueta: (v) => v.etiqueta,
+                  onElegir: (v) => _cambiar(_ajustes.copyWith(tamano: v)),
+                ),
+                _Grupo<bool>(
+                  titulo: 'Botones de la agenda',
+                  ayuda: 'Nueva tarea, Menú del comedor y Día completado.',
+                  valores: const [false, true],
+                  actual: _ajustes.botonesIzquierda,
+                  etiqueta: (v) => v ? 'A la izquierda' : 'A la derecha',
+                  onElegir: (v) =>
+                      _cambiar(_ajustes.copyWith(botonesIzquierda: v)),
+                ),
+              ],
             ],
           ),
         ),

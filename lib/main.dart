@@ -60,12 +60,23 @@ class MiAgendaApp extends StatelessWidget {
             theme: AppTheme.build(
               tema: themeVM.temaActual,
               altoContraste: themeVM.altoContraste,
+              familiaLetra: themeVM.letra.tipo.familia,
             ),
             home: const AuthGate(), //[cite: 13]
-            // Barrido con pulsador por encima de todas las pantallas
-            builder: (context, child) => BarridoConmutador(
-              ajustes: context.watch<MotricidadViewModel>().ajustes,
-              child: child!,
+            // Barrido con pulsador por encima de todas las pantallas, y el
+            // tamaño de letra elegido en Preferencias para todos los textos
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(
+                // Se suma al tamaño que ya pida el sistema
+                textScaler: TextScaler.linear(
+                  MediaQuery.textScalerOf(context).scale(1) *
+                      themeVM.letra.tamano.factor,
+                ),
+              ),
+              child: BarridoConmutador(
+                ajustes: context.watch<MotricidadViewModel>().ajustes,
+                child: child!,
+              ),
             ),
           );
         },

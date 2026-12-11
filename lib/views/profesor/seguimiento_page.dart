@@ -11,6 +11,7 @@ import '../../models/valoracion.dart';
 import '../widgets/avatar_usuario.dart';
 import '../widgets/pictograma_imagen.dart';
 import '../widgets/ajustes_motricidad_dialog.dart';
+import '../widgets/preferencias_dialog.dart';
 import '../widgets/valoracion_plan_b_dialog.dart';
 import '../../viewmodels/auth_view_model.dart';
 import '../../models/valoracion_plan_b.dart';
@@ -324,6 +325,81 @@ class _SeguimientoPageState extends State<SeguimientoPage> {
     );
   }
 
+  /// Cambia al alumno en la lista y en el detalle sin volver a cargarlo.
+  void _actualizarAlumno(Usuario actualizado) {
+    if (!mounted) return;
+    setState(() {
+      _alumnos = [
+        for (final a in _alumnos) a.id == actualizado.id ? actualizado : a,
+      ];
+      if (_seleccionado?.id == actualizado.id) _seleccionado = actualizado;
+    });
+  }
+
+  /// El tutor pone la letra, los botones y los colores del alumno, decide si
+  /// ve la barra de tiempo y si puede cambiar él mismo sus preferencias.
+  Future<void> _ajustarPreferencias(Usuario alumno) {
+    // El diálogo cambia varias cosas seguidas: se parte siempre del último
+    var actual = alumno;
+    Future<bool> guardar(
+      Future<void> Function() escribir,
+      Usuario Function(Usuario) cambio,
+    ) async {
+      try {
+        await escribir();
+      } catch (e) {
+        debugPrint('Error guardando preferencias de ${alumno.nombre}: $e');
+        return false;
+      }
+      actual = cambio(actual);
+      _actualizarAlumno(actual);
+      return true;
+    }
+
+    return mostrarPreferencias(
+      context,
+      titulo: 'Preferencias de ${alumno.nombre}',
+      letra: alumno.ajustesLetra,
+      botones: alumno.ajustesMotricidad,
+      tema: TemaColor.values.asNameMap()[alumno.temaInterfaz] ?? TemaColor.azul,
+      altoContraste: alumno.altoContraste,
+      onLetra: (l) => guardar(
+        () => _usuarios.guardarAjustesLetra(alumno.id, l),
+        (u) => u.copyWith(ajustesLetra: l),
+      ),
+      onBotones: (b) => guardar(
+        () => _usuarios.guardarAjustesMotricidad(alumno.id, b),
+        (u) => u.copyWith(ajustesMotricidad: b),
+      ),
+      onColores: (t, contraste) => guardar(
+        () => _usuarios.guardarPreferenciaTema(
+          alumno.id,
+          tema: t.name,
+          altoContraste: contraste,
+        ),
+        (u) => u.copyWith(temaInterfaz: t.name, altoContraste: contraste),
+      ),
+      barraVisible: !alumno.ocultarBarraTiempo,
+      onBarra: (visible) => guardar(
+        () => _usuarios.guardarOcultarBarraTiempo(alumno.id, !visible),
+        (u) => u.copyWith(ocultarBarraTiempo: !visible),
+      ),
+      alumnoPuedeCambiar: alumno.tienePermiso(
+        PermisoUsuario.personalizarAgenda,
+      ),
+      onPermiso: (puede) async {
+        try {
+          actual = await _usuarios.permitirPersonalizar(actual, puede);
+        } catch (e) {
+          debugPrint('Error cambiando el permiso de ${alumno.nombre}: $e');
+          return false;
+        }
+        _actualizarAlumno(actual);
+        return true;
+      },
+    );
+  }
+
   /// HU 24.2: el profesor ajusta el barrido y los botones del alumno.
   Future<void> _ajustarMovimiento(Usuario alumno) {
     return mostrarAjustesMotricidad(
@@ -374,12 +450,19 @@ class _SeguimientoPageState extends State<SeguimientoPage> {
             ),
           ),
           // Solo el profesorado (el familiar entra con su lista de hijos)
-          if (widget.alumnoIds == null)
+          if (widget.alumnoIds == null) ...[
+            OutlinedButton.icon(
+              onPressed: () => _ajustarPreferencias(alumno),
+              icon: const Icon(Icons.tune_rounded),
+              label: const Text('Preferencias'),
+            ),
+            const SizedBox(width: 8),
             OutlinedButton.icon(
               onPressed: () => _ajustarMovimiento(alumno),
               icon: const Icon(Icons.accessibility_new_rounded),
               label: const Text('Botones y pulsador'),
             ),
+          ],
         ],
       ),
       const SizedBox(height: 12),

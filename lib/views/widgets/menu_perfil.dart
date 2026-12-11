@@ -9,9 +9,10 @@ import '../../viewmodels/auth_view_model.dart';
 import 'avatar_usuario.dart';
 import 'confirmar_salida.dart';
 import 'perfil_dialog.dart';
-import 'selector_tema_widget.dart';
 import 'ajustes_motricidad_dialog.dart';
+import 'preferencias_dialog.dart';
 import '../../viewmodels/motricidad_view_model.dart';
+import '../../viewmodels/theme_view_model.dart';
 
 /// Botón de la barra superior: avatar y nombre. Al pulsarlo se abre
 /// "Mi espacio", con el avatar, los colores, los datos y salir. Los avisos
@@ -132,19 +133,43 @@ class _MenuPerfil extends StatelessWidget {
           onTap: () => abrir(
             (c) => mostrarAjustesMotricidad(
               c,
-              titulo: 'Botones y pulsador',
+              titulo: 'Pulsador',
               inicial: c.read<MotricidadViewModel>().ajustes,
+              soloBarrido: true,
               onGuardar: (a) =>
                   c.read<MotricidadViewModel>().guardar(usuario.id, a),
             ),
           ),
         ),
-      _Opcion(
-        icono: Icons.palette_outlined,
-        texto: 'Colores',
-        color: const Color(0xFFE1BEE7),
-        onTap: () => abrir(mostrarAjustesTema),
-      ),
+      // Letra, botones y colores. El profesor puede quitárselo al alumno
+      if (!esAlumno || usuario.tienePermiso(PermisoUsuario.personalizarAgenda))
+        _Opcion(
+          icono: Icons.tune_rounded,
+          texto: 'Preferencias',
+          color: const Color(0xFFE1BEE7),
+          onTap: () => abrir((c) {
+            final tema = c.read<ThemeViewModel>();
+            final movimiento = c.read<MotricidadViewModel>();
+            return mostrarPreferencias(
+              c,
+              titulo: 'Mis preferencias',
+              letra: tema.letra,
+              botones: movimiento.ajustes,
+              tema: tema.temaActual,
+              altoContraste: tema.altoContraste,
+              onLetra: (l) async {
+                await tema.cambiarLetra(l);
+                return true;
+              },
+              onBotones: (b) => movimiento.guardar(usuario.id, b),
+              onColores: (t, contraste) async {
+                tema.toggleAltoContraste(contraste);
+                tema.cambiarTema(t);
+                return true;
+              },
+            );
+          }),
+        ),
       _Opcion(
         icono: Icons.badge_outlined,
         texto: 'Mis datos',

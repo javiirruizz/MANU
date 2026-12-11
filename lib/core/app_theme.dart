@@ -389,6 +389,7 @@ class AppTheme {
   static ThemeData build({
     required TemaColor tema,
     bool altoContraste = false,
+    String? familiaLetra,
   }) {
     final AppPalette palette = altoContraste
         ? AppPalette.altoContraste
@@ -408,6 +409,8 @@ class AppTheme {
 
     return ThemeData(
       useMaterial3: true,
+      // Letra elegida en Preferencias (null = la de siempre)
+      fontFamily: familiaLetra,
       colorScheme: colorScheme,
       scaffoldBackgroundColor: palette.background,
       dividerColor: palette.divider,
