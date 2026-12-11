@@ -4,7 +4,10 @@ import 'package:provider/provider.dart';
 import '../../core/app_theme.dart';
 import '../../core/tamanos.dart';
 import '../../models/tarea.dart';
+import '../../models/usuario.dart';
 import '../../viewmodels/agenda_view_model.dart';
+import '../../viewmodels/auth_view_model.dart';
+import 'invitar_amigos_dialog.dart';
 import 'pictograma_imagen.dart';
 import 'tarea_ocio_dialog.dart';
 
@@ -28,6 +31,14 @@ class _MiTiempoLibreSectionState extends State<MiTiempoLibreSection> {
 
   bool _mismoDia(DateTime a, DateTime b) =>
       a.year == b.year && a.month == b.month && a.day == b.day;
+
+  Usuario? _usuarioActual(BuildContext context) {
+    try {
+      return context.watch<AuthViewModel>().usuario;
+    } on ProviderNotFoundException {
+      return null;
+    }
+  }
 
   void _cambiarDia(int delta, AgendaViewModel vm) {
     final nuevo = DateTime(
@@ -127,6 +138,7 @@ class _MiTiempoLibreSectionState extends State<MiTiempoLibreSection> {
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<AgendaViewModel>();
+    final usuario = _usuarioActual(context);
     final p = context.palette;
     final actividades = vm.tareasOcioDe(_diaSeleccionado);
     final esHoy = _mismoDia(_diaSeleccionado, vm.hoy);
@@ -278,6 +290,14 @@ class _MiTiempoLibreSectionState extends State<MiTiempoLibreSection> {
                             '${t.nombre}, de ${Tarea.hhmm(t.horaInicio)} a ${Tarea.hhmm(t.horaFinal)}.'
                             '${t.descripcion.isEmpty ? '' : ' ${t.descripcion}'}',
                           ),
+                          onInvitar: (propia && usuario != null)
+                              ? () => mostrarInvitarAmigos(
+                                    context,
+                                    vm: vm,
+                                    emisor: usuario,
+                                    tarea: t,
+                                  )
+                              : null,
                           onEditar: propia
                               ? () => mostrarTareaOcio(
                                     context,
@@ -344,6 +364,7 @@ class _TarjetaOcio extends StatelessWidget {
     required this.tarea,
     required this.propia,
     required this.onEscuchar,
+    this.onInvitar,
     this.onEditar,
     this.onBorrar,
   });
@@ -351,6 +372,7 @@ class _TarjetaOcio extends StatelessWidget {
   final Tarea tarea;
   final bool propia;
   final VoidCallback onEscuchar;
+  final VoidCallback? onInvitar;
   final VoidCallback? onEditar;
   final VoidCallback? onBorrar;
 
@@ -423,6 +445,37 @@ class _TarjetaOcio extends StatelessWidget {
                         ),
                       ),
                     ),
+                    if (tarea.invitadosIds.isNotEmpty)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: p.badge,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.group_outlined,
+                              size: context.medida(20),
+                              color: p.primary,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              '${tarea.invitadosIds.length} '
+                              '${tarea.invitadosIds.length == 1 ? 'invitado' : 'invitados'}',
+                              style: TextStyle(
+                                fontSize: context.letra(Letra.detalle),
+                                fontWeight: FontWeight.w700,
+                                color: p.primary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                   ],
                 ),
                 const SizedBox(height: 6),
@@ -442,48 +495,65 @@ class _TarjetaOcio extends StatelessWidget {
                       color: p.textSoft,
                     ),
                   ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    Tooltip(
+                      message: 'Escuchar',
+                      child: FilledButton.icon(
+                        onPressed: onEscuchar,
+                        style: FilledButton.styleFrom(backgroundColor: p.green),
+                        icon: const Icon(Icons.volume_up_rounded),
+                        label: Text(
+                          'Escuchar',
+                          style: TextStyle(
+                            fontSize: context.letra(Letra.detalle),
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (propia && onInvitar != null)
+                      OutlinedButton.icon(
+                        onPressed: onInvitar,
+                        icon: const Icon(Icons.group_add_outlined),
+                        label: Text(
+                          'Invitar amigos',
+                          style: TextStyle(
+                            fontSize: context.letra(Letra.detalle),
+                          ),
+                        ),
+                      ),
+                    if (propia && onEditar != null)
+                      OutlinedButton.icon(
+                        onPressed: onEditar,
+                        icon: const Icon(Icons.edit_outlined),
+                        label: Text(
+                          'Editar',
+                          style: TextStyle(
+                            fontSize: context.letra(Letra.detalle),
+                          ),
+                        ),
+                      ),
+                    if (propia && onBorrar != null)
+                      OutlinedButton.icon(
+                        onPressed: onBorrar,
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Colors.red.shade700,
+                        ),
+                        icon: const Icon(Icons.delete_outline),
+                        label: Text(
+                          'Borrar',
+                          style: TextStyle(
+                            fontSize: context.letra(Letra.detalle),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
               ],
             ),
-          ),
-          const SizedBox(width: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              Tooltip(
-                message: 'Escuchar',
-                child: FilledButton.icon(
-                  onPressed: onEscuchar,
-                  style: FilledButton.styleFrom(backgroundColor: p.green),
-                  icon: const Icon(Icons.volume_up_rounded),
-                  label: Text(
-                    'Escuchar',
-                    style: TextStyle(fontSize: context.letra(Letra.detalle)),
-                  ),
-                ),
-              ),
-              if (propia && onEditar != null)
-                OutlinedButton.icon(
-                  onPressed: onEditar,
-                  icon: const Icon(Icons.edit_outlined),
-                  label: Text(
-                    'Editar',
-                    style: TextStyle(fontSize: context.letra(Letra.detalle)),
-                  ),
-                ),
-              if (propia && onBorrar != null)
-                OutlinedButton.icon(
-                  onPressed: onBorrar,
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: Colors.red.shade700,
-                  ),
-                  icon: const Icon(Icons.delete_outline),
-                  label: Text(
-                    'Borrar',
-                    style: TextStyle(fontSize: context.letra(Letra.detalle)),
-                  ),
-                ),
-            ],
           ),
         ],
       ),

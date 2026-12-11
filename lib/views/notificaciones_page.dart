@@ -11,23 +11,33 @@ import 'widgets/pictograma_imagen.dart';
 
 /// HU 36: bandeja de entrada del alumno.
 class NotificacionesPage extends StatefulWidget {
-  const NotificacionesPage({super.key, required this.alumno});
+  const NotificacionesPage({
+    super.key,
+    required this.alumno,
+    this.servicio,
+    this.usuarioRepository,
+  });
 
   final Usuario alumno;
+  final NotificacionService? servicio;
+  final UsuarioRepository? usuarioRepository;
 
   @override
   State<NotificacionesPage> createState() => _NotificacionesPageState();
 }
 
 class _NotificacionesPageState extends State<NotificacionesPage> {
-  final _servicio = NotificacionService();
+  late final NotificacionService _servicio =
+      widget.servicio ?? NotificacionService();
+  late final UsuarioRepository _usuarioRepo =
+      widget.usuarioRepository ?? UsuarioRepository();
   final _emisores = <String, Future<Usuario?>>{};
 
   Future<Usuario?> _emisor(String? id) {
     if (id == null || id.isEmpty) return Future.value(null);
     return _emisores.putIfAbsent(
       id,
-      () => UsuarioRepository().obtenerUsuarioPorId(id),
+      () => _usuarioRepo.obtenerUsuarioPorId(id),
     );
   }
 
@@ -157,6 +167,38 @@ class _FilaAviso extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    if (noti.esInvitacionOcio) ...[
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: p.greenSoft,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.celebration_outlined,
+                              size: 18,
+                              color: p.greenDark,
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              'Invitación',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w800,
+                                color: p.greenDark,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                    ],
                     Text(
                       _textoAviso(noti),
                       maxLines: 2,
@@ -253,6 +295,38 @@ class _DetalleAviso extends StatelessWidget {
                 size: 190,
                 iconoReserva: Icons.notifications_outlined,
               ),
+              if (noti.esInvitacionOcio) ...[
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: p.greenSoft,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.celebration_outlined,
+                        size: 20,
+                        color: p.greenDark,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        'Invitación',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                          color: p.greenDark,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
               const SizedBox(height: 16),
               Text(
                 _textoAviso(noti),
