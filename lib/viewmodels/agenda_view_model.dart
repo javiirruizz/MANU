@@ -9,6 +9,7 @@ import '../data/usuario_repository.dart';
 import '../models/franja_dia.dart';
 import '../models/meal_item.dart';
 import '../models/mood_option.dart';
+import '../models/paso.dart';
 import '../models/resultado_favorita.dart';
 import '../models/plan_b.dart';
 import '../models/tarea.dart';
@@ -18,7 +19,7 @@ import '../models/valoracion.dart';
 
 enum FiltroTareas { todas, actuales, pendientes, completadas }
 
-enum VistaAgenda { diaria, semanal }
+enum VistaAgenda { diaria, semanal, tiempoLibre }
 
 /// Estado y lógica de la pantalla "Día a día".
 class AgendaViewModel extends ChangeNotifier {
@@ -51,8 +52,13 @@ class AgendaViewModel extends ChangeNotifier {
       if (u == null) return;
       _favoritas = u.tareasFavoritas;
       _tiempoLibreHabilitado = u.puedeUsarTiempoLibre;
+      if (!_tiempoLibreHabilitado && _vista == VistaAgenda.tiempoLibre) {
+        _vista = VistaAgenda.diaria;
+      }
       _vistaSemanalHabilitada = u.vistaSemanalHabilitada;
-      if (!_vistaSemanalHabilitada) _vista = VistaAgenda.diaria;
+      if (!_vistaSemanalHabilitada && _vista == VistaAgenda.semanal) {
+        _vista = VistaAgenda.diaria;
+      }
       notifyListeners();
     });
   }
@@ -95,6 +101,7 @@ class AgendaViewModel extends ChangeNotifier {
 
   DateTime _now;
   List<Tarea> _tareas = [];
+  List<Tarea> _todasDesdeHoy = [];
   final List<MealItem> _meals;
   final List<MoodOption> _moods;
   final String _reminder;
@@ -187,9 +194,190 @@ class AgendaViewModel extends ChangeNotifier {
     return !_tiempoLibreHabilitado || FranjaDia.de(t.horaInicio) == _franja;
   }
 
-  // ---- HU 45: Mi tiempo libre ----
+  // ---- HU 45 y HU 37.1: Mi tiempo libre ----
   bool get tiempoLibreHabilitado => _tiempoLibreHabilitado;
   FranjaDia get franja => _franja;
+  DateTime get hoy => _soloFecha(_now);
+
+  List<Tarea> tareasOcioDe(DateTime dia) =>
+      _todasDesdeHoy
+          .where((t) => _mismoDia(t.fecha, dia) && t.esDeTiempoLibre)
+          .toList()
+        ..sort((a, b) => a.horaInicio.compareTo(b.horaInicio));
+
+  List<Tarea> tareasEscolaresDe(DateTime dia) => _todasDesdeHoy
+      .where(
+        (t) =>
+            _mismoDia(t.fecha, dia) &&
+            t.creadaPor != alumnoId &&
+            !t.esDeTiempoLibre &&
+            t.aulaId.trim().toLowerCase() != 'casa',
+      )
+      .toList();
+
+  /// Comprueba si [horaInicio]-[horaFinal] solapa con el horario lectivo o con
+  /// alguna tarea escolar asignada al alumno ese día. Devuelve null si es válida.
+  String? validarHorarioOcio({
+    required DateTime horaInicio,
+    required DateTime horaFinal,
+    String? ignorarTareaId,
+  }) {
+    if (!horaFinal.isAfter(horaInicio)) {
+      return 'La hora de terminar tiene que ser después de la de inicio.';
+    }
+    if (Tarea.solapaHorarioEscolar(horaInicio, horaFinal)) {
+      return 'Ese horario coincide con el colegio (de 08:30 a 14:00). Elige una hora fuera del horario escolar.';
+    }
+    final conflicto = Tarea.buscarSolapamientoEscolar(
+      horaInicio: horaInicio,
+      horaFinal: horaFinal,
+      tareasDelDia: _todasDesdeHoy,
+      alumnoId: alumnoId,
+      ignorarTareaId: ignorarTareaId,
+    );
+    if (conflicto != null) {
+      return 'A esa hora ya tienes la actividad escolar «${conflicto.nombre}» '
+          '(${Tarea.hhmm(conflicto.horaInicio)} - ${Tarea.hhmm(conflicto.horaFinal)}).';
+    }
+    return null;
+  }
+
+  Future<String?> crearTareaOcio({
+    required String nombre,
+    String descripcion = '',
+    required DateTime fecha,
+    required DateTime horaInicio,
+    required DateTime horaFinal,
+    List<Paso> pasos = const [],
+  }) async {
+    if (!_tiempoLibreHabilitado) {
+      return 'No tienes acceso al módulo Mi tiempo libre.';
+    }
+    final titulo = nombre.trim();
+    if (titulo.isEmpty) return 'Escribe qué vas a hacer.';
+
+    final errorHorario = validarHorarioOcio(
+      horaInicio: horaInicio,
+      horaFinal: horaFinal,
+    );
+    if (errorHorario != null) return errorHorario;
+
+    final dia = _soloFecha(fecha);
+    final nueva = Tarea(
+      id: '',
+      nombre: titulo,
+      descripcion: descripcion.trim(),
+      fecha: dia,
+      horario: horaInicio.hour < FranjaDia.horaInicioTarde ? 'mañana' : 'tarde',
+      horaInicio: horaInicio,
+      horaFinal: horaFinal,
+      aulaId: Tarea.aulaTiempoLibre,
+      creadaPor: alumnoId,
+      alumnoIds: [alumnoId],
+      pasos: pasos,
+    );
+
+    try {
+      final idGuardada = await _tareaRepo.guardarTarea(nueva);
+      final idFinal = idGuardada.isNotEmpty
+          ? idGuardada
+          : 'ocio_${DateTime.now().microsecondsSinceEpoch}';
+      final creada = nueva.copyWith(id: idFinal);
+      _todasDesdeHoy = [
+        ..._todasDesdeHoy.where((t) => t.id != creada.id),
+        creada,
+      ]..sort((a, b) => a.horaInicio.compareTo(b.horaInicio));
+      if (_mismoDia(dia, _now)) {
+        _tareas = _todasDesdeHoy.where((t) => _mismoDia(t.fecha, _now)).toList();
+      }
+      notifyListeners();
+      return null;
+    } catch (e) {
+      debugPrint('Error creando tarea de ocio: $e');
+      return 'No se ha podido guardar la actividad. Inténtalo otra vez.';
+    }
+  }
+
+  Future<String?> actualizarTareaOcio(Tarea tareaEditada) async {
+    if (!_tiempoLibreHabilitado) {
+      return 'No tienes acceso al módulo Mi tiempo libre.';
+    }
+    if (!tareaEditada.esPropiaDeOcio(alumnoId)) {
+      return 'Solo puedes editar tus propias actividades de ocio.';
+    }
+    final titulo = tareaEditada.nombre.trim();
+    if (titulo.isEmpty) return 'Escribe qué vas a hacer.';
+
+    final errorHorario = validarHorarioOcio(
+      horaInicio: tareaEditada.horaInicio,
+      horaFinal: tareaEditada.horaFinal,
+      ignorarTareaId: tareaEditada.id,
+    );
+    if (errorHorario != null) return errorHorario;
+
+    final dia = _soloFecha(tareaEditada.fecha);
+    final actualizada = tareaEditada.copyWith(
+      nombre: titulo,
+      descripcion: tareaEditada.descripcion.trim(),
+      fecha: dia,
+      horario: tareaEditada.horaInicio.hour < FranjaDia.horaInicioTarde
+          ? 'mañana'
+          : 'tarde',
+    );
+
+    try {
+      await _tareaRepo.actualizarTarea(actualizada);
+      _todasDesdeHoy = [
+        ..._todasDesdeHoy.where((t) => t.id != actualizada.id),
+        actualizada,
+      ]..sort((a, b) => a.horaInicio.compareTo(b.horaInicio));
+      _tareas = _todasDesdeHoy.where((t) => _mismoDia(t.fecha, _now)).toList();
+      notifyListeners();
+      return null;
+    } catch (e) {
+      debugPrint('Error actualizando tarea de ocio: $e');
+      return 'No se ha podido actualizar la actividad. Inténtalo otra vez.';
+    }
+  }
+
+  Future<bool> eliminarTareaOcio(String tareaId) async {
+    if (!_tiempoLibreHabilitado) return false;
+    final actual = _todasDesdeHoy.where((t) => t.id == tareaId).firstOrNull;
+    if (actual == null || !actual.esPropiaDeOcio(alumnoId)) return false;
+
+    try {
+      await _tareaRepo.eliminarTarea(tareaId);
+      _todasDesdeHoy = _todasDesdeHoy.where((t) => t.id != tareaId).toList();
+      _tareas = _todasDesdeHoy.where((t) => _mismoDia(t.fecha, _now)).toList();
+      notifyListeners();
+      return true;
+    } catch (e) {
+      _avisar('No se ha podido borrar la actividad', e);
+      return false;
+    }
+  }
+
+  void abrirAgendaEnOcio(DateTime dia) {
+    if (_mismoDia(dia, _now)) {
+      _vista = VistaAgenda.diaria;
+      final ocio = tareasOcioDe(dia);
+      _franja = ocio.isNotEmpty
+          ? FranjaDia.de(ocio.first.horaInicio)
+          : FranjaDia.tarde;
+      notifyListeners();
+      return;
+    }
+    if (_vistaSemanalHabilitada) {
+      _vista = VistaAgenda.semanal;
+      _lunes = _lunesDe(dia);
+      _diaSeleccionado = _soloFecha(dia);
+      _escucharSemana();
+      notifyListeners();
+    } else {
+      _vista = VistaAgenda.diaria;
+      notifyListeners();
+    }
+  }
 
   void setFranja(FranjaDia franja) {
     if (_franja == franja) {
@@ -290,13 +478,16 @@ class AgendaViewModel extends ChangeNotifier {
   }
 
   void _onTareas(List<Tarea> todas) {
-    // 1. Filtrar las de hoy (solo en las que el alumno puede participar),
+    // 1. Filtrar las participables (para validar ocio y listar tiempo libre),
     // aplicar el Plan B aceptado si procede y ordenarlas
-    final hoy = todas
-        .where((t) => _mismoDia(t.fecha, _now) && t.puedeParticipar(alumnoId))
+    final participables = todas
+        .where((t) => t.puedeParticipar(alumnoId))
         .map((t) => t.paraAlumno(alumnoId))
-        .toList();
-    hoy.sort((a, b) => a.horaInicio.compareTo(b.horaInicio));
+        .toList()
+      ..sort((a, b) => a.horaInicio.compareTo(b.horaInicio));
+    _todasDesdeHoy = participables;
+
+    final hoy = participables.where((t) => _mismoDia(t.fecha, _now)).toList();
     _tareas = hoy;
 
     // 2. Detectar si acaba de llegar una propuesta de Plan B para avisar con audio
@@ -418,6 +609,7 @@ class AgendaViewModel extends ChangeNotifier {
 
   void setVista(VistaAgenda vista) {
     if (vista == VistaAgenda.semanal && !_vistaSemanalHabilitada) return;
+    if (vista == VistaAgenda.tiempoLibre && !_tiempoLibreHabilitado) return;
     if (_vista == vista) return;
     _vista = vista;
     if (vista == VistaAgenda.semanal) {
