@@ -10,6 +10,8 @@ import 'avatar_usuario.dart';
 import 'confirmar_salida.dart';
 import 'perfil_dialog.dart';
 import 'selector_tema_widget.dart';
+import 'ajustes_motricidad_dialog.dart';
+import '../../viewmodels/motricidad_view_model.dart';
 
 /// Botón de la barra superior: avatar y nombre. Al pulsarlo se abre
 /// "Mi espacio", con el avatar, los colores, los datos y salir. Los avisos
@@ -120,6 +122,21 @@ class _MenuPerfil extends StatelessWidget {
               : const Color(0xFFE0E0E0),
           onTap: () => agenda.cambiarVistaSemanalHabilitada(
             !agenda.vistaSemanalHabilitada,
+          ),
+        ),
+      if (esAlumno)
+        _Opcion(
+          icono: Icons.accessibility_new_rounded,
+          texto: 'Pulsador',
+          color: const Color(0xFFB2DFDB),
+          onTap: () => abrir(
+            (c) => mostrarAjustesMotricidad(
+              c,
+              titulo: 'Botones y pulsador',
+              inicial: c.read<MotricidadViewModel>().ajustes,
+              onGuardar: (a) =>
+                  c.read<MotricidadViewModel>().guardar(usuario.id, a),
+            ),
           ),
         ),
       _Opcion(

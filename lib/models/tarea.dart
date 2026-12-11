@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'paso.dart';
 import 'plan_b.dart';
+import 'valoracion_plan_b.dart';
 import 'valoracion.dart';
 import 'pictograma.dart';
 
@@ -100,6 +101,7 @@ class Tarea {
     this.cierreAutomatico = false,
     this.planB,
     this.planesBPropuestos = const {},
+    this.valoracionesPlanB = const {},
     this.requiereAutorizacion = false,
     this.autorizaciones = const {},
   });
@@ -151,7 +153,12 @@ class Tarea {
   final PlanB? planB; // Plan B preventivo asociado a la tarea (HU 25)
   final Map<String, PropuestaPlanB>
   planesBPropuestos; // idAlumno -> propuesta activada (HU 26 y 27)
-  final bool requiereAutorizacion; // Actividad colectiva fuera del horario (HU 42)
+
+  /// HU 28: idAutor -> idAlumno -> ficha de cómo funcionó su Plan B.
+  /// Cada tutor o familiar escribe solo en su entrada. No va en toMap().
+  final Map<String, Map<String, ValoracionPlanB>> valoracionesPlanB;
+  final bool
+  requiereAutorizacion; // Actividad colectiva fuera del horario (HU 42)
   final Map<String, AutorizacionAlumno>
   autorizaciones; // idAlumno -> consentimiento familiar (HU 42)
 
@@ -192,6 +199,29 @@ class Tarea {
 
   bool tienePlanBPropuestoPara(String idAlumno) =>
       planesBPropuestos[idAlumno]?.estaPropuesto ?? false;
+
+  /// HU 28: fichas de todos los tutores y familiares sobre el Plan B de un
+  /// alumno, la más reciente primero.
+  List<ValoracionPlanB> valoracionesPlanBDe(String idAlumno) {
+    final lista = [
+      for (final porAlumno in valoracionesPlanB.values)
+        if (porAlumno[idAlumno] != null) porAlumno[idAlumno]!,
+    ]..sort((a, b) => b.fecha.compareTo(a.fecha));
+    return lista;
+  }
+
+  ValoracionPlanB? valoracionPlanBDe(String autorId, String idAlumno) =>
+      valoracionesPlanB[autorId]?[idAlumno];
+
+  /// Media de todas las fichas del Plan B de esta tarea, o null si no hay.
+  double? get mediaValoracionesPlanB {
+    final todas = [
+      for (final porAlumno in valoracionesPlanB.values) ...porAlumno.values,
+    ];
+    if (todas.isEmpty) return null;
+    return todas.map((v) => v.puntuacion).reduce((a, b) => a + b) /
+        todas.length;
+  }
 
   bool tienePlanBAceptadoPara(String idAlumno) =>
       planesBPropuestos[idAlumno]?.estaAceptado ?? false;
@@ -255,6 +285,7 @@ class Tarea {
     bool? cierreAutomatico,
     PlanB? planB,
     Map<String, PropuestaPlanB>? planesBPropuestos,
+    Map<String, Map<String, ValoracionPlanB>>? valoracionesPlanB,
     bool? requiereAutorizacion,
     Map<String, AutorizacionAlumno>? autorizaciones,
   }) {
@@ -282,6 +313,7 @@ class Tarea {
       cierreAutomatico: cierreAutomatico ?? this.cierreAutomatico,
       planB: planB ?? this.planB,
       planesBPropuestos: planesBPropuestos ?? this.planesBPropuestos,
+      valoracionesPlanB: valoracionesPlanB ?? this.valoracionesPlanB,
       requiereAutorizacion: requiereAutorizacion ?? this.requiereAutorizacion,
       autorizaciones: autorizaciones ?? this.autorizaciones,
     );
@@ -354,6 +386,21 @@ class Tarea {
       });
     }
 
+    final valoracionesPlanB = <String, Map<String, ValoracionPlanB>>{};
+    final rawValoracionesPlanB = m['valoracionesPlanB'];
+    if (rawValoracionesPlanB is Map) {
+      rawValoracionesPlanB.forEach((autorId, porAlumno) {
+        if (porAlumno is! Map) return;
+        valoracionesPlanB[autorId.toString()] = {
+          for (final e in porAlumno.entries)
+            if (e.value is Map)
+              e.key.toString(): ValoracionPlanB.fromMap(
+                Map<String, dynamic>.from(e.value as Map),
+              ),
+        };
+      });
+    }
+
     final autorizaciones = <String, AutorizacionAlumno>{};
     final rawAutorizaciones = m['autorizaciones'];
     if (rawAutorizaciones is Map) {
@@ -405,6 +452,7 @@ class Tarea {
       cierreAutomatico: m['cierreAutomatico'] as bool? ?? false,
       planB: parsedPlanB,
       planesBPropuestos: propuestas,
+      valoracionesPlanB: valoracionesPlanB,
       requiereAutorizacion: m['requiereAutorizacion'] as bool? ?? false,
       autorizaciones: autorizaciones,
     );
@@ -551,7 +599,8 @@ class Tarea {
     if (videoUrl != null) 'videoUrl': videoUrl,
     if (enlaceWeb != null) 'enlaceWeb': enlaceWeb,
     'cierreAutomatico': cierreAutomatico,
-    if (planB != null) 'planB': planB!.toMap(),
+    // Null lo borra: así el profesor puede quitar el Plan B al editar (HU 25)
+    'planB': planB?.toMap(),
     if (planesBPropuestos.isNotEmpty)
       'planesBPropuestos': {
         for (final e in planesBPropuestos.entries) e.key: e.value.toMap(),

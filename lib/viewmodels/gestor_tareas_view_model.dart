@@ -20,9 +20,9 @@ class GestorTareasViewModel extends ChangeNotifier {
     required TareaRepository tareaRepo,
     required UsuarioRepository usuarioRepo,
     NotificacionService? notificacionService,
-  })  : _tareaRepo = tareaRepo,
-        _usuarioRepo = usuarioRepo,
-        _notificacionService = notificacionService ?? NotificacionService();
+  }) : _tareaRepo = tareaRepo,
+       _usuarioRepo = usuarioRepo,
+       _notificacionService = notificacionService ?? NotificacionService();
 
   List<Usuario> _alumnos = [];
   List<Tarea> _tareas = [];
@@ -58,7 +58,7 @@ class GestorTareasViewModel extends ChangeNotifier {
       if (url != null) {
         await _tareaRepo.actualizarRecursosMultimedia(tareaId, videoUrl: url);
         // Recargamos la lista para que la interfaz muestre el cambio de inmediato
-        _tareas = await _tareaRepo.getTareasPorFecha(_fechaSeleccionada); 
+        _tareas = await _tareaRepo.getTareasPorFecha(_fechaSeleccionada);
       }
     } catch (e) {
       debugPrint("Error al adjuntar vídeo: $e");
@@ -229,7 +229,8 @@ class GestorTareasViewModel extends ChangeNotifier {
     final usuarios = await _usuarioRepo.listarUsuarios();
     final familiares = usuarios
         .where(
-          (u) => u.rol == RolUsuario.familiar && u.estado == EstadoCuenta.activa,
+          (u) =>
+              u.rol == RolUsuario.familiar && u.estado == EstadoCuenta.activa,
         )
         .toList();
     final emisor = usuarios.where((u) => u.id == tarea.creadaPor).firstOrNull;
@@ -318,6 +319,41 @@ class GestorTareasViewModel extends ChangeNotifier {
     }
   }
 
+  /// HU 25: activa a mano el Plan B de la tarea para todos sus alumnos.
+  Future<bool> activarPlanB(
+    Tarea tarea,
+    String motivo,
+    String pictogramaMotivo,
+  ) async {
+    try {
+      _actualizarIUCargando();
+      await _tareaRepo.activarPlanB(
+        tarea,
+        motivo: motivo,
+        pictogramaMotivo: pictogramaMotivo,
+      );
+      _tareas = await _tareaRepo.getTareasPorFecha(_fechaSeleccionada);
+      return true;
+    } catch (e) {
+      return false;
+    } finally {
+      _actualizarIUTieneInformacion();
+    }
+  }
+
+  Future<bool> desactivarPlanB(Tarea tarea) async {
+    try {
+      _actualizarIUCargando();
+      await _tareaRepo.desactivarPlanB(tarea.id);
+      _tareas = await _tareaRepo.getTareasPorFecha(_fechaSeleccionada);
+      return true;
+    } catch (e) {
+      return false;
+    } finally {
+      _actualizarIUTieneInformacion();
+    }
+  }
+
   Future<bool> reabrirTarea(Tarea tarea) async {
     try {
       _actualizarIUCargando();
@@ -331,20 +367,26 @@ class GestorTareasViewModel extends ChangeNotifier {
     }
   }
 
-  List<Tarea> _generarRecurrencias(Tarea base, FrecuenciaRecurrencia frecuencia) {
+  List<Tarea> _generarRecurrencias(
+    Tarea base,
+    FrecuenciaRecurrencia frecuencia,
+  ) {
     final List<Tarea> resultado = [];
 
-    final int anioFinCurso = base.fecha.month >= 9 
-        ? base.fecha.year + 1 
+    final int anioFinCurso = base.fecha.month >= 9
+        ? base.fecha.year + 1
         : base.fecha.year;
 
     final DateTime finCurso = DateTime(anioFinCurso, 6, 30, 23, 59, 59);
     DateTime fechaCursor = base.fecha;
 
     while (!fechaCursor.isAfter(finCurso)) {
-      final esFinDeSemana = fechaCursor.weekday == DateTime.saturday || fechaCursor.weekday == DateTime.sunday;
+      final esFinDeSemana =
+          fechaCursor.weekday == DateTime.saturday ||
+          fechaCursor.weekday == DateTime.sunday;
 
-      if (!(frecuencia == FrecuenciaRecurrencia.diasLectivos && esFinDeSemana)) {
+      if (!(frecuencia == FrecuenciaRecurrencia.diasLectivos &&
+          esFinDeSemana)) {
         final nuevaInicio = DateTime(
           fechaCursor.year,
           fechaCursor.month,
@@ -361,11 +403,13 @@ class GestorTareasViewModel extends ChangeNotifier {
           base.horaFinal.minute,
         );
 
-        resultado.add(base.copyWith(
-          fecha: fechaCursor,
-          horaInicio: nuevaInicio,
-          horaFinal: nuevaFin,
-        ));
+        resultado.add(
+          base.copyWith(
+            fecha: fechaCursor,
+            horaInicio: nuevaInicio,
+            horaFinal: nuevaFin,
+          ),
+        );
       }
 
       switch (frecuencia) {
@@ -382,21 +426,21 @@ class GestorTareasViewModel extends ChangeNotifier {
     return resultado;
   }
 
-Future<String?> subirVideo() async {
-  _actualizarIUSubiendoMultimedia(true);
-  try {
-    return await _storageRepo.seleccionarYSubirVideo();
-  } finally {
-    _actualizarIUSubiendoMultimedia(false);
+  Future<String?> subirVideo() async {
+    _actualizarIUSubiendoMultimedia(true);
+    try {
+      return await _storageRepo.seleccionarYSubirVideo();
+    } finally {
+      _actualizarIUSubiendoMultimedia(false);
+    }
   }
-}
 
-Future<String?> subirAudio() async {
-  _actualizarIUSubiendoMultimedia(true);
-  try {
-    return await _storageRepo.seleccionarYSubirAudio();
-  } finally {
-    _actualizarIUSubiendoMultimedia(false);
+  Future<String?> subirAudio() async {
+    _actualizarIUSubiendoMultimedia(true);
+    try {
+      return await _storageRepo.seleccionarYSubirAudio();
+    } finally {
+      _actualizarIUSubiendoMultimedia(false);
+    }
   }
-}
 }

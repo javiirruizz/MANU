@@ -79,12 +79,12 @@ service cloud.firestore {
       allow update: if esAdmin() || (
         // El propio usuario (HU 21.1: sus tareas favoritas)
         request.auth.uid == id && activo() && favoritasValidas() &&
-        soloCambia(['debeCambiarPassword', 'fotoUrl', 'preferenciaVisualizacion', 'tareasFavoritas', 'temaInterfaz', 'altoContraste'])
+        soloCambia(['debeCambiarPassword', 'fotoUrl', 'preferenciaVisualizacion', 'tareasFavoritas', 'temaInterfaz', 'altoContraste', 'ajustesMotricidad'])
       ) || (
         // Profesorado: permisos, favoritas y acceso a Mi tiempo libre (HU 45) de alumnos y exalumnos
         esProfesorOAdmin() && rolConAgenda(resource.data.rol) &&
         favoritasValidas() && firmaTiempoLibre() &&
-        soloCambia(['permisos', 'permisosVersion', 'tareasFavoritas'].concat(camposTiempoLibre()))
+        soloCambia(['permisos', 'permisosVersion', 'tareasFavoritas', 'ajustesMotricidad'].concat(camposTiempoLibre()))
       ) || (
         // Familia: favoritas de sus hijos
         esSuHijo(id) && favoritasValidas() && soloCambia(['tareasFavoritas'])

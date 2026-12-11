@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../models/ajustes_motricidad.dart';
+
 /// Tamaños de letra uniformes de la agenda del alumno.
 ///
 /// Solo hay cuatro niveles, pensados para una tablet de 1280x800. En pantallas
@@ -26,6 +28,29 @@ extension LetraContext on BuildContext {
   /// Tamaño [base] (uno de los de [Letra]) ajustado a la pantalla.
   double letra(double base) => base * Letra.escala(this);
 
-  /// Medida de diseño (iconos, pictogramas, botones) ajustada a la pantalla.
-  double medida(double base) => base * Letra.escala(this);
+  /// Medida de diseño (iconos, pictogramas, botones) ajustada a la pantalla
+  /// y al tamaño de botones que necesita el alumno.
+  double medida(double base) =>
+      base * Letra.escala(this) * AjustesMotricidadScope.of(this).tamano.factor;
+}
+
+/// Hace llegar los ajustes de movimiento del alumno a toda la app.
+class AjustesMotricidadScope extends InheritedWidget {
+  const AjustesMotricidadScope({
+    super.key,
+    required this.ajustes,
+    required super.child,
+  });
+
+  final AjustesMotricidad ajustes;
+
+  static AjustesMotricidad of(BuildContext context) =>
+      context
+          .dependOnInheritedWidgetOfExactType<AjustesMotricidadScope>()
+          ?.ajustes ??
+      const AjustesMotricidad();
+
+  @override
+  bool updateShouldNotify(AjustesMotricidadScope oldWidget) =>
+      ajustes != oldWidget.ajustes;
 }

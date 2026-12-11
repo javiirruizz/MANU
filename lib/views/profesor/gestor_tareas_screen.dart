@@ -134,6 +134,8 @@ class _GestorTareasScreenState extends State<GestorTareasScreen> {
           },
           onCerrarTarea: widget.viewModel.cerrarTarea,
           onReabrirTarea: widget.viewModel.reabrirTarea,
+          onActivarPlanB: widget.viewModel.activarPlanB,
+          onDesactivarPlanB: widget.viewModel.desactivarPlanB,
           onFechaCambiada: (nuevaFecha) async {
             await widget.viewModel.cambiarFecha(nuevaFecha);
           },

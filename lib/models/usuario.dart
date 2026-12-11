@@ -3,6 +3,7 @@ import 'pictograma_clave.dart';
 
 import 'estado_acceso_tiempo_libre.dart';
 import 'tarea_favorita.dart';
+import 'ajustes_motricidad.dart';
 
 /// El exalumno usa la agenda igual que un alumno, pero es autónomo: no
 /// necesita consentimientos de la familia (un familiar vinculado es opcional).
@@ -137,6 +138,7 @@ class Usuario {
     this.modoLogin = ModoLogin.texto,
     this.temaInterfaz = '',
     this.altoContraste = false,
+    this.ajustesMotricidad = const AjustesMotricidad(),
   }) : _permisos = permisos;
 
   /// HU 21.1: como mucho 3 favoritas, para no sobrecargar al alumno.
@@ -169,6 +171,10 @@ class Usuario {
   /// Colores elegidos en "Mi espacio" (nombre de TemaColor; vacío = el de siempre).
   final String temaInterfaz;
   final bool altoContraste;
+
+  /// Barrido con pulsador, tamaño y posición de los botones.
+  /// No va en toMap(): se guarda aparte para que editar la ficha no lo pise.
+  final AjustesMotricidad ajustesMotricidad;
 
   bool get usaLoginPictogramas => modoLogin == ModoLogin.pictogramas;
 
@@ -245,6 +251,7 @@ class Usuario {
     ModoLogin? modoLogin,
     String? temaInterfaz,
     bool? altoContraste,
+    AjustesMotricidad? ajustesMotricidad,
   }) {
     return Usuario(
       id: id ?? this.id,
@@ -273,6 +280,7 @@ class Usuario {
       modoLogin: modoLogin ?? this.modoLogin,
       temaInterfaz: temaInterfaz ?? this.temaInterfaz,
       altoContraste: altoContraste ?? this.altoContraste,
+      ajustesMotricidad: ajustesMotricidad ?? this.ajustesMotricidad,
     );
   }
 
@@ -337,6 +345,7 @@ class Usuario {
           ModoLogin.values.asNameMap()[m['modoLogin']] ?? ModoLogin.texto,
       temaInterfaz: m['temaInterfaz'] as String? ?? '',
       altoContraste: m['altoContraste'] == true,
+      ajustesMotricidad: AjustesMotricidad.fromMap(m['ajustesMotricidad']),
     );
   }
 
