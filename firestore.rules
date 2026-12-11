@@ -41,6 +41,13 @@ service cloud.firestore {
       );
     }
 
+    function puedeUsarTiempoLibre() {
+      let p = perfil();
+      return activo() && rolConAgenda(p.rol)
+        && p.get('accesoTiempoLibre', 'sinSolicitar') == 'aprobado'
+        && (!('permisos' in p) || 'gestionarTiempoLibre' in p.permisos);
+    }
+
     function puedePasarLista() {
       let p = perfil();
       return activo() && rolConAgenda(p.rol)
@@ -176,6 +183,21 @@ service cloud.firestore {
       allow create: if activo() && puedeCrearPropias()
         && request.resource.data.creadaPor == request.auth.uid
         && request.resource.data.alumnoIds == [request.auth.uid];
+
+      // HU 37.1: alumno o exalumno gestiona sus tareas de ocio en Mi tiempo libre
+      allow create: if puedeUsarTiempoLibre()
+        && request.resource.data.creadaPor == request.auth.uid
+        && request.resource.data.aulaId == 'Mi tiempo libre'
+        && request.resource.data.alumnoIds == [request.auth.uid];
+      allow update: if puedeUsarTiempoLibre()
+        && resource.data.creadaPor == request.auth.uid
+        && resource.data.aulaId == 'Mi tiempo libre'
+        && request.resource.data.creadaPor == request.auth.uid
+        && request.resource.data.aulaId == 'Mi tiempo libre'
+        && request.resource.data.alumnoIds == [request.auth.uid];
+      allow delete: if puedeUsarTiempoLibre()
+        && resource.data.creadaPor == request.auth.uid
+        && resource.data.aulaId == 'Mi tiempo libre';
     }
 
     // Valoración del día completo (botón "¡Día completado!")

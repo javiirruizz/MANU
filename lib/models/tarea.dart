@@ -109,6 +109,7 @@ class Tarea {
   /// Horario escolar lectivo de referencia: lunes a viernes, de 08:30 a 14:00.
   static const int horaInicioEscolarMin = 8 * 60 + 30;
   static const int horaFinEscolarMin = 14 * 60;
+  static const String aulaTiempoLibre = 'Mi tiempo libre';
 
   /// Devuelve `true` si la franja cae fuera del horario escolar habitual
   /// (fines de semana, antes de las 08:30 o después de las 14:00).
@@ -124,6 +125,42 @@ class Tarea {
     return inicioMin < horaInicioEscolarMin ||
         inicioMin >= horaFinEscolarMin ||
         finMin > horaFinEscolarMin;
+  }
+
+  /// Devuelve `true` si la franja solapa con el horario lectivo (L-V 08:30-14:00).
+  static bool solapaHorarioEscolar(DateTime horaInicio, DateTime horaFinal) {
+    if (horaInicio.weekday == DateTime.saturday ||
+        horaInicio.weekday == DateTime.sunday) {
+      return false;
+    }
+    final inicioMin = horaInicio.hour * 60 + horaInicio.minute;
+    final finMin = horaFinal.hour * 60 + horaFinal.minute;
+    return inicioMin < horaFinEscolarMin && finMin > horaInicioEscolarMin;
+  }
+
+  /// Busca una tarea escolar del mismo día cuyo horario solape con [horaInicio]-[horaFinal].
+  static Tarea? buscarSolapamientoEscolar({
+    required DateTime horaInicio,
+    required DateTime horaFinal,
+    required List<Tarea> tareasDelDia,
+    required String alumnoId,
+    String? ignorarTareaId,
+  }) {
+    for (final t in tareasDelDia) {
+      if (t.id == ignorarTareaId) continue;
+      if (t.creadaPor == alumnoId) continue;
+      if (t.esDeTiempoLibre) continue;
+      if (t.aulaId.trim().toLowerCase() == 'casa') continue;
+      final mismoDia =
+          t.fecha.year == horaInicio.year &&
+          t.fecha.month == horaInicio.month &&
+          t.fecha.day == horaInicio.day;
+      if (!mismoDia) continue;
+      if (horaInicio.isBefore(t.horaFinal) && horaFinal.isAfter(t.horaInicio)) {
+        return t;
+      }
+    }
+    return null;
   }
 
   final String id;
@@ -164,6 +201,12 @@ class Tarea {
 
   bool get esFueraDeHorarioEscolar =>
       esFueraHorarioEscolar(horaInicio, horaFinal);
+
+  bool get esDeTiempoLibre =>
+      aulaId.trim().toLowerCase() == aulaTiempoLibre.toLowerCase();
+
+  bool esPropiaDeOcio(String alumnoId) =>
+      esDeTiempoLibre && creadaPor == alumnoId;
 
   /// Todos los alumnos asignados o invitados a la tarea (incluye pendientes).
   List<String> get alumnosInvitadosIds =>
