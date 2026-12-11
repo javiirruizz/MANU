@@ -46,6 +46,16 @@ service cloud.firestore {
       return activo() && rolConAgenda(p.rol)
         && 'permisos' in p && 'pasarLista' in p.permisos;
     }
+    // Letra, botones y colores: el alumno solo si su profesor le deja
+    function puedePersonalizar() {
+      let p = perfil();
+      return !rolConAgenda(p.rol) || !('permisos' in p)
+        || 'personalizarAgenda' in p.permisos
+        || p.get('permisosVersion', 1) < 3;
+    }
+    function camposPreferencias() {
+      return ['temaInterfaz', 'altoContraste', 'ajustesLetra'];
+    }
     // Solo cambian estas claves del documento
     function soloCambia(claves) {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(claves);
@@ -79,12 +89,15 @@ service cloud.firestore {
       allow update: if esAdmin() || (
         // El propio usuario (HU 21.1: sus tareas favoritas)
         request.auth.uid == id && activo() && favoritasValidas() &&
-        soloCambia(['debeCambiarPassword', 'fotoUrl', 'preferenciaVisualizacion', 'tareasFavoritas', 'temaInterfaz', 'altoContraste', 'ajustesMotricidad'])
+        (
+          soloCambia(['debeCambiarPassword', 'fotoUrl', 'preferenciaVisualizacion', 'tareasFavoritas', 'ajustesMotricidad'])
+          || (puedePersonalizar() && soloCambia(['debeCambiarPassword', 'fotoUrl', 'preferenciaVisualizacion', 'tareasFavoritas', 'ajustesMotricidad'].concat(camposPreferencias())))
+        )
       ) || (
         // Profesorado: permisos, favoritas y acceso a Mi tiempo libre (HU 45) de alumnos y exalumnos
         esProfesorOAdmin() && rolConAgenda(resource.data.rol) &&
         favoritasValidas() && firmaTiempoLibre() &&
-        soloCambia(['permisos', 'permisosVersion', 'tareasFavoritas', 'ajustesMotricidad'].concat(camposTiempoLibre()))
+        soloCambia(['permisos', 'permisosVersion', 'tareasFavoritas', 'ajustesMotricidad', 'ocultarBarraTiempo'].concat(camposTiempoLibre()).concat(camposPreferencias()))
       ) || (
         // Familia: favoritas de sus hijos
         esSuHijo(id) && favoritasValidas() && soloCambia(['tareasFavoritas'])

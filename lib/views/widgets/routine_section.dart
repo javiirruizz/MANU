@@ -868,8 +868,15 @@ class TareaCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(height: 6),
-                BarraProgresoTarea(tarea: tarea),
+                // El tutor puede quitar la barra; por defecto se ve
+                if (!(context
+                        .watch<AuthViewModel>()
+                        .usuario
+                        ?.ocultarBarraTiempo ??
+                    false)) ...[
+                  const SizedBox(height: 6),
+                  BarraProgresoTarea(tarea: tarea),
+                ],
               ],
             ),
           )

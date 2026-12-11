@@ -10,6 +10,7 @@ import '../models/tarea_favorita.dart';
 import '../models/pictograma_clave.dart';
 import '../models/usuario.dart';
 import 'auth_repository.dart';
+import '../models/ajustes_letra.dart';
 import '../models/ajustes_motricidad.dart';
 
 class AccesoDenegadoException implements Exception {
@@ -217,6 +218,49 @@ class UsuarioRepository {
     await db.collection('usuarios').doc(usuarioId).update({
       'ajustesMotricidad': ajustes.toMap(),
     });
+  }
+
+  /// Tamaño y tipo de letra de un usuario. Lo usan el propio alumno y su
+  /// profesor.
+  Future<void> guardarAjustesLetra(
+    String usuarioId,
+    AjustesLetra ajustes,
+  ) async {
+    _cambiarLocal(usuarioId, (u) => u.copyWith(ajustesLetra: ajustes));
+    await _db?.collection('usuarios').doc(usuarioId).update({
+      'ajustesLetra': ajustes.toMap(),
+    });
+  }
+
+  /// El tutor muestra u oculta la barra de tiempo de las tareas del alumno.
+  Future<void> guardarOcultarBarraTiempo(String alumnoId, bool ocultar) async {
+    _cambiarLocal(alumnoId, (u) => u.copyWith(ocultarBarraTiempo: ocultar));
+    await _db?.collection('usuarios').doc(alumnoId).update({
+      'ocultarBarraTiempo': ocultar,
+    });
+  }
+
+  /// El tutor deja (o no) que el alumno cambie él mismo sus preferencias.
+  /// Devuelve el alumno con los permisos nuevos.
+  Future<Usuario> permitirPersonalizar(Usuario alumno, bool permitir) async {
+    final permisos = {...alumno.permisos};
+    if (permitir) {
+      permisos.add(PermisoUsuario.personalizarAgenda);
+    } else {
+      permisos.remove(PermisoUsuario.personalizarAgenda);
+    }
+    final actualizado = alumno.copyWith(permisos: permisos);
+    _cambiarLocal(alumno.id, (_) => actualizado);
+    await _db?.collection('usuarios').doc(alumno.id).update({
+      'permisos': permisos.map((p) => p.name).toList(),
+      'permisosVersion': 3,
+    });
+    return actualizado;
+  }
+
+  void _cambiarLocal(String usuarioId, Usuario Function(Usuario) cambio) {
+    final idx = _usuariosLocales.indexWhere((u) => u.id == usuarioId);
+    if (idx != -1) _usuariosLocales[idx] = cambio(_usuariosLocales[idx]);
   }
 
   /// HU 21.1: guarda las tareas favoritas del alumno (como mucho 3).
@@ -602,6 +646,9 @@ class UsuarioRepository {
       amigosIds: actual.amigosIds,
       temaInterfaz: actual.temaInterfaz,
       altoContraste: actual.altoContraste,
+      ajustesMotricidad: actual.ajustesMotricidad,
+      ajustesLetra: actual.ajustesLetra,
+      ocultarBarraTiempo: actual.ocultarBarraTiempo,
     );
 
     final idx = _usuariosLocales.indexWhere((u) => u.id == usuarioId);
@@ -884,7 +931,7 @@ class UsuarioRepository {
 
     await _db?.collection('usuarios').doc(usuarioId).update({
       'permisos': permisos.map((p) => p.name).toList(),
-      'permisosVersion': 2,
+      'permisosVersion': 3,
     });
     return actualizado;
   }

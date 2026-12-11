@@ -3,6 +3,7 @@ import 'pictograma_clave.dart';
 
 import 'estado_acceso_tiempo_libre.dart';
 import 'tarea_favorita.dart';
+import 'ajustes_letra.dart';
 import 'ajustes_motricidad.dart';
 
 /// El exalumno usa la agenda igual que un alumno, pero es autónomo: no
@@ -75,6 +76,11 @@ enum PermisoUsuario {
     nombre: 'Pasar lista',
     descripcion:
         'El alumno registra la asistencia y las ausencias de sus compañeros.',
+  ),
+  personalizarAgenda(
+    nombre: 'Cambiar mis preferencias',
+    descripcion:
+        'El alumno elige la letra, los botones y los colores. El profesor puede quitarlo y hacerlo él.',
   );
 
   const PermisoUsuario({required this.nombre, required this.descripcion});
@@ -106,6 +112,7 @@ enum PermisoUsuario {
           PermisoUsuario.marcarTareas,
           PermisoUsuario.gestionarTiempoLibre,
           PermisoUsuario.crearTareasPropias,
+          PermisoUsuario.personalizarAgenda,
         };
     }
   }
@@ -139,6 +146,8 @@ class Usuario {
     this.temaInterfaz = '',
     this.altoContraste = false,
     this.ajustesMotricidad = const AjustesMotricidad(),
+    this.ajustesLetra = const AjustesLetra(),
+    this.ocultarBarraTiempo = false,
   }) : _permisos = permisos;
 
   /// HU 21.1: como mucho 3 favoritas, para no sobrecargar al alumno.
@@ -175,6 +184,12 @@ class Usuario {
   /// Barrido con pulsador, tamaño y posición de los botones.
   /// No va en toMap(): se guarda aparte para que editar la ficha no lo pise.
   final AjustesMotricidad ajustesMotricidad;
+
+  /// Tamaño y tipo de letra. Tampoco va en toMap(): se guarda aparte.
+  final AjustesLetra ajustesLetra;
+
+  /// El tutor puede quitar la barra de "Quedan X min" (por defecto se ve).
+  final bool ocultarBarraTiempo;
 
   bool get usaLoginPictogramas => modoLogin == ModoLogin.pictogramas;
 
@@ -252,6 +267,8 @@ class Usuario {
     String? temaInterfaz,
     bool? altoContraste,
     AjustesMotricidad? ajustesMotricidad,
+    AjustesLetra? ajustesLetra,
+    bool? ocultarBarraTiempo,
   }) {
     return Usuario(
       id: id ?? this.id,
@@ -281,6 +298,8 @@ class Usuario {
       temaInterfaz: temaInterfaz ?? this.temaInterfaz,
       altoContraste: altoContraste ?? this.altoContraste,
       ajustesMotricidad: ajustesMotricidad ?? this.ajustesMotricidad,
+      ajustesLetra: ajustesLetra ?? this.ajustesLetra,
+      ocultarBarraTiempo: ocultarBarraTiempo ?? this.ocultarBarraTiempo,
     );
   }
 
@@ -311,6 +330,13 @@ class Usuario {
         esRolConAgenda(rol) &&
         ((m['permisosVersion'] as num?) ?? 1) < 2) {
       permisos = {...permisos, PermisoUsuario.crearTareasPropias};
+    }
+    // Versión 3: los alumnos pueden cambiar sus preferencias salvo que el
+    // profesor lo quite
+    if (permisos != null &&
+        esRolConAgenda(rol) &&
+        ((m['permisosVersion'] as num?) ?? 1) < 3) {
+      permisos = {...permisos, PermisoUsuario.personalizarAgenda};
     }
 
     return Usuario(
@@ -346,6 +372,8 @@ class Usuario {
       temaInterfaz: m['temaInterfaz'] as String? ?? '',
       altoContraste: m['altoContraste'] == true,
       ajustesMotricidad: AjustesMotricidad.fromMap(m['ajustesMotricidad']),
+      ajustesLetra: AjustesLetra.fromMap(m['ajustesLetra']),
+      ocultarBarraTiempo: m['ocultarBarraTiempo'] == true,
     );
   }
 
@@ -360,7 +388,7 @@ class Usuario {
     'rol': rol.name,
     'estado': estado.name,
     'permisos': permisos.map((p) => p.name).toList(),
-    'permisosVersion': 2,
+    'permisosVersion': 3,
     'email': email,
     'puedeEditarPerfil': puedeEditarPerfil,
     'preferenciaVisualizacion': preferenciaVisualizacion,
