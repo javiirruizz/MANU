@@ -3,20 +3,17 @@ import 'package:provider/provider.dart';
 
 import '../../core/app_theme.dart';
 import '../../core/tamanos.dart';
-import '../../data/notificacion_repository.dart';
-import '../../models/notificacion.dart';
 import '../../models/usuario.dart';
 import '../../viewmodels/agenda_view_model.dart';
 import '../../viewmodels/auth_view_model.dart';
-import '../notificaciones_page.dart';
 import 'avatar_usuario.dart';
 import 'confirmar_salida.dart';
 import 'perfil_dialog.dart';
 import 'selector_tema_widget.dart';
 
-/// Botón de la barra superior: avatar y nombre del alumno, con un globito
-/// rojo si tiene avisos sin leer. Al pulsarlo se abre "Mi espacio", donde
-/// están juntos el avatar, los avisos, los colores, los datos y salir.
+/// Botón de la barra superior: avatar y nombre. Al pulsarlo se abre
+/// "Mi espacio", con el avatar, los colores, los datos y salir. Los avisos
+/// tienen su propio botón al lado (BotonAvisos).
 class BotonPerfil extends StatelessWidget {
   const BotonPerfil({super.key, required this.usuario});
 
@@ -25,14 +22,11 @@ class BotonPerfil extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    final esAlumno = usuario.tieneAgenda;
     final nombre = usuario.nombre.trim().split(' ').first;
 
-    Widget boton(int sinLeer) => Semantics(
+    return Semantics(
       button: true,
-      label: sinLeer > 0
-          ? 'Mi espacio. Tienes $sinLeer avisos sin leer'
-          : 'Mi espacio',
+      label: 'Mi espacio',
       excludeSemantics: true,
       child: Material(
         color: p.tabTrack,
@@ -45,21 +39,10 @@ class BotonPerfil extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    AvatarUsuario(
-                      nombre: usuario.nombre,
-                      fotoUrl: usuario.fotoUrl,
-                      size: context.medida(52),
-                    ),
-                    if (sinLeer > 0)
-                      Positioned(
-                        right: -4,
-                        top: -4,
-                        child: _Globito(numero: sinLeer),
-                      ),
-                  ],
+                AvatarUsuario(
+                  nombre: usuario.nombre,
+                  fotoUrl: usuario.fotoUrl,
+                  size: context.medida(52),
                 ),
                 const SizedBox(width: 10),
                 Text(
@@ -79,40 +62,6 @@ class BotonPerfil extends StatelessWidget {
               ],
             ),
           ),
-        ),
-      ),
-    );
-
-    if (!esAlumno) return boton(0);
-    return StreamBuilder<List<Notificacion>>(
-      stream: NotificacionService().watchNotificacionesAlumno(usuario.id),
-      builder: (context, snap) => boton(
-        (snap.data ?? []).where((n) => !n.estaLeidaPor(usuario.id)).length,
-      ),
-    );
-  }
-}
-
-class _Globito extends StatelessWidget {
-  const _Globito({required this.numero});
-
-  final int numero;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-      decoration: BoxDecoration(
-        color: Colors.red.shade600,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.white, width: 2),
-      ),
-      child: Text(
-        '$numero',
-        style: TextStyle(
-          color: Colors.white,
-          fontSize: context.letra(Letra.detalle) * 0.75,
-          fontWeight: FontWeight.w800,
         ),
       ),
     );
@@ -159,19 +108,6 @@ class _MenuPerfil extends StatelessWidget {
         color: const Color(0xFFFFE0B2),
         onTap: () => abrir(mostrarPerfil),
       ),
-      if (esAlumno)
-        _Opcion(
-          icono: Icons.notifications_active_outlined,
-          texto: 'Mis avisos',
-          color: const Color(0xFFFFF59D),
-          onTap: () => abrir(
-            (c) => Navigator.of(c).push(
-              MaterialPageRoute(
-                builder: (_) => NotificacionesPage(alumno: usuario),
-              ),
-            ),
-          ),
-        ),
       if (esAlumno && agenda != null)
         _Opcion(
           // El dibujo hace de interruptor: encendido o apagado
