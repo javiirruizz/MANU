@@ -7,8 +7,8 @@ import '../models/ajustes_motricidad.dart';
 /// Tamaños de letra uniformes de la agenda del alumno.
 ///
 /// Solo hay cuatro niveles, pensados para una tablet de 1280x800. En pantallas
-/// más grandes todo crece en proporción (hasta un 60 % más), así la pantalla
-/// se aprovecha sin tener que hacer scroll.
+/// más pequeñas se encoge para caber; en las grandes se queda en su tamaño
+/// normal: solo crece si el alumno elige letra o botones grandes.
 class Letra {
   Letra._();
 
@@ -20,7 +20,7 @@ class Letra {
   /// Factor de escala según el tamaño de pantalla (1.0 en 1280x800).
   static double escala(BuildContext context) {
     final s = MediaQuery.sizeOf(context);
-    return math.min(s.width / 1280, s.height / 800).clamp(0.8, 1.6);
+    return math.min(s.width / 1280, s.height / 800).clamp(0.8, 1.0);
   }
 }
 
