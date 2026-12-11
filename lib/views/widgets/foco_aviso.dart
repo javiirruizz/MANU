@@ -1,8 +1,4 @@
-import 'dart:math' as math;
-
 import 'package:material_ui/material_ui.dart';
-
-import 'boton_avisos.dart';
 
 /// Al llegar un aviso: la pantalla se oscurece un poco y un círculo señala la
 /// campana para que el alumno se fije en ella. Se quita al tocar en cualquier
@@ -49,7 +45,7 @@ class FocoAviso extends StatelessWidget {
   }
 }
 
-/// Fondo translúcido con un agujero redondo y un aro naranja alrededor.
+/// Fondo translúcido con un agujero redondo donde se ve la campana.
 class _PintorFoco extends CustomPainter {
   _PintorFoco({required this.centro, required this.radio});
 
@@ -67,15 +63,6 @@ class _PintorFoco extends CustomPainter {
     canvas.drawPath(
       fondo,
       Paint()..color = Colors.black.withValues(alpha: 0.55),
-    );
-
-    canvas.drawCircle(
-      centro,
-      radio,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = math.max(4, radio * 0.08)
-        ..color = colorAvisoPendiente,
     );
   }
 
