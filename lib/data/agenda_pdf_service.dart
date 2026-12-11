@@ -583,26 +583,39 @@ class AgendaPdfService {
                 'Sin menú',
                 style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey),
               ),
-            for (final p in lista)
+            // Los platos uno al lado de otro, con el pictograma grande encima
+            // del nombre: así lo entienden también los que aún no leen
+            if (lista.isNotEmpty)
               pw.Padding(
                 padding: const pw.EdgeInsets.only(top: 3),
                 child: pw.Row(
-                  crossAxisAlignment: pw.CrossAxisAlignment.center,
+                  crossAxisAlignment: pw.CrossAxisAlignment.start,
                   children: [
-                    if (imagenes[p.pictogramaUrl] != null) ...[
-                      pw.Image(
-                        imagenes[p.pictogramaUrl]!,
-                        width: 22,
-                        height: 22,
+                    for (final p in lista)
+                      pw.Expanded(
+                        child: pw.Column(
+                          children: [
+                            if (imagenes[p.pictogramaUrl] != null)
+                              pw.Image(
+                                imagenes[p.pictogramaUrl]!,
+                                width: 42,
+                                height: 42,
+                              )
+                            else
+                              pw.SizedBox(height: 42),
+                            pw.SizedBox(height: 2),
+                            pw.Text(
+                              p.nombre,
+                              textAlign: pw.TextAlign.center,
+                              maxLines: 2,
+                              style: const pw.TextStyle(
+                                fontSize: 7.5,
+                                color: _texto,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                      pw.SizedBox(width: 4),
-                    ],
-                    pw.Expanded(
-                      child: pw.Text(
-                        p.nombre,
-                        style: const pw.TextStyle(fontSize: 9, color: _texto),
-                      ),
-                    ),
                   ],
                 ),
               ),

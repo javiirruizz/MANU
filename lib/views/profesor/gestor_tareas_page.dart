@@ -15,6 +15,7 @@ import '../widgets/pictograma_imagen.dart';
 import '../widgets/activar_plan_b_dialog.dart';
 import '../../models/plan_b.dart';
 import '../../models/tarea_predefinida.dart';
+import '../../data/arasaac_service.dart';
 
 enum TipoAsignacion { individual, grupal, clase, recurrente }
 
@@ -252,6 +253,39 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
 
     messenger.showSnackBar(
       const SnackBar(content: Text('Preparando el menú...')),
+    );
+
+    // Platos sin pictograma: se busca en ARASAAC por su nombre, como en la
+    // agenda, para que lo entiendan también los que aún no leen
+    final nombres = {
+      for (final lista in platos.values)
+        for (final p in lista)
+          if ((p.pictogramaUrl ?? '').isEmpty && p.nombre.trim().isNotEmpty)
+            p.nombre.trim(),
+    };
+    final encontrados = <String, String>{};
+    await Future.wait(
+      nombres.map((n) async {
+        try {
+          final id = await ArasaacService.instance.buscarId(n);
+          if (id != null) encontrados[n] = ArasaacService.urlImagen(id);
+        } catch (e) {
+          debugPrint('Pictograma de "$n" no encontrado: $e');
+        }
+      }),
+    );
+    platos.updateAll(
+      (_, lista) => [
+        for (final p in lista)
+          (p.pictogramaUrl ?? '').isEmpty &&
+                  encontrados[p.nombre.trim()] != null
+              ? PlatoPdf(
+                  etiqueta: p.etiqueta,
+                  nombre: p.nombre,
+                  pictogramaUrl: encontrados[p.nombre.trim()],
+                )
+              : p,
+      ],
     );
     try {
       final servicio = AgendaPdfService();
