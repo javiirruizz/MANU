@@ -28,6 +28,9 @@ class _PasarListaPageState extends State<PasarListaPage> {
   List<GrupoAula> _grupos = [];
   Map<String, RegistroAsistencia> _registros = {};
   StreamSubscription<Map<String, RegistroAsistencia>>? _sub;
+  // Menú de siempre de cada alumno (se usa si hoy no se ha elegido otro)
+  Map<String, TipoComida> _habituales = {};
+  StreamSubscription<Map<String, TipoComida>>? _subHabituales;
   int _actual = 0;
   bool _cargando = true;
   String? _error;
@@ -35,6 +38,9 @@ class _PasarListaPageState extends State<PasarListaPage> {
   @override
   void initState() {
     super.initState();
+    _subHabituales = _repo.streamMenusHabituales().listen((m) {
+      if (mounted) setState(() => _habituales = m);
+    }, onError: (_) {});
     _sub = _repo.streamDia(_hoy).listen((m) {
       if (mounted) setState(() => _registros = m);
     }, onError: (_) {});
@@ -44,6 +50,7 @@ class _PasarListaPageState extends State<PasarListaPage> {
   @override
   void dispose() {
     _sub?.cancel();
+    _subHabituales?.cancel();
     super.dispose();
   }
 
@@ -65,6 +72,10 @@ class _PasarListaPageState extends State<PasarListaPage> {
   }
 
   EstadoAsistencia? _estado(Usuario a) => _registros[a.id]?.estado;
+
+  /// Menú de hoy: el elegido hoy o, si no, el de siempre del alumno.
+  TipoComida _menuDe(Usuario a) =>
+      _registros[a.id]?.tipoComida ?? _habituales[a.id] ?? TipoComida.normal;
 
   Future<void> _marcar(
     Usuario a,
@@ -367,7 +378,7 @@ class _PasarListaPageState extends State<PasarListaPage> {
           const SizedBox(width: 10),
           // Elegir el menú es decir que está y come en el comedor
           SelectorTipoComida(
-            valor: _registros[a.id]?.tipoComida ?? TipoComida.normal,
+            valor: _menuDe(a),
             activo: e != EstadoAsistencia.ausente,
             onCambiar: (t) =>
                 _marcar(a, EstadoAsistencia.presente, aula, tipoComida: t),

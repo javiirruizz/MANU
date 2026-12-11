@@ -292,6 +292,18 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Menú de siempre de cada alumno en el comedor (sin gluten, triturado...)
+    match /menuHabitual/{alumnoId} {
+      allow read: if esProfesorOAdmin() || puedePasarLista();
+      allow create, update: if (esProfesorOAdmin() || puedePasarLista())
+        && request.resource.data.keys().hasOnly(['alumnoId', 'tipoComida', 'actualizadoPor'])
+        && request.resource.data.alumnoId == alumnoId
+        && request.resource.data.actualizadoPor == request.auth.uid;
+      // HU 47: la administración la vuelve a escribir al restaurar una copia
+      allow create, update: if esAdmin();
+      allow delete: if false;
+    }
+
     // HU 44 y 46: consentimientos de privacidad de cada alumno
     function camposConsentimiento(alumnoId) {
       return request.resource.data.keys().hasOnly(['alumnoId', 'permisos', 'actualizadoPor', 'actualizadoEn'])

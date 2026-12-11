@@ -12,7 +12,6 @@ import '../../models/tipo_comida.dart';
 import '../../models/usuario.dart';
 import '../../viewmodels/auth_view_model.dart';
 import '../widgets/avatar_usuario.dart';
-import '../widgets/selector_tipo_comida.dart';
 
 class AsistenciaHoyPage extends StatefulWidget {
   const AsistenciaHoyPage({super.key});
@@ -43,12 +42,18 @@ class _AsistenciaHoyPageState extends State<AsistenciaHoyPage> {
   List<Usuario> _alumnos = [];
   Map<String, RegistroAsistencia> _registros = {};
   StreamSubscription<Map<String, RegistroAsistencia>>? _sub;
+  // Menú de siempre de cada alumno (se usa si hoy no se ha elegido otro)
+  Map<String, TipoComida> _habituales = {};
+  StreamSubscription<Map<String, TipoComida>>? _subHabituales;
   bool _cargando = true;
   String? _error;
 
   @override
   void initState() {
     super.initState();
+    _subHabituales = _repo.streamMenusHabituales().listen((m) {
+      if (mounted) setState(() => _habituales = m);
+    }, onError: (_) {});
     _sub = _repo
         .streamDia(_hoy)
         .listen(
@@ -66,6 +71,7 @@ class _AsistenciaHoyPageState extends State<AsistenciaHoyPage> {
   @override
   void dispose() {
     _sub?.cancel();
+    _subHabituales?.cancel();
     super.dispose();
   }
 
@@ -115,6 +121,10 @@ class _AsistenciaHoyPageState extends State<AsistenciaHoyPage> {
 
   EstadoAsistencia? _estado(Usuario a) => _registros[a.id]?.estado;
 
+  /// Menú de hoy: el elegido hoy o, si no, el de siempre del alumno.
+  TipoComida _menuDe(Usuario a) =>
+      _registros[a.id]?.tipoComida ?? _habituales[a.id] ?? TipoComida.normal;
+
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
@@ -140,7 +150,7 @@ class _AsistenciaHoyPageState extends State<AsistenciaHoyPage> {
     // Raciones de cada tipo de menú (sin elegir cuenta como normal)
     final porTipo = <TipoComida, int>{};
     for (final a in comen) {
-      final t = _registros[a.id]?.tipoComida ?? TipoComida.normal;
+      final t = _menuDe(a);
       porTipo[t] = (porTipo[t] ?? 0) + 1;
     }
 
@@ -378,12 +388,39 @@ class _AsistenciaHoyPageState extends State<AsistenciaHoyPage> {
             ),
           ),
           const SizedBox(width: 10),
-          SelectorTipoComida(
-            valor: r?.tipoComida ?? TipoComida.normal,
-            activo: !ausente,
-            tamanoLetra: 16,
-            onCambiar: (t) =>
-                _marcar(a, EstadoAsistencia.presente, tipoComida: t),
+          // Solo se ve el menú que ha marcado el alumno encargado; aquí no
+          // se cambia
+          Semantics(
+            label: 'Menú: ${_menuDe(a).etiqueta}',
+            excludeSemantics: true,
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 54),
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              decoration: BoxDecoration(
+                color: ausente ? p.background : p.badge,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: ausente ? p.divider : p.primary),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.restaurant,
+                    size: 20,
+                    color: ausente ? p.textSoft : p.primary,
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    ausente ? 'No come' : _menuDe(a).etiqueta,
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                      color: ausente ? p.textSoft : p.textDark,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
           const SizedBox(width: 10),
           ausente

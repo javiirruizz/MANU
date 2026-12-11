@@ -40,6 +40,7 @@ class CopiaSeguridadRepository {
     'menus',
     'tareas',
     'asistencia',
+    'menuHabitual',
     'aulas',
     'contingencias',
     'incidenciasLogisticas',

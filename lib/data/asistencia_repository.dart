@@ -130,7 +130,27 @@ class AsistenciaRepository {
           // Si no se dice el menú, se queda el que ya tenía
           if (tipoComida != null) 'tipoComida': tipoComida.name,
         }, SetOptions(merge: true));
+
+    // El menú elegido pasa a ser el de siempre: un alumno sin gluten lo
+    // será todos los días y así no hay que elegirlo cada vez
+    if (tipoComida != null) {
+      await _db.collection('menuHabitual').doc(alumno.id).set({
+        'alumnoId': alumno.id,
+        'tipoComida': tipoComida.name,
+        'actualizadoPor': autor.id,
+      });
+    }
   }
+
+  /// Menú de siempre de cada alumno (id de alumno → tipo), en tiempo real.
+  Stream<Map<String, TipoComida>> streamMenusHabituales() => _db
+      .collection('menuHabitual')
+      .snapshots()
+      .map(
+        (snap) => {
+          for (final d in snap.docs) d.id: TipoComida.desde(d['tipoComida']),
+        },
+      );
 
   /// Aulas del día con sus alumnos, deducidas de las tareas.
   Future<List<GrupoAula>> gruposDelDia(DateTime dia) async {
