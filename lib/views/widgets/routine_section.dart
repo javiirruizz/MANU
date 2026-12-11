@@ -152,7 +152,11 @@ class _RoutineSectionState extends State<RoutineSection> {
                     icono: Icons.add_rounded,
                     texto: 'Nueva tarea',
                     fondo: p.badge,
-                    onTap: () => mostrarCrearTarea(context, alumno: usuario, favoritas: vm.favoritas),
+                    onTap: () => mostrarCrearTarea(
+                      context,
+                      alumno: usuario,
+                      favoritas: vm.favoritas,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -212,10 +216,13 @@ class _RoutineSectionState extends State<RoutineSection> {
 
     final tareas = vm.tasks;
     if (tareas.isEmpty) {
-      final esTiempoLibre = vm.tiempoLibreHabilitado && vm.franja == FranjaDia.tarde;
+      final esTiempoLibre =
+          vm.tiempoLibreHabilitado && vm.franja == FranjaDia.tarde;
       return Center(
         child: Text(
-          esTiempoLibre ? 'Esta tarde es tu tiempo libre.' : _vacios[vm.filtro]!,
+          esTiempoLibre
+              ? 'Esta tarde es tu tiempo libre.'
+              : _vacios[vm.filtro]!,
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: context.letra(Letra.normal),
@@ -660,10 +667,7 @@ class TareaCard extends StatelessWidget {
         ),
         child: LayoutBuilder(
           builder: (context, c) {
-            final picto = math.min(
-              c.maxWidth * 0.62,
-              c.maxHeight * 0.23,
-            );
+            final picto = math.min(c.maxWidth * 0.62, c.maxHeight * 0.23);
             final altoBoton = context.medida(76);
 
             return Column(
@@ -827,19 +831,6 @@ class TareaCard extends StatelessWidget {
             height: 1.1,
           ),
         ),
-        if (tarea.descripcion.isNotEmpty) ...[
-          const SizedBox(height: 4),
-          Text(
-            tarea.descripcion,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: context.letra(Letra.detalle),
-              color: p.textSoft,
-            ),
-          ),
-        ],
         const SizedBox(height: 8),
         if (actual && !completada)
           Container(

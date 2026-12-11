@@ -128,51 +128,17 @@ class _BotonAvisosState extends State<BotonAvisos>
                   horizontal: context.medida(16),
                   vertical: context.medida(14),
                 ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      sinLeer > 0
-                          ? Icons.notifications_active
-                          : Icons.notifications_none,
-                      color: sinLeer > 0 ? p.orange : p.textDark,
-                      size: context.medida(34),
-                    ),
-                    if (sinLeer > 0) ...[
-                      const SizedBox(width: 8),
-                      _Contador(numero: sinLeer),
-                    ],
-                  ],
+                child: Icon(
+                  sinLeer > 0
+                      ? Icons.notifications_active
+                      : Icons.notifications_none,
+                  color: sinLeer > 0 ? p.orange : p.textDark,
+                  size: context.medida(34),
                 ),
               ),
             ),
           );
         },
-      ),
-    );
-  }
-}
-
-class _Contador extends StatelessWidget {
-  const _Contador({required this.numero});
-
-  final int numero;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
-      decoration: BoxDecoration(
-        color: context.palette.orange,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Text(
-        '$numero',
-        style: TextStyle(
-          color: Colors.white,
-          fontSize: context.letra(Letra.detalle),
-          fontWeight: FontWeight.w800,
-        ),
       ),
     );
   }

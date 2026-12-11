@@ -102,7 +102,8 @@ void main() {
         await tester.pump();
         await tester.pump();
 
-        expect(find.text('1'), findsOneWidget);
+        expect(find.byIcon(Icons.notifications_active), findsOneWidget);
+      expect(find.text('1'), findsNothing);
         expect(find.byType(AlertDialog), findsNothing);
         expect(f.voz.leidos, ['Tienes un aviso nuevo: Excursión']);
 
