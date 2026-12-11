@@ -79,7 +79,7 @@ service cloud.firestore {
       allow update: if esAdmin() || (
         // El propio usuario (HU 21.1: sus tareas favoritas)
         request.auth.uid == id && activo() && favoritasValidas() &&
-        soloCambia(['debeCambiarPassword', 'fotoUrl', 'preferenciaVisualizacion', 'tareasFavoritas'])
+        soloCambia(['debeCambiarPassword', 'fotoUrl', 'preferenciaVisualizacion', 'tareasFavoritas', 'temaInterfaz', 'altoContraste'])
       ) || (
         // Profesorado: permisos, favoritas y acceso a Mi tiempo libre (HU 45) de alumnos y exalumnos
         esProfesorOAdmin() && rolConAgenda(resource.data.rol) &&
@@ -172,6 +172,8 @@ service cloud.firestore {
       allow create, update: if activo()
         && request.resource.data.alumnoId == request.auth.uid
         && id.matches(request.auth.uid + '_.*');
+      // HU 47: la administración la vuelve a escribir al restaurar una copia
+      allow create, update: if esAdmin();
       allow delete: if esProfesorOAdmin();
     }
 
@@ -271,6 +273,8 @@ service cloud.firestore {
       allow create, update: if (esProfesorOAdmin() || puedePasarLista())
         && request.resource.data.registradoPor == request.auth.uid
         && id == request.resource.data.dia + '_' + request.resource.data.alumnoId;
+      // HU 47: la administración la vuelve a escribir al restaurar una copia
+      allow create, update: if esAdmin();
 
       allow delete: if false;
     }
@@ -295,6 +299,11 @@ service cloud.firestore {
       allow read: if esProfesorOAdmin() || esSuHijo(alumnoId);
       allow create, update: if camposConsentimiento(alumnoId)
         && (esSuHijo(alumnoId) || (esAdmin() && soloRevoca()));
+      // HU 47: al restaurar, la administración vuelve a poner lo que decidió la familia
+      allow create, update: if esAdmin()
+        && request.resource.data.keys().hasOnly(['alumnoId', 'permisos', 'actualizadoPor', 'actualizadoEn'])
+        && request.resource.data.alumnoId == alumnoId
+        && request.resource.data.get('actualizadoPor', '') != request.auth.uid;
       allow delete: if false;
     }
 
@@ -303,7 +312,10 @@ service cloud.firestore {
       allow read: if esAdmin() || (esFamiliar() && esSuHijo(resource.data.alumnoId));
       allow create: if request.resource.data.porId == request.auth.uid
         && (esAdmin() || esSuHijo(request.resource.data.alumnoId));
-      allow update, delete: if false;
+      // HU 47: al restaurar se puede volver a crear tal cual, pero nunca cambiar
+      allow create: if esAdmin();
+      allow update: if esAdmin() && request.resource.data == resource.data;
+      allow delete: if false;
     }
 
     // HU 47: copias de seguridad, solo la administración

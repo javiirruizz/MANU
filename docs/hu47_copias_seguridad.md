@@ -13,6 +13,13 @@
 - **Sin corromper**: tras guardar, la copia se vuelve a leer y se compara su
   huella; al descargarla se comprueba otra vez.
 - **Descarga**: botón de descarga en cada copia correcta (archivo `.json`).
+- **Restaurar**: en la misma página, *Restaurar la última copia* (busca sola la
+  copia buena más reciente) o *Restaurar desde archivo* (un `.json` descargado,
+  por si no se quiere la última o se ha perdido el proyecto). Pide confirmación,
+  comprueba la huella y, antes de tocar nada, guarda una copia *Antes de
+  restaurar* con lo que hay ahora, para poder deshacerlo. Los documentos de la
+  copia sustituyen a los actuales; los creados después se quedan. No restaura
+  las cuentas de inicio de sesión (Firebase Authentication), solo los datos.
 
 ## Dónde se guarda y por qué
 

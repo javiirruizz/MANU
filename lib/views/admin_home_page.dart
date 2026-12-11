@@ -285,7 +285,7 @@ class AdminHomePage extends StatelessWidget {
         AccesoPanel(
           icono: Icons.backup_outlined,
           titulo: 'Copias de seguridad',
-          detalle: 'Cada 15 días y manuales',
+          detalle: 'Hacer y restaurar copias',
           fondo: p.cardTint,
           color: p.primary,
           onTap: () => Navigator.of(context).push(
