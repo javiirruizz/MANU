@@ -196,6 +196,28 @@ class TareaRepository {
     });
   }
 
+  /// HU 38: añade al alumno invitado a la actividad de ocio para que se
+  /// sincronice automáticamente en su agenda personal en tiempo real.
+  Future<bool> aceptarInvitacionOcio({
+    required String tareaId,
+    required String alumnoId,
+  }) async {
+    final db = _firestore;
+    if (db == null || tareaId.isEmpty || alumnoId.isEmpty) return false;
+    final ref = db.collection('tareas').doc(tareaId);
+    final doc = await ref.get();
+    if (!doc.exists || doc.data() == null) return false;
+    final data = doc.data()!;
+    final alumnoIds = List<String>.from(data['alumnoIds'] ?? const []);
+    if (alumnoIds.contains(alumnoId)) return true;
+    final invitadosIds = List<String>.from(data['invitadosIds'] ?? const []);
+    if (!invitadosIds.contains(alumnoId)) return false;
+    await ref.update({
+      'alumnoIds': FieldValue.arrayUnion([alumnoId]),
+    });
+    return true;
+  }
+
   /// Tareas del alumno para un día, en tiempo real.
   /// Filtramos la fecha en cliente para no necesitar un índice compuesto.
   Stream<List<Tarea>> streamTareasAlumno(String alumnoId, DateTime fecha) {
