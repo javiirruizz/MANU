@@ -4,6 +4,7 @@ class Notificacion {
   static const String tipoAviso = 'aviso';
   static const String tipoAutorizacionActividad = 'autorizacion_actividad';
   static const String tipoAutorizacionPermitida = 'autorizacion_permitida';
+  static const String tipoInvitacionOcio = 'invitacion_ocio';
 
   String idNotificacion;
   String idTarea;
@@ -32,6 +33,9 @@ class Notificacion {
   String? autorizadoPorId;
   DateTime? fechaAutorizacion;
 
+  // Estado de invitaciones a actividades de ocio (HU 37.2 / HU 38)
+  String? estadoInvitacion; // 'pendiente', 'aceptada', 'rechazada'
+
   Notificacion({
     required this.idNotificacion,
     this.idTarea = '',
@@ -55,6 +59,7 @@ class Notificacion {
     this.estadoAutorizacion,
     this.autorizadoPorId,
     this.fechaAutorizacion,
+    this.estadoInvitacion,
   }) : hora = hora ?? fecha;
 
   bool estaLeidaPor(String usuarioId) => leidaPor.contains(usuarioId);
@@ -64,6 +69,11 @@ class Notificacion {
   bool get estaDenegada => estadoAutorizacion == 'denegado';
   bool get estaPendienteAutorizacion =>
       esSolicitudAutorizacion && !estaPermitida && !estaDenegada;
+
+  bool get esInvitacionOcio => tipo == tipoInvitacionOcio;
+  bool get estaPendienteInvitacion =>
+      esInvitacionOcio &&
+      (estadoInvitacion == null || estadoInvitacion == 'pendiente');
 
   static DateTime _parseFecha(dynamic val) {
     if (val is Timestamp) return val.toDate();
@@ -102,6 +112,7 @@ class Notificacion {
       estadoAutorizacion: json['estadoAutorizacion'] as String?,
       autorizadoPorId: json['autorizadoPorId'] as String?,
       fechaAutorizacion: _parseFechaOpcional(json['fechaAutorizacion']),
+      estadoInvitacion: json['estadoInvitacion'] as String?,
     );
   }
 
@@ -134,6 +145,7 @@ class Notificacion {
       if (autorizadoPorId != null) 'autorizadoPorId': autorizadoPorId,
       if (fechaAutorizacion != null)
         'fechaAutorizacion': Timestamp.fromDate(fechaAutorizacion!),
+      if (estadoInvitacion != null) 'estadoInvitacion': estadoInvitacion,
     };
   }
 

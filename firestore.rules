@@ -256,6 +256,18 @@ service cloud.firestore {
         request.resource.data.get('idAlumnos', []).size() == 1 &&
         request.resource.data.get('idAlumnos', []).hasOnly(perfil().get('alumnoIds', [])) &&
         request.resource.data.get('idFamiliares', []).size() == 0
+      ) || (
+        // HU 37.2: invitación a una actividad de ocio dentro de la red autorizada
+        puedeUsarTiempoLibre() &&
+        request.resource.data.get('tipo', '') == 'invitacion_ocio' &&
+        request.resource.data.get('emisorId', '') == request.auth.uid &&
+        request.resource.data.get('idFamiliares', []).size() == 0 &&
+        request.resource.data.get('idAlumnos', []).size() == 1 &&
+        request.resource.data.idAlumnos[0] != request.auth.uid &&
+        (
+          perfil().get('amigosIds', []).size() == 0 ||
+          request.resource.data.idAlumnos[0] in perfil().get('amigosIds', [])
+        )
       );
 
       allow delete: if esProfesorOAdmin();

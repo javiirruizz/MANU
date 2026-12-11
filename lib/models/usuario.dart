@@ -223,6 +223,15 @@ class Usuario {
   bool get puedeGestionarRedTiempoLibre =>
       esAdministrador || rol == RolUsuario.profesor;
 
+  /// HU 37.2: indica si [otro] pertenece a la red cerrada y autorizada de
+  /// amigos a los que este alumno puede invitar a sus actividades de ocio.
+  bool puedeInvitarA(Usuario otro) {
+    if (!puedeUsarTiempoLibre) return false;
+    if (otro.id == id || !otro.puedeUsarTiempoLibre) return false;
+    if (amigosIds.isNotEmpty && !amigosIds.contains(otro.id)) return false;
+    return true;
+  }
+
   /// Solo los alumnos dependen del consentimiento de su familia (RGPD).
   bool get necesitaConsentimientoFamiliar => rol == RolUsuario.alumno;
 

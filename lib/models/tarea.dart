@@ -104,6 +104,7 @@ class Tarea {
     this.valoracionesPlanB = const {},
     this.requiereAutorizacion = false,
     this.autorizaciones = const {},
+    this.invitadosIds = const [],
   });
 
   /// Horario escolar lectivo de referencia: lunes a viernes, de 08:30 a 14:00.
@@ -198,6 +199,7 @@ class Tarea {
   requiereAutorizacion; // Actividad colectiva fuera del horario (HU 42)
   final Map<String, AutorizacionAlumno>
   autorizaciones; // idAlumno -> consentimiento familiar (HU 42)
+  final List<String> invitadosIds; // Amigos invitados en ocio (HU 37.2)
 
   bool get esFueraDeHorarioEscolar =>
       esFueraHorarioEscolar(horaInicio, horaFinal);
@@ -331,6 +333,7 @@ class Tarea {
     Map<String, Map<String, ValoracionPlanB>>? valoracionesPlanB,
     bool? requiereAutorizacion,
     Map<String, AutorizacionAlumno>? autorizaciones,
+    List<String>? invitadosIds,
   }) {
     return Tarea(
       id: id ?? this.id,
@@ -359,6 +362,7 @@ class Tarea {
       valoracionesPlanB: valoracionesPlanB ?? this.valoracionesPlanB,
       requiereAutorizacion: requiereAutorizacion ?? this.requiereAutorizacion,
       autorizaciones: autorizaciones ?? this.autorizaciones,
+      invitadosIds: invitadosIds ?? this.invitadosIds,
     );
   }
 
@@ -498,6 +502,7 @@ class Tarea {
       valoracionesPlanB: valoracionesPlanB,
       requiereAutorizacion: m['requiereAutorizacion'] as bool? ?? false,
       autorizaciones: autorizaciones,
+      invitadosIds: List<String>.from(m['invitadosIds'] ?? []),
     );
   }
 
@@ -653,5 +658,6 @@ class Tarea {
       'autorizaciones': {
         for (final e in autorizaciones.entries) e.key: e.value.toMap(),
       },
+    if (invitadosIds.isNotEmpty) 'invitadosIds': invitadosIds,
   };
 }
