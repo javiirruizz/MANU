@@ -4,6 +4,7 @@ import '../../core/app_theme.dart';
 import '../../core/tamanos.dart';
 import '../../data/audio_service.dart';
 import '../../data/notificacion_repository.dart';
+import '../../data/tarea_repository.dart';
 import '../../models/notificacion.dart';
 import '../../models/usuario.dart';
 import '../notificaciones_page.dart';
@@ -21,6 +22,7 @@ class BotonAvisos extends StatefulWidget {
     required this.usuario,
     this.servicio,
     this.audio,
+    this.tareaRepository,
   });
 
   final Usuario usuario;
@@ -28,6 +30,7 @@ class BotonAvisos extends StatefulWidget {
   /// Solo para pruebas: servicios alternativos.
   final NotificacionService? servicio;
   final AudioService? audio;
+  final TareaRepository? tareaRepository;
 
   /// Ida y vuelta lenta: unos 5 segundos por parpadeo completo.
   static const duracionParpadeo = Duration(milliseconds: 2500);
@@ -74,7 +77,16 @@ class _BotonAvisosState extends State<BotonAvisos>
         .toList();
     _anunciados.addAll(nuevos.map((n) => n.idNotificacion));
     if (nuevos.isNotEmpty) {
-      _audio.leerTexto('Tienes un aviso nuevo: ${nuevos.first.titulo}');
+      final primero = nuevos.first;
+      if (primero.esInvitacionOcio) {
+        _audio.leerTexto(
+          'Tienes una invitación nueva de ${primero.emisorNombre ?? 'un amigo'}: ${primero.titulo}',
+        );
+      } else if (primero.esRespuestaInvitacionOcio) {
+        _audio.leerTexto('Tienes una respuesta a tu plan: ${primero.titulo}');
+      } else {
+        _audio.leerTexto('Tienes un aviso nuevo: ${primero.titulo}');
+      }
       _mostrarFoco();
     }
   }
@@ -112,7 +124,12 @@ class _BotonAvisosState extends State<BotonAvisos>
   void _abrirBandeja() {
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => NotificacionesPage(alumno: widget.usuario),
+        builder: (_) => NotificacionesPage(
+          alumno: widget.usuario,
+          servicio: widget.servicio,
+          tareaRepository: widget.tareaRepository,
+          audio: widget.audio,
+        ),
       ),
     );
   }

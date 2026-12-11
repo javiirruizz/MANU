@@ -445,6 +445,36 @@ class _TarjetaOcio extends StatelessWidget {
                         ),
                       ),
                     ),
+                    if (!propia)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: p.badge,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.people_outline_rounded,
+                              size: context.medida(20),
+                              color: p.primary,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              'Plan compartido',
+                              style: TextStyle(
+                                fontSize: context.letra(Letra.detalle),
+                                fontWeight: FontWeight.w700,
+                                color: p.primary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     if (tarea.invitadosIds.isNotEmpty)
                       Container(
                         padding: const EdgeInsets.symmetric(
