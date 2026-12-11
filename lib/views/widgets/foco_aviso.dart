@@ -1,8 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Al llegar un aviso: la pantalla se oscurece un poco y un círculo señala la
-/// campana para que el alumno se fije en ella. Se quita al tocar en cualquier
-/// sitio; si toca dentro del círculo, además abre los avisos.
+/// Al llegar un aviso: la pantalla se oscurece y la campana se queda a la
+/// vista, en un hueco transparente con su misma forma, para que el alumno se
+/// fije en ella. Se quita al tocar en cualquier sitio; si toca la campana,
+/// además abre los avisos.
 class FocoAviso extends StatelessWidget {
   const FocoAviso({
     super.key,
@@ -16,10 +17,16 @@ class FocoAviso extends StatelessWidget {
   final VoidCallback onCerrar;
   final VoidCallback onAbrir;
 
-  /// Margen del círculo alrededor de la campana.
-  static const margen = 18.0;
+  /// Espacio transparente alrededor de la campana.
+  static const margen = 6.0;
 
-  double get radio => objetivo.longestSide / 2 + margen;
+  /// Las mismas esquinas que el botón de la campana.
+  static const radioEsquinas = 14.0 + margen;
+
+  RRect get hueco => RRect.fromRectAndRadius(
+    objetivo.inflate(margen),
+    const Radius.circular(radioEsquinas),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -29,36 +36,33 @@ class FocoAviso extends StatelessWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTapUp: (detalles) {
-          final dentro =
-              (detalles.globalPosition - objetivo.center).distance <= radio;
+          final enLaCampana = hueco.contains(detalles.globalPosition);
           onCerrar();
-          if (dentro) {
+          if (enLaCampana) {
             onAbrir();
           }
         },
         child: CustomPaint(
           size: Size.infinite,
-          painter: _PintorFoco(centro: objetivo.center, radio: radio),
+          painter: _PintorFoco(hueco: hueco),
         ),
       ),
     );
   }
 }
 
-/// Fondo translúcido con un agujero redondo donde se ve la campana.
+/// Fondo oscuro translúcido con un hueco transparente donde está la campana.
 class _PintorFoco extends CustomPainter {
-  _PintorFoco({required this.centro, required this.radio});
+  _PintorFoco({required this.hueco});
 
-  final Offset centro;
-  final double radio;
+  final RRect hueco;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final circulo = Rect.fromCircle(center: centro, radius: radio);
     final fondo = Path.combine(
       PathOperation.difference,
       Path()..addRect(Offset.zero & size),
-      Path()..addOval(circulo),
+      Path()..addRRect(hueco),
     );
     canvas.drawPath(
       fondo,
@@ -67,6 +71,5 @@ class _PintorFoco extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_PintorFoco antes) =>
-      antes.centro != centro || antes.radio != radio;
+  bool shouldRepaint(_PintorFoco antes) => antes.hueco != hueco;
 }

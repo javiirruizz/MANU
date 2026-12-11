@@ -114,6 +114,11 @@ void main() {
         await tester.pump();
         await tester.pump();
         expect(find.byType(FocoAviso), findsOneWidget);
+        // El hueco transparente está justo encima de la campana
+        final foco = tester.widget<FocoAviso>(find.byType(FocoAviso));
+        final campana = tester.getRect(find.byType(BotonAvisos));
+        expect(foco.hueco.outerRect.contains(campana.topLeft), isTrue);
+        expect(foco.hueco.outerRect.contains(campana.bottomRight), isTrue);
 
         // Toca lejos de la campana: se quita el fondo y no se abre nada
         await tester.tapAt(const Offset(700, 500));
