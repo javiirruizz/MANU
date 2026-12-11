@@ -19,6 +19,7 @@ import 'pictograma_imagen.dart';
 import 'propuesta_plan_b_dialog.dart';
 import 'reproductor_audio.dart';
 import 'reproductor_video.dart';
+import 'tarea_ocio_dialog.dart';
 import 'valoracion_dialog.dart';
 
 /// Horario del día: es la parte principal de la pantalla.
@@ -149,11 +150,14 @@ class _RoutineSectionState extends State<RoutineSection> {
                 icono: Icons.add_rounded,
                 texto: 'Nueva tarea',
                 fondo: p.badge,
-                onTap: () => mostrarCrearTarea(
-                  context,
-                  alumno: usuario,
-                  favoritas: vm.favoritas,
-                ),
+                onTap: () =>
+                    vm.tiempoLibreHabilitado && vm.franja == FranjaDia.tarde
+                    ? mostrarTareaOcio(context, vm: vm, diaInicial: vm.hoy)
+                    : mostrarCrearTarea(
+                        context,
+                        alumno: usuario,
+                        favoritas: vm.favoritas,
+                      ),
               ),
             ),
             const SizedBox(height: 12),

@@ -53,6 +53,15 @@ class TopBar extends StatelessWidget {
                         onTap: () => agenda.setVista(VistaAgenda.semanal),
                       ),
                     ),
+                  // HU 37.1 y HU 45: módulo "Mi tiempo libre"
+                  if (agenda.tiempoLibreHabilitado)
+                    Expanded(
+                      child: _TabItem(
+                        label: 'Mi tiempo libre',
+                        selected: agenda.vista == VistaAgenda.tiempoLibre,
+                        onTap: () => agenda.setVista(VistaAgenda.tiempoLibre),
+                      ),
+                    ),
                 ],
               ),
             ),

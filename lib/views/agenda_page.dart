@@ -11,6 +11,7 @@ import '../viewmodels/agenda_view_model.dart';
 import '../viewmodels/auth_view_model.dart';
 import '../core/tamanos.dart';
 import 'widgets/date_bar.dart';
+import 'widgets/mi_tiempo_libre_section.dart';
 import 'widgets/routine_section.dart';
 import 'widgets/top_bar.dart';
 import 'widgets/vista_semanal.dart';
@@ -51,8 +52,7 @@ class AgendaPage extends StatelessWidget {
       ),
       child: Builder(
         builder: (context) {
-          final semanal =
-              context.watch<AgendaViewModel>().vista == VistaAgenda.semanal;
+          final vista = context.watch<AgendaViewModel>().vista;
           return Scaffold(
             body: SafeArea(
               child: Padding(
@@ -109,8 +109,10 @@ class AgendaPage extends StatelessWidget {
                     const TopBar(),
                     const SizedBox(height: 10),
 
-                    if (semanal)
+                    if (vista == VistaAgenda.semanal)
                       const Expanded(child: VistaSemanal())
+                    else if (vista == VistaAgenda.tiempoLibre)
+                      const Expanded(child: MiTiempoLibreSection())
                     else ...[
                       Row(
                         children: [
@@ -126,7 +128,7 @@ class AgendaPage extends StatelessWidget {
                                   Navigator.of(context).push(
                                     MaterialPageRoute(
                                       builder: (_) =>
-                                          PasarListaPage(yo: usuario!),
+                                          PasarListaPage(yo: usuario),
                                     ),
                                   );
                                 },
