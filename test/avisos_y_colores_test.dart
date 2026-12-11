@@ -11,6 +11,7 @@ import 'package:manu/models/tarea_favorita.dart';
 import 'package:manu/models/usuario.dart';
 import 'package:manu/viewmodels/theme_view_model.dart';
 import 'package:manu/views/widgets/boton_avisos.dart';
+import 'package:manu/views/widgets/foco_aviso.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Avisos en un stream controlado por la prueba.
@@ -95,6 +96,42 @@ void main() {
     });
 
     testWidgets(
+      'al llegar un aviso se oscurece la pantalla y se quita al tocar en cualquier sitio',
+      (tester) async {
+        final f = await mostrar(tester);
+        f.avisos.controlador.add([
+          aviso('a1', leidaPor: const ['alum_1']),
+        ]);
+        await tester.pump();
+        await tester.pump();
+        expect(find.byType(FocoAviso), findsNothing);
+
+        f.avisos.controlador.add([
+          aviso('a1', leidaPor: const ['alum_1']),
+          aviso('a2'),
+        ]);
+        await tester.pump();
+        await tester.pump();
+        await tester.pump();
+        expect(find.byType(FocoAviso), findsOneWidget);
+
+        // Toca lejos de la campana: se quita el fondo y no se abre nada
+        await tester.tapAt(const Offset(700, 500));
+        await tester.pump();
+        expect(find.byType(FocoAviso), findsNothing);
+        expect(find.byType(BotonAvisos), findsOneWidget);
+
+        // El mismo aviso no vuelve a oscurecer la pantalla
+        f.avisos.controlador.add([aviso('a2')]);
+        await tester.pump();
+        await tester.pump();
+        expect(find.byType(FocoAviso), findsNothing);
+
+        await tester.pumpWidget(const SizedBox());
+      },
+    );
+
+    testWidgets(
       'con un aviso nuevo parpadea despacio en naranja clarito y lo dice en voz alta',
       (tester) async {
         final f = await mostrar(tester);
@@ -103,7 +140,7 @@ void main() {
         await tester.pump();
 
         expect(find.byIcon(Icons.notifications_active), findsOneWidget);
-      expect(find.text('1'), findsOneWidget);
+        expect(find.text('1'), findsNothing);
         expect(find.byType(AlertDialog), findsNothing);
         expect(f.voz.leidos, ['Tienes un aviso nuevo: Excursión']);
 
