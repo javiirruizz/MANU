@@ -88,7 +88,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
 
-      expect(find.text('Avisos'), findsOneWidget);
+      expect(find.byIcon(Icons.notifications_none), findsOneWidget);
       expect(find.byType(AlertDialog), findsNothing);
       expect(fondo(tester), isNot(colorAvisoPendiente));
       expect(f.voz.leidos, isEmpty);

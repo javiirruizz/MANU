@@ -8,7 +8,7 @@ import 'boton_avisos.dart';
 import '../../core/app_theme.dart'; // Importante para context.palette
 import '../../core/tamanos.dart';
 
-/// Barra superior: logo, pestañas, el botón de avisos y el de "Mi espacio".
+/// Barra superior: pestañas Hoy / Semana, el botón de avisos y el de "Mi espacio".
 class TopBar extends StatelessWidget {
   const TopBar({super.key});
 
@@ -26,17 +26,6 @@ class TopBar extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const SizedBox(width: 6),
-          Text(
-            'Mi Agenda',
-            style: TextStyle(
-              // Sin const
-              fontSize: context.letra(Letra.destacado),
-              fontWeight: FontWeight.w800,
-              color: context.palette.primary, // Cambio dinámico
-            ),
-          ),
-          const SizedBox(width: 28),
           Expanded(
             child: Container(
               padding: const EdgeInsets.all(4),

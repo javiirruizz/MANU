@@ -30,9 +30,9 @@ class BotonPerfil extends StatelessWidget {
       excludeSemantics: true,
       child: Material(
         color: p.tabTrack,
-        borderRadius: BorderRadius.circular(40),
+        borderRadius: BorderRadius.circular(14),
         child: InkWell(
-          borderRadius: BorderRadius.circular(40),
+          borderRadius: BorderRadius.circular(14),
           onTap: () => mostrarMenuPerfil(context),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(6, 6, 18, 6),

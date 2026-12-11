@@ -119,9 +119,9 @@ class _BotonAvisosState extends State<BotonAvisos>
               : (quietas ? 1.0 : Curves.easeInOut.transform(_parpadeo.value));
           return Material(
             color: Color.lerp(p.tabTrack, colorAvisoPendiente, t),
-            borderRadius: BorderRadius.circular(40),
+            borderRadius: BorderRadius.circular(14),
             child: InkWell(
-              borderRadius: BorderRadius.circular(40),
+              borderRadius: BorderRadius.circular(14),
               onTap: _abrirBandeja,
               child: Padding(
                 padding: EdgeInsets.symmetric(
@@ -137,15 +137,6 @@ class _BotonAvisosState extends State<BotonAvisos>
                           : Icons.notifications_none,
                       color: sinLeer > 0 ? p.orange : p.textDark,
                       size: context.medida(34),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      'Avisos',
-                      style: TextStyle(
-                        fontSize: context.letra(Letra.normal),
-                        fontWeight: FontWeight.w800,
-                        color: p.textDark,
-                      ),
                     ),
                     if (sinLeer > 0) ...[
                       const SizedBox(width: 8),
