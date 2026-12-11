@@ -14,6 +14,7 @@ import '../../core/app_theme.dart';
 import '../widgets/pictograma_imagen.dart';
 import '../widgets/activar_plan_b_dialog.dart';
 import '../../models/plan_b.dart';
+import '../../models/tarea_predefinida.dart';
 
 enum TipoAsignacion { individual, grupal, clase, recurrente }
 
@@ -167,6 +168,106 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
         pictogramaUrl: _urlPlato(m.postre),
       ),
     ];
+  }
+
+  /// Menú del comedor de un mes entero para imprimirlo o guardarlo en PDF
+  /// (lo reparte luego el alumno con la tarea "Repartir el menú del mes").
+  Future<void> _menuDelMes() async {
+    final hoy = DateTime.now();
+    final meses = [
+      DateTime(hoy.year, hoy.month),
+      DateTime(hoy.year, hoy.month + 1),
+    ];
+    var mes = meses.first;
+    final imprimir = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialog) => AlertDialog(
+          title: const Text('Menú del mes'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('¿De qué mes quieres el menú?'),
+              const SizedBox(height: 12),
+              SegmentedButton<DateTime>(
+                segments: [
+                  for (final m in meses)
+                    ButtonSegment(
+                      value: m,
+                      label: Text(
+                        m.month == hoy.month ? 'Este mes' : 'El mes que viene',
+                      ),
+                    ),
+                ],
+                selected: {mes},
+                onSelectionChanged: (v) => setDialog(() => mes = v.first),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancelar'),
+            ),
+            OutlinedButton.icon(
+              onPressed: () => Navigator.pop(ctx, false),
+              icon: const Icon(Icons.picture_as_pdf_outlined),
+              label: const Text('Guardar PDF'),
+            ),
+            FilledButton.icon(
+              onPressed: () => Navigator.pop(ctx, true),
+              icon: const Icon(Icons.print_outlined),
+              label: const Text('Imprimir'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (imprimir == null || !mounted) return;
+
+    final messenger = ScaffoldMessenger.of(context);
+    final comedorId =
+        widget.alumnos
+            .where((a) => a.id == _filtroAlumnoId)
+            .map((a) => a.comedorId)
+            .firstOrNull ??
+        'comedor_principal';
+
+    // Se piden los menús semana a semana, desde el lunes de la primera
+    final platos = <DateTime, List<PlatoPdf>>{};
+    final ultimo = DateTime(mes.year, mes.month + 1, 0);
+    var lunes = _lunesDe(mes);
+    while (!lunes.isAfter(ultimo) && widget.onObtenerMenusSemana != null) {
+      try {
+        for (final m in await widget.onObtenerMenusSemana!(comedorId, lunes)) {
+          platos[DateTime(m.fecha.year, m.fecha.month, m.fecha.day)] =
+              _platosPdf(m);
+        }
+      } catch (e) {
+        debugPrint('Menú de la semana $lunes no cargado: $e');
+      }
+      lunes = DateTime(lunes.year, lunes.month, lunes.day + 7);
+    }
+
+    messenger.showSnackBar(
+      const SnackBar(content: Text('Preparando el menú...')),
+    );
+    try {
+      final servicio = AgendaPdfService();
+      final bytes = await servicio.generarMenuMensual(mes: mes, platos: platos);
+      final archivo = 'menu_${mes.year}-${mes.month}';
+      if (imprimir) {
+        await servicio.imprimir(bytes, archivo);
+      } else {
+        await servicio.compartir(bytes, archivo);
+      }
+    } catch (e, st) {
+      debugPrint('Error PDF menú: $e\n$st');
+      messenger.showSnackBar(
+        SnackBar(content: Text('No se pudo generar el menú: $e')),
+      );
+    }
   }
 
   Future<void> _exportar({required bool imprimir}) async {
@@ -372,6 +473,25 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
     for (var i = 0; i < lista.length; i++) lista[i].copyWith(orden: i + 1),
   ];
 
+  /// Rellena el formulario con una tarea del centro ya hecha (reprografía,
+  /// repartir el menú, guía de la visita). Solo falta elegir alumnos y hora.
+  void _usarPredefinida(TareaPredefinida t) {
+    final base = DateTime.now().microsecondsSinceEpoch;
+    setState(() {
+      _nombreCtrl.text = t.nombre;
+      _descCtrl.text = t.descripcion;
+      _aulaCtrl.text = t.aula;
+      _pasos = [
+        for (var i = 0; i < t.pasos.length; i++)
+          Paso(
+            id: 'paso_${base}_${i + 1}',
+            descripcion: t.pasos[i],
+            orden: i + 1,
+          ),
+      ];
+    });
+  }
+
   void _agregarPaso() {
     final texto = _nuevoPasoCtrl.text.trim();
     if (texto.isEmpty) return;
@@ -530,6 +650,11 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
             ),
             tooltip: 'Guardar PDF',
             onPressed: () => _exportar(imprimir: false),
+          ),
+          IconButton(
+            icon: Icon(Icons.restaurant_menu, color: p.primary, size: 28),
+            tooltip: 'Imprimir el menú del mes',
+            onPressed: _menuDelMes,
           ),
           IconButton(
             icon: Icon(
@@ -1147,6 +1272,28 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
                     ),
                 ],
               ),
+              if (!esEdicion) ...[
+                const SizedBox(height: 16),
+                etiqueta('Tareas del centro (ya tienen sus pasos):'),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: [
+                    for (final t in TareaPredefinida.todas)
+                      ActionChip(
+                        avatar: Icon(Icons.auto_awesome, color: p.primary),
+                        label: Text(
+                          t.nombre,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        onPressed: () => _usarPredefinida(t),
+                      ),
+                  ],
+                ),
+              ],
               const SizedBox(height: 16),
               etiqueta('Modalidad de Asignación:'),
               SegmentedButton<TipoAsignacion>(

@@ -514,6 +514,160 @@ class AgendaPdfService {
     );
   }
 
+  // ------------------------------------------------------------ menú del mes
+
+  /// Menú del comedor de todo un mes, en una hoja apaisada: una fila por
+  /// semana y una columna por día de lunes a viernes. [platos] lleva los
+  /// platos de cada día (clave: el día a las 00:00); un día sin platos sale
+  /// en blanco.
+  Future<Uint8List> generarMenuMensual({
+    required DateTime mes,
+    required Map<DateTime, List<PlatoPdf>> platos,
+  }) async {
+    final urls = <String>{
+      for (final lista in platos.values)
+        for (final p in lista)
+          if (p.pictogramaUrl != null && p.pictogramaUrl!.isNotEmpty)
+            p.pictogramaUrl!,
+    };
+    final imagenes = <String, pw.ImageProvider>{};
+    await Future.wait(
+      urls.map((url) async {
+        try {
+          imagenes[url] = await networkImage(url);
+        } catch (e) {
+          debugPrint('Pictograma no cargado: $url -> $e');
+        }
+      }),
+    );
+
+    // Semanas del mes (de lunes a viernes) que tienen algún día del mes
+    final primero = DateTime(mes.year, mes.month);
+    final ultimo = DateTime(mes.year, mes.month + 1, 0);
+    final semanas = <List<DateTime?>>[];
+    var lunes = primero.subtract(Duration(days: primero.weekday - 1));
+    while (!lunes.isAfter(ultimo)) {
+      final dias = <DateTime?>[
+        for (var i = 0; i < 5; i++)
+          DateTime(lunes.year, lunes.month, lunes.day + i),
+      ];
+      for (var i = 0; i < 5; i++) {
+        if (dias[i]!.month != mes.month) dias[i] = null;
+      }
+      if (dias.any((d) => d != null)) semanas.add(dias);
+      lunes = DateTime(lunes.year, lunes.month, lunes.day + 7);
+    }
+
+    pw.Widget celda(DateTime? dia) {
+      if (dia == null) {
+        return pw.Container(color: PdfColors.grey200);
+      }
+      final lista = (platos[DateTime(dia.year, dia.month, dia.day)] ?? [])
+          .where((p) => p.nombre.trim().isNotEmpty)
+          .toList();
+      return pw.Padding(
+        padding: const pw.EdgeInsets.all(5),
+        child: pw.Column(
+          crossAxisAlignment: pw.CrossAxisAlignment.start,
+          children: [
+            pw.Text(
+              '${dia.day}',
+              style: pw.TextStyle(
+                fontSize: 13,
+                fontWeight: pw.FontWeight.bold,
+                color: _texto,
+              ),
+            ),
+            if (lista.isEmpty)
+              pw.Text(
+                'Sin menú',
+                style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey),
+              ),
+            for (final p in lista)
+              pw.Padding(
+                padding: const pw.EdgeInsets.only(top: 3),
+                child: pw.Row(
+                  crossAxisAlignment: pw.CrossAxisAlignment.center,
+                  children: [
+                    if (imagenes[p.pictogramaUrl] != null) ...[
+                      pw.Image(
+                        imagenes[p.pictogramaUrl]!,
+                        width: 22,
+                        height: 22,
+                      ),
+                      pw.SizedBox(width: 4),
+                    ],
+                    pw.Expanded(
+                      child: pw.Text(
+                        p.nombre,
+                        style: const pw.TextStyle(fontSize: 9, color: _texto),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      );
+    }
+
+    final titulo = 'Menú del comedor · ${_meses[mes.month - 1]} de ${mes.year}';
+    final doc = pw.Document(title: titulo);
+    doc.addPage(
+      pw.Page(
+        pageFormat: PdfPageFormat.a4.landscape,
+        margin: const pw.EdgeInsets.all(24),
+        build: (_) => pw.Column(
+          crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+          children: [
+            pw.Text(
+              titulo,
+              style: pw.TextStyle(
+                fontSize: 22,
+                fontWeight: pw.FontWeight.bold,
+                color: _texto,
+              ),
+            ),
+            pw.SizedBox(height: 10),
+            pw.Expanded(
+              child: pw.Table(
+                border: pw.TableBorder.all(color: PdfColors.grey600),
+                columnWidths: {
+                  for (var i = 0; i < 5; i++) i: const pw.FlexColumnWidth(),
+                },
+                children: [
+                  pw.TableRow(
+                    decoration: pw.BoxDecoration(color: _verde),
+                    children: [
+                      for (final d in _dias.take(5))
+                        pw.Padding(
+                          padding: const pw.EdgeInsets.all(6),
+                          child: pw.Text(
+                            d,
+                            textAlign: pw.TextAlign.center,
+                            style: pw.TextStyle(
+                              fontSize: 13,
+                              fontWeight: pw.FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                  for (final semana in semanas)
+                    pw.TableRow(
+                      verticalAlignment: pw.TableCellVerticalAlignment.full,
+                      children: [for (final d in semana) celda(d)],
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    return doc.save();
+  }
+
   // ------------------------------------------------------------------ salida
 
   Future<void> imprimir(Uint8List bytes, String nombreArchivo) =>
