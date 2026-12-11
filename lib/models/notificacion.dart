@@ -5,6 +5,11 @@ class Notificacion {
   static const String tipoAutorizacionActividad = 'autorizacion_actividad';
   static const String tipoAutorizacionPermitida = 'autorizacion_permitida';
   static const String tipoInvitacionOcio = 'invitacion_ocio';
+  static const String tipoRespuestaInvitacionOcio = 'respuesta_invitacion_ocio';
+
+  static const String estadoInvitacionPendiente = 'pendiente';
+  static const String estadoInvitacionAceptada = 'aceptada';
+  static const String estadoInvitacionRechazada = 'rechazada';
 
   String idNotificacion;
   String idTarea;
@@ -71,9 +76,15 @@ class Notificacion {
       esSolicitudAutorizacion && !estaPermitida && !estaDenegada;
 
   bool get esInvitacionOcio => tipo == tipoInvitacionOcio;
+  bool get esRespuestaInvitacionOcio => tipo == tipoRespuestaInvitacionOcio;
   bool get estaPendienteInvitacion =>
       esInvitacionOcio &&
-      (estadoInvitacion == null || estadoInvitacion == 'pendiente');
+      (estadoInvitacion == null ||
+          estadoInvitacion == estadoInvitacionPendiente);
+  bool get estaAceptadaInvitacion =>
+      esInvitacionOcio && estadoInvitacion == estadoInvitacionAceptada;
+  bool get estaRechazadaInvitacion =>
+      esInvitacionOcio && estadoInvitacion == estadoInvitacionRechazada;
 
   static DateTime _parseFecha(dynamic val) {
     if (val is Timestamp) return val.toDate();
