@@ -59,11 +59,12 @@ class _PintorFoco extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final fondo = Path.combine(
-      PathOperation.difference,
-      Path()..addRect(Offset.zero & size),
-      Path()..addRRect(hueco),
-    );
+    // Rectángulo de toda la pantalla con el hueco recortado (par-impar):
+    // funciona igual en web, a diferencia de Path.combine
+    final fondo = Path()
+      ..fillType = PathFillType.evenOdd
+      ..addRect(Offset.zero & size)
+      ..addRRect(hueco);
     canvas.drawPath(
       fondo,
       Paint()..color = Colors.black.withValues(alpha: 0.55),
