@@ -330,35 +330,42 @@ class _Cabecera extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Material(
-            color: p.tabTrack,
-            borderRadius: BorderRadius.circular(16),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(16),
-              onTap: onVolver,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 10,
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.arrow_back_rounded,
-                      size: context.medida(34),
-                      color: p.primary,
+          // En pantallas estrechas o con letra muy grande, Volver y la hora
+          // se encogen lo justo para que la cabecera no se salga
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Material(
+                color: p.tabTrack,
+                borderRadius: BorderRadius.circular(16),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(16),
+                  onTap: onVolver,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 10,
                     ),
-                    const SizedBox(width: 8),
-                    Text(
-                      'Volver',
-                      style: TextStyle(
-                        fontSize: context.letra(Letra.normal),
-                        fontWeight: FontWeight.w800,
-                        color: p.primary,
-                      ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.arrow_back_rounded,
+                          size: context.medida(34),
+                          color: p.primary,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          'Volver',
+                          style: TextStyle(
+                            fontSize: context.letra(Letra.normal),
+                            fontWeight: FontWeight.w800,
+                            color: p.primary,
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               ),
             ),
@@ -375,6 +382,7 @@ class _Cabecera extends StatelessWidget {
           ),
           const SizedBox(width: 14),
           Expanded(
+            flex: 3,
             child: Text(
               tarea.nombre,
               maxLines: 1,
@@ -386,12 +394,17 @@ class _Cabecera extends StatelessWidget {
               ),
             ),
           ),
-          Text(
-            '${Tarea.hhmm(tarea.horaInicio)} - ${Tarea.hhmm(tarea.horaFinal)}',
-            style: TextStyle(
-              fontSize: context.letra(Letra.normal),
-              fontWeight: FontWeight.w800,
-              color: p.primary,
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                '${Tarea.hhmm(tarea.horaInicio)} - ${Tarea.hhmm(tarea.horaFinal)}',
+                style: TextStyle(
+                  fontSize: context.letra(Letra.normal),
+                  fontWeight: FontWeight.w800,
+                  color: p.primary,
+                ),
+              ),
             ),
           ),
           const SizedBox(width: 4),
@@ -567,7 +580,7 @@ class _FinalCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final bloqueada = !hecha && !toca;
-    final alto = context.medida(84);
+    final altoBoton = context.medida(84);
 
     return Opacity(
       opacity: bloqueada ? 0.45 : 1,
@@ -587,6 +600,9 @@ class _FinalCard extends StatelessWidget {
               c.maxWidth * 0.50,
               c.maxHeight * (hecha ? 0.28 : 0.38),
             );
+            // El botón cede si la tarjeta es baja, para no salirse
+            final alto = math.min(altoBoton, c.maxHeight * 0.3);
+            final candado = math.min(context.medida(30), c.maxHeight * 0.1);
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -596,7 +612,7 @@ class _FinalCard extends StatelessWidget {
                     if (bloqueada)
                       Icon(
                         Icons.lock_outline,
-                        size: context.medida(30),
+                        size: candado,
                         color: p.textSoft,
                       ),
                   ],

@@ -284,33 +284,40 @@ class _BotonOpcion extends StatelessWidget {
           child: SizedBox(
             width: lado,
             height: lado,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Container(
-                  width: lado * 0.5,
-                  height: lado * 0.5,
-                  decoration: BoxDecoration(
-                    color: opcion.color,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    opcion.icono,
-                    size: lado * 0.28,
-                    color: Colors.black87,
-                  ),
+            child: Padding(
+              padding: const EdgeInsets.all(8),
+              // Con letra muy grande el contenido se encoge para caber
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: lado * 0.5,
+                      height: lado * 0.5,
+                      decoration: BoxDecoration(
+                        color: opcion.color,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        opcion.icono,
+                        size: lado * 0.28,
+                        color: Colors.black87,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      opcion.texto,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: context.letra(Letra.normal),
+                        fontWeight: FontWeight.w800,
+                        color: p.textDark,
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 10),
-                Text(
-                  opcion.texto,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: context.letra(Letra.normal),
-                    fontWeight: FontWeight.w800,
-                    color: p.textDark,
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ),

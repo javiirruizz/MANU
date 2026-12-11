@@ -288,32 +288,35 @@ class _RoutineSectionState extends State<RoutineSection> {
                       etiqueta: 'Tareas anteriores',
                       onTap: pagina > 0 ? () => _irA(pagina - 1) : null,
                     ),
+                    // Con letra o botones muy grandes se encoge lo justo
+                    // para caber, en vez de salirse
                     Expanded(
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Flexible(
-                            child: PuntosPagina(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            PuntosPagina(
                               total: paginas,
                               actual: pagina,
                               onTap: _irA,
                             ),
-                          ),
-                          const SizedBox(width: 16),
-                          Text(
-                            '${vm.completedCount} de ${vm.totalCount} hechas',
-                            style: TextStyle(
-                              fontSize: context.letra(Letra.detalle),
-                              fontWeight: FontWeight.w700,
-                              color: p.textSoft,
+                            const SizedBox(width: 16),
+                            Text(
+                              '${vm.completedCount} de ${vm.totalCount} hechas',
+                              style: TextStyle(
+                                fontSize: context.letra(Letra.detalle),
+                                fontWeight: FontWeight.w700,
+                                color: p.textSoft,
+                              ),
                             ),
-                          ),
-                          const SizedBox(width: 16),
-                          _BotonEscuchar(
-                            onTap: () =>
-                                vm.readAloud(_textoParaLeer(vm, visibles)),
-                          ),
-                        ],
+                            const SizedBox(width: 16),
+                            _BotonEscuchar(
+                              onTap: () =>
+                                  vm.readAloud(_textoParaLeer(vm, visibles)),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                     FlechaPagina(
@@ -410,26 +413,32 @@ class _BotonLateral extends StatelessWidget {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  if (pictograma != null)
-                    PictogramaImagen(
-                      consulta: pictograma,
-                      size: context.medida(64),
-                      iconoReserva: icono,
-                    )
-                  else
-                    Container(
-                      width: context.medida(64),
-                      height: context.medida(64),
-                      decoration: BoxDecoration(
-                        color: colorIcono ?? p.primary,
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        icono,
-                        color: Colors.white,
-                        size: context.medida(46),
-                      ),
+                  // El dibujo es lo que cede si no cabe: así el botón nunca
+                  // se sale, aunque se elijan los botones muy grandes
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: pictograma != null
+                          ? PictogramaImagen(
+                              consulta: pictograma,
+                              size: context.medida(64),
+                              iconoReserva: icono,
+                            )
+                          : Container(
+                              width: context.medida(64),
+                              height: context.medida(64),
+                              decoration: BoxDecoration(
+                                color: colorIcono ?? p.primary,
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(
+                                icono,
+                                color: Colors.white,
+                                size: context.medida(46),
+                              ),
+                            ),
                     ),
+                  ),
                   const SizedBox(height: 6),
                   Text(
                     texto,
