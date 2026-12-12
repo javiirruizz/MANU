@@ -30,7 +30,7 @@ class CuadriculaAccesos extends StatelessWidget {
             for (final a in accesos)
               SizedBox(
                 width: ancho,
-                height: 112,
+                height: 124,
                 child: TarjetaAcceso(acceso: a),
               ),
           ],
@@ -155,7 +155,7 @@ class TarjetaAcceso extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         onTap: acceso.onTap,
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           child: Row(
             children: [
               Container(
@@ -173,22 +173,33 @@ class TarjetaAcceso extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      acceso.titulo,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 19,
-                        fontWeight: FontWeight.w800,
-                        color: textoTitulo,
+                    Flexible(
+                      flex: 3,
+                      child: Text(
+                        acceso.titulo,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 19,
+                          height: 1.15,
+                          fontWeight: FontWeight.w800,
+                          color: textoTitulo,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 4),
-                    Text(
-                      acceso.detalle,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 14, color: textoDetalle),
+                    Flexible(
+                      flex: 2,
+                      child: Text(
+                        acceso.detalle,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 14,
+                          height: 1.2,
+                          color: textoDetalle,
+                        ),
+                      ),
                     ),
                   ],
                 ),
