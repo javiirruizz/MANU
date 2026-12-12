@@ -14,6 +14,7 @@ import 'package:manu/viewmodels/agenda_view_model.dart';
 import 'package:manu/viewmodels/auth_view_model.dart';
 import 'package:manu/views/agenda_page.dart';
 import 'package:manu/views/widgets/mi_tiempo_libre_section.dart';
+import 'package:manu/views/widgets/routine_section.dart';
 import 'package:manu/views/widgets/tarea_ocio_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -614,6 +615,61 @@ void main() {
           findsOneWidget,
         );
         expect(repo.tareas, isEmpty);
+
+        await tester.pumpWidget(const SizedBox());
+        vm.dispose();
+      },
+    );
+
+    testWidgets(
+      'MiTiempoLibreSection pagina sin scroll y TareaOcioDialog cabe sin SingleChildScrollView',
+      (tester) async {
+        configurarPantalla(tester);
+        final actividades = [
+          for (var i = 1; i <= 4; i++)
+            Tarea(
+              id: 'ocio_$i',
+              nombre: 'Actividad $i',
+              descripcion: '',
+              fecha: jueves,
+              horario: 'tarde',
+              horaInicio: DateTime(2026, 12, 10, 15 + i, 0),
+              horaFinal: DateTime(2026, 12, 10, 16 + i, 0),
+              aulaId: Tarea.aulaTiempoLibre,
+              creadaPor: alumnoId,
+              alumnoIds: const [alumnoId],
+            ),
+        ];
+        final repo = _FakeTareaRepository(actividades);
+        final vm = construirVm(repo: repo, today: ahoraTarde);
+
+        await tester.pumpWidget(
+          ChangeNotifierProvider<AgendaViewModel>.value(
+            value: vm,
+            child: MaterialApp(
+              theme: AppTheme.build(tema: TemaColor.azul),
+              home: const Scaffold(body: MiTiempoLibreSection()),
+            ),
+          ),
+        );
+        await tester.pump();
+        await tester.pump();
+
+        expect(find.byType(ListView), findsNothing);
+        expect(find.byType(SingleChildScrollView), findsNothing);
+        expect(find.byType(FlechaPagina), findsNWidgets(2));
+        expect(find.byType(PuntosPagina), findsOneWidget);
+        expect(find.text('Actividad 1'), findsOneWidget);
+        expect(find.text('Actividad 4'), findsNothing);
+
+        await tester.tap(find.widgetWithIcon(FlechaPagina, Icons.chevron_right));
+        await tester.pump();
+        expect(find.text('Actividad 4'), findsOneWidget);
+
+        await tester.tap(find.text('Nueva actividad'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(find.byType(SingleChildScrollView), findsNothing);
 
         await tester.pumpWidget(const SizedBox());
         vm.dispose();
