@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_theme.dart';
@@ -7,6 +9,7 @@ import '../../models/usuario.dart';
 import '../../viewmodels/agenda_view_model.dart';
 import 'avatar_usuario.dart';
 import 'pictograma_imagen.dart';
+import 'routine_section.dart';
 
 /// HU 37.2: diálogo accesible para invitar a amigos de la red autorizada a una
 /// actividad de ocio creada por el alumno.
@@ -39,10 +42,15 @@ class _InvitarAmigosDialog extends StatefulWidget {
 }
 
 class _InvitarAmigosDialogState extends State<_InvitarAmigosDialog> {
+  static const _porPagina = 4;
+
   late final Future<List<Usuario>> _amigosFuture;
   final Set<String> _seleccionadosIds = {};
+  int _pagina = 0;
   bool _enviando = false;
   String? _error;
+
+  void _irA(int pagina) => setState(() => _pagina = pagina);
 
   @override
   void initState() {
@@ -112,7 +120,6 @@ class _InvitarAmigosDialogState extends State<_InvitarAmigosDialog> {
           child: ConstrainedBox(
             constraints: BoxConstraints(
               maxWidth: context.medida(640),
-              maxHeight: MediaQuery.sizeOf(context).height * 0.85,
             ),
             child: Padding(
               padding: const EdgeInsets.all(20),
@@ -192,58 +199,38 @@ class _InvitarAmigosDialogState extends State<_InvitarAmigosDialog> {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  Flexible(
-                    child: cargando
-                        ? const Padding(
-                            padding: EdgeInsets.all(24),
-                            child: Center(child: CircularProgressIndicator()),
-                          )
-                        : snap.hasError
-                        ? Padding(
-                            padding: const EdgeInsets.all(16),
-                            child: Text(
-                              'No se han podido cargar tus amigos.',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: context.letra(Letra.normal),
-                                color: p.textSoft,
-                              ),
-                            ),
-                          )
-                        : amigos.isEmpty
-                        ? Padding(
-                            padding: const EdgeInsets.all(16),
-                            child: Text(
-                              'No tienes amigos autorizados disponibles en tu red todavía.',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: context.letra(Letra.normal),
-                                color: p.textSoft,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          )
-                        : SingleChildScrollView(
-                            child: Column(
-                              children: [
-                                for (final amigo in amigos) ...[
-                                  _FilaAmigo(
-                                    amigo: amigo,
-                                    yaInvitado: widget.tarea.invitadosIds
-                                        .contains(amigo.id),
-                                    seleccionado: _seleccionadosIds.contains(
-                                      amigo.id,
-                                    ),
-                                    onTap: _enviando
-                                        ? null
-                                        : () => _alternar(amigo.id),
-                                  ),
-                                  const SizedBox(height: 10),
-                                ],
-                              ],
-                            ),
-                          ),
-                  ),
+                  if (cargando)
+                    const Padding(
+                      padding: EdgeInsets.all(24),
+                      child: Center(child: CircularProgressIndicator()),
+                    )
+                  else if (snap.hasError)
+                    Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Text(
+                        'No se han podido cargar tus amigos.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: context.letra(Letra.normal),
+                          color: p.textSoft,
+                        ),
+                      ),
+                    )
+                  else if (amigos.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Text(
+                        'No tienes amigos autorizados disponibles en tu red todavía.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: context.letra(Letra.normal),
+                          color: p.textSoft,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    )
+                  else
+                    _buildListaPaginada(context, amigos),
                   if (_error != null) ...[
                     const SizedBox(height: 10),
                     Text(
@@ -313,6 +300,57 @@ class _InvitarAmigosDialogState extends State<_InvitarAmigosDialog> {
           ),
         );
       },
+    );
+  }
+
+  Widget _buildListaPaginada(BuildContext context, List<Usuario> amigos) {
+    final paginas = (amigos.length / _porPagina).ceil();
+    final pagina = _pagina.clamp(0, paginas - 1);
+    final inicio = pagina * _porPagina;
+    final visibles = amigos.sublist(
+      inicio,
+      math.min(inicio + _porPagina, amigos.length),
+    );
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final amigo in visibles) ...[
+          _FilaAmigo(
+            amigo: amigo,
+            yaInvitado: widget.tarea.invitadosIds.contains(amigo.id),
+            seleccionado: _seleccionadosIds.contains(amigo.id),
+            onTap: _enviando ? null : () => _alternar(amigo.id),
+          ),
+          const SizedBox(height: 10),
+        ],
+        if (paginas > 1)
+          SizedBox(
+            height: context.medida(54),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                FlechaPagina(
+                  icono: Icons.chevron_left,
+                  etiqueta: 'Amigos anteriores',
+                  onTap: pagina > 0 ? () => _irA(pagina - 1) : null,
+                ),
+                Expanded(
+                  child: PuntosPagina(
+                    total: paginas,
+                    actual: pagina,
+                    onTap: _irA,
+                  ),
+                ),
+                FlechaPagina(
+                  icono: Icons.chevron_right,
+                  etiqueta: 'Amigos siguientes',
+                  onTap: pagina < paginas - 1 ? () => _irA(pagina + 1) : null,
+                ),
+              ],
+            ),
+          ),
+      ],
     );
   }
 }
