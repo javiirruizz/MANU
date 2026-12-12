@@ -15,6 +15,7 @@ import 'package:manu/viewmodels/agenda_view_model.dart';
 import 'package:manu/viewmodels/auth_view_model.dart';
 import 'package:manu/views/notificaciones_page.dart';
 import 'package:manu/views/widgets/mi_tiempo_libre_section.dart';
+import 'package:manu/views/widgets/routine_section.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -447,6 +448,82 @@ void main() {
           notiService.enviadas.single.estaLeidaPor(amigoAutorizado.id),
           isTrue,
         );
+
+        await tester.pumpWidget(const SizedBox());
+        vm.dispose();
+      },
+    );
+
+    testWidgets(
+      'InvitarAmigosDialog pagina la lista de amigos sin scroll cuando hay más de 4',
+      (tester) async {
+        configurarPantalla(tester);
+        final amigos = [
+          for (var i = 1; i <= 6; i++)
+            Usuario(
+              id: 'amigo_$i',
+              nombreUsuario: 'amigo$i',
+              nombre: 'Amigo Autorizado $i',
+              rol: RolUsuario.alumno,
+              accesoTiempoLibre: EstadoAccesoTiempoLibre.aprobado,
+            ),
+        ];
+        final emisorMuchos = Usuario(
+          id: emisor.id,
+          nombreUsuario: emisor.nombreUsuario,
+          nombre: emisor.nombre,
+          rol: RolUsuario.alumno,
+          accesoTiempoLibre: EstadoAccesoTiempoLibre.aprobado,
+          amigosIds: amigos.map((a) => a.id).toList(),
+        );
+        final actividad = crearActividad();
+        final tareaRepo = _FakeTareaRepository([actividad]);
+        final usuarioRepo = _FakeUsuarioRepository([emisorMuchos, ...amigos]);
+        final notiService = _FakeNotificacionService();
+        final vm = AgendaViewModel(
+          alumnoId: emisorMuchos.id,
+          repository: AgendaRepository(),
+          tareaRepository: tareaRepo,
+          notificaciones: _FakeNotificationService(),
+          usuarioRepository: usuarioRepo,
+          notificacionService: notiService,
+          audioService: _FakeAudioService(),
+          tiempoLibreHabilitado: true,
+          today: ahoraTarde,
+        );
+
+        await tester.pumpWidget(
+          MultiProvider(
+            providers: [
+              ChangeNotifierProvider<AuthViewModel>.value(
+                value: _FakeAuthViewModel(emisorMuchos),
+              ),
+              ChangeNotifierProvider<AgendaViewModel>.value(value: vm),
+            ],
+            child: MaterialApp(
+              theme: AppTheme.build(tema: TemaColor.azul),
+              home: const Scaffold(body: MiTiempoLibreSection()),
+            ),
+          ),
+        );
+        await tester.pump();
+        await tester.pump();
+
+        await tester.tap(find.text('Invitar amigos'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.pump();
+
+        expect(find.byType(SingleChildScrollView), findsNothing);
+        expect(find.byType(FlechaPagina), findsNWidgets(2));
+        expect(find.byType(PuntosPagina), findsOneWidget);
+        expect(find.text('Amigo Autorizado 1'), findsOneWidget);
+        expect(find.text('Amigo Autorizado 5'), findsNothing);
+
+        await tester.tap(find.widgetWithIcon(FlechaPagina, Icons.chevron_right));
+        await tester.pump();
+        expect(find.text('Amigo Autorizado 5'), findsOneWidget);
+        expect(find.text('Amigo Autorizado 6'), findsOneWidget);
 
         await tester.pumpWidget(const SizedBox());
         vm.dispose();

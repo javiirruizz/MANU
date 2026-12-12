@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -9,6 +11,7 @@ import '../../viewmodels/agenda_view_model.dart';
 import '../../viewmodels/auth_view_model.dart';
 import 'invitar_amigos_dialog.dart';
 import 'pictograma_imagen.dart';
+import 'routine_section.dart';
 import 'tarea_ocio_dialog.dart';
 
 /// HU 37.1: espacio accesible del alumno para crear y gestionar actividades
@@ -21,7 +24,10 @@ class MiTiempoLibreSection extends StatefulWidget {
 }
 
 class _MiTiempoLibreSectionState extends State<MiTiempoLibreSection> {
+  static const _separacion = 12.0;
+
   late DateTime _diaSeleccionado;
+  int _pagina = 0;
 
   @override
   void initState() {
@@ -47,22 +53,13 @@ class _MiTiempoLibreSectionState extends State<MiTiempoLibreSection> {
       _diaSeleccionado.day + delta,
     );
     if (nuevo.isBefore(vm.hoy)) return;
-    setState(() => _diaSeleccionado = nuevo);
+    setState(() {
+      _diaSeleccionado = nuevo;
+      _pagina = 0;
+    });
   }
 
-  Future<void> _elegirDia(AgendaViewModel vm) async {
-    final elegido = await showDatePicker(
-      context: context,
-      initialDate: _diaSeleccionado.isBefore(vm.hoy) ? vm.hoy : _diaSeleccionado,
-      firstDate: vm.hoy,
-      lastDate: vm.hoy.add(const Duration(days: 365)),
-    );
-    if (elegido != null && mounted) {
-      setState(() {
-        _diaSeleccionado = DateTime(elegido.year, elegido.month, elegido.day);
-      });
-    }
-  }
+  void _irA(int pagina) => setState(() => _pagina = pagina);
 
   String _etiquetaDia(DateTime d, DateTime hoy) {
     const dias = [
@@ -200,19 +197,26 @@ class _MiTiempoLibreSectionState extends State<MiTiempoLibreSection> {
                         onPressed: esHoy ? null : () => _cambiarDia(-1, vm),
                         icon: const Icon(Icons.chevron_left),
                       ),
-                      TextButton.icon(
-                        onPressed: () => _elegirDia(vm),
-                        icon: Icon(
-                          Icons.calendar_today,
-                          size: context.medida(22),
-                        ),
-                        label: Text(
-                          _etiquetaDia(_diaSeleccionado, vm.hoy),
-                          style: TextStyle(
-                            fontSize: context.letra(Letra.detalle),
-                            fontWeight: FontWeight.w800,
-                            color: p.textDark,
-                          ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.calendar_today,
+                              size: context.medida(22),
+                              color: p.primary,
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              _etiquetaDia(_diaSeleccionado, vm.hoy),
+                              style: TextStyle(
+                                fontSize: context.letra(Letra.detalle),
+                                fontWeight: FontWeight.w800,
+                                color: p.textDark,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                       IconButton(
@@ -277,37 +281,88 @@ class _MiTiempoLibreSectionState extends State<MiTiempoLibreSection> {
                         ],
                       ),
                     )
-                  : ListView.separated(
-                      itemCount: actividades.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 12),
-                      itemBuilder: (context, index) {
-                        final t = actividades[index];
-                        final propia = t.esPropiaDeOcio(vm.alumnoId);
-                        return _TarjetaOcio(
-                          tarea: t,
-                          propia: propia,
-                          onEscuchar: () => vm.readAloud(
-                            '${t.nombre}, de ${Tarea.hhmm(t.horaInicio)} a ${Tarea.hhmm(t.horaFinal)}.'
-                            '${t.descripcion.isEmpty ? '' : ' ${t.descripcion}'}',
+                  : LayoutBuilder(
+                      builder: (context, c) {
+                        final anchoMinimo = context.medida(280);
+                        final porPagina =
+                            ((c.maxWidth + _separacion) /
+                                    (anchoMinimo + _separacion))
+                                .floor()
+                                .clamp(1, 3);
+                        final paginas = (actividades.length / porPagina).ceil();
+                        final pagina = _pagina.clamp(0, paginas - 1);
+                        final inicio = pagina * porPagina;
+                        final visibles = actividades.sublist(
+                          inicio,
+                          math.min(inicio + porPagina, actividades.length),
+                        );
+
+                        return GestureDetector(
+                          onHorizontalDragEnd: (d) {
+                            final v = d.primaryVelocity ?? 0;
+                            if (v < -200 && pagina < paginas - 1) {
+                              _irA(pagina + 1);
+                            }
+                            if (v > 200 && pagina > 0) _irA(pagina - 1);
+                          },
+                          child: Column(
+                            children: [
+                              Expanded(
+                                child: Row(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    for (var i = 0; i < porPagina; i++) ...[
+                                      if (i > 0)
+                                        const SizedBox(width: _separacion),
+                                      Expanded(
+                                        child: i < visibles.length
+                                            ? _buildTarjeta(
+                                                visibles[i],
+                                                vm,
+                                                usuario,
+                                              )
+                                            : const SizedBox.shrink(),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                              if (paginas > 1) ...[
+                                const SizedBox(height: 10),
+                                SizedBox(
+                                  height: context.medida(60),
+                                  child: Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      FlechaPagina(
+                                        icono: Icons.chevron_left,
+                                        etiqueta: 'Actividades anteriores',
+                                        onTap: pagina > 0
+                                            ? () => _irA(pagina - 1)
+                                            : null,
+                                      ),
+                                      Expanded(
+                                        child: PuntosPagina(
+                                          total: paginas,
+                                          actual: pagina,
+                                          onTap: _irA,
+                                        ),
+                                      ),
+                                      FlechaPagina(
+                                        icono: Icons.chevron_right,
+                                        etiqueta: 'Actividades siguientes',
+                                        onTap: pagina < paginas - 1
+                                            ? () => _irA(pagina + 1)
+                                            : null,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ],
                           ),
-                          onInvitar: (propia && usuario != null)
-                              ? () => mostrarInvitarAmigos(
-                                    context,
-                                    vm: vm,
-                                    emisor: usuario,
-                                    tarea: t,
-                                  )
-                              : null,
-                          onEditar: propia
-                              ? () => mostrarTareaOcio(
-                                    context,
-                                    vm: vm,
-                                    tareaExistente: t,
-                                  )
-                              : null,
-                          onBorrar: propia
-                              ? () => _confirmarBorrado(vm, t)
-                              : null,
                         );
                       },
                     ),
@@ -357,6 +412,33 @@ class _MiTiempoLibreSectionState extends State<MiTiempoLibreSection> {
           : [principal, const SizedBox(width: 12), columna],
     );
   }
+  Widget _buildTarjeta(
+    Tarea t,
+    AgendaViewModel vm,
+    Usuario? usuario,
+  ) {
+    final propia = t.esPropiaDeOcio(vm.alumnoId);
+    return _TarjetaOcio(
+      tarea: t,
+      propia: propia,
+      onEscuchar: () => vm.readAloud(
+        '${t.nombre}, de ${Tarea.hhmm(t.horaInicio)} a ${Tarea.hhmm(t.horaFinal)}.'
+        '${t.descripcion.isEmpty ? '' : ' ${t.descripcion}'}',
+      ),
+      onInvitar: (propia && usuario != null)
+          ? () => mostrarInvitarAmigos(
+                context,
+                vm: vm,
+                emisor: usuario,
+                tarea: t,
+              )
+          : null,
+      onEditar: propia
+          ? () => mostrarTareaOcio(context, vm: vm, tareaExistente: t)
+          : null,
+      onBorrar: propia ? () => _confirmarBorrado(vm, t) : null,
+    );
+  }
 }
 
 class _TarjetaOcio extends StatelessWidget {
@@ -390,200 +472,192 @@ class _TarjetaOcio extends StatelessWidget {
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: p.divider, width: 1.5),
       ),
-      child: Row(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          PictogramaImagen(
-            url: url,
-            id: tarea.pictogramaId,
-            consulta: tarea.nombre,
-            size: context.medida(84),
-            iconoReserva: Icons.park_outlined,
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 4,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 6,
+            runSpacing: 4,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: p.primary,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  '${Tarea.hhmm(tarea.horaInicio)} - ${Tarea.hhmm(tarea.horaFinal)}',
+                  style: TextStyle(
+                    fontSize: context.letra(Letra.detalle),
+                    fontWeight: FontWeight.w800,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+              if (!propia)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: p.badge,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.people_outline_rounded,
+                        size: context.medida(18),
                         color: p.primary,
-                        borderRadius: BorderRadius.circular(10),
                       ),
-                      child: Text(
-                        '${Tarea.hhmm(tarea.horaInicio)} - ${Tarea.hhmm(tarea.horaFinal)}',
+                      const SizedBox(width: 4),
+                      Text(
+                        'Plan compartido',
                         style: TextStyle(
                           fontSize: context.letra(Letra.detalle),
-                          fontWeight: FontWeight.w800,
-                          color: Colors.white,
+                          fontWeight: FontWeight.w700,
+                          color: p.primary,
                         ),
                       ),
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 4,
+                    ],
+                  ),
+                ),
+              if (tarea.invitadosIds.isNotEmpty)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: p.greenSoft,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.group_outlined,
+                        size: context.medida(18),
+                        color: p.greenDark,
                       ),
-                      decoration: BoxDecoration(
-                        color: p.greenSoft,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Text(
-                        'Tiempo libre',
+                      const SizedBox(width: 4),
+                      Text(
+                        '${tarea.invitadosIds.length} '
+                        '${tarea.invitadosIds.length == 1 ? 'invitado' : 'invitados'}',
                         style: TextStyle(
                           fontSize: context.letra(Letra.detalle),
                           fontWeight: FontWeight.w700,
                           color: p.greenDark,
                         ),
                       ),
-                    ),
-                    if (!propia)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: p.badge,
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.people_outline_rounded,
-                              size: context.medida(20),
-                              color: p.primary,
-                            ),
-                            const SizedBox(width: 4),
-                            Text(
-                              'Plan compartido',
-                              style: TextStyle(
-                                fontSize: context.letra(Letra.detalle),
-                                fontWeight: FontWeight.w700,
-                                color: p.primary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    if (tarea.invitadosIds.isNotEmpty)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: p.badge,
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.group_outlined,
-                              size: context.medida(20),
-                              color: p.primary,
-                            ),
-                            const SizedBox(width: 4),
-                            Text(
-                              '${tarea.invitadosIds.length} '
-                              '${tarea.invitadosIds.length == 1 ? 'invitado' : 'invitados'}',
-                              style: TextStyle(
-                                fontSize: context.letra(Letra.detalle),
-                                fontWeight: FontWeight.w700,
-                                color: p.primary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  tarea.nombre,
-                  style: TextStyle(
-                    fontSize: context.letra(Letra.destacado),
-                    fontWeight: FontWeight.w800,
-                    color: p.textDark,
+                    ],
                   ),
                 ),
-                if (tarea.descripcion.isNotEmpty)
-                  Text(
-                    tarea.descripcion,
-                    style: TextStyle(
-                      fontSize: context.letra(Letra.detalle),
-                      color: p.textSoft,
-                    ),
-                  ),
-                const SizedBox(height: 10),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    Tooltip(
-                      message: 'Escuchar',
-                      child: FilledButton.icon(
-                        onPressed: onEscuchar,
-                        style: FilledButton.styleFrom(backgroundColor: p.green),
-                        icon: const Icon(Icons.volume_up_rounded),
-                        label: Text(
-                          'Escuchar',
-                          style: TextStyle(
-                            fontSize: context.letra(Letra.detalle),
-                          ),
-                        ),
-                      ),
-                    ),
-                    if (propia && onInvitar != null)
-                      OutlinedButton.icon(
-                        onPressed: onInvitar,
-                        icon: const Icon(Icons.group_add_outlined),
-                        label: Text(
-                          'Invitar amigos',
-                          style: TextStyle(
-                            fontSize: context.letra(Letra.detalle),
-                          ),
-                        ),
-                      ),
-                    if (propia && onEditar != null)
-                      OutlinedButton.icon(
-                        onPressed: onEditar,
-                        icon: const Icon(Icons.edit_outlined),
-                        label: Text(
-                          'Editar',
-                          style: TextStyle(
-                            fontSize: context.letra(Letra.detalle),
-                          ),
-                        ),
-                      ),
-                    if (propia && onBorrar != null)
-                      OutlinedButton.icon(
-                        onPressed: onBorrar,
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: Colors.red.shade700,
-                        ),
-                        icon: const Icon(Icons.delete_outline),
-                        label: Text(
-                          'Borrar',
-                          style: TextStyle(
-                            fontSize: context.letra(Letra.detalle),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ],
+            ],
+          ),
+          const SizedBox(height: 12),
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: PictogramaImagen(
+                url: url,
+                id: tarea.pictogramaId,
+                consulta: tarea.nombre,
+                size: context.medida(110),
+                iconoReserva: Icons.park_outlined,
+              ),
             ),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            tarea.nombre,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: context.letra(Letra.destacado),
+              fontWeight: FontWeight.w800,
+              color: p.textDark,
+            ),
+          ),
+          const SizedBox(height: 14),
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              Tooltip(
+                message: 'Escuchar',
+                child: FilledButton.icon(
+                  onPressed: onEscuchar,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: p.green,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                  ),
+                  icon: const Icon(Icons.volume_up_rounded),
+                  label: Text(
+                    'Escuchar',
+                    style: TextStyle(fontSize: context.letra(Letra.detalle)),
+                  ),
+                ),
+              ),
+              if (propia && onInvitar != null)
+                OutlinedButton.icon(
+                  onPressed: onInvitar,
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 8,
+                    ),
+                  ),
+                  icon: const Icon(Icons.group_add_outlined),
+                  label: Text(
+                    'Invitar amigos',
+                    style: TextStyle(fontSize: context.letra(Letra.detalle)),
+                  ),
+                ),
+              if (propia && onEditar != null)
+                OutlinedButton.icon(
+                  onPressed: onEditar,
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 8,
+                    ),
+                  ),
+                  icon: const Icon(Icons.edit_outlined),
+                  label: Text(
+                    'Editar',
+                    style: TextStyle(fontSize: context.letra(Letra.detalle)),
+                  ),
+                ),
+              if (propia && onBorrar != null)
+                OutlinedButton.icon(
+                  onPressed: onBorrar,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Colors.red.shade700,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 8,
+                    ),
+                  ),
+                  icon: const Icon(Icons.delete_outline),
+                  label: Text(
+                    'Borrar',
+                    style: TextStyle(fontSize: context.letra(Letra.detalle)),
+                  ),
+                ),
+            ],
           ),
         ],
       ),
