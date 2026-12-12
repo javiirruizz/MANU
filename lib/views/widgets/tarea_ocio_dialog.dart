@@ -44,17 +44,7 @@ class _TareaOcioDialog extends StatefulWidget {
 }
 
 class _TareaOcioDialogState extends State<_TareaOcioDialog> {
-  static const _sugerencias = [
-    'Ir al parque',
-    'Jugar',
-    'Deporte',
-    'Leer un cuento',
-    'Música',
-    'Pintar',
-  ];
-
   late final TextEditingController _nombreCtrl;
-  late final TextEditingController _descCtrl;
   late DateTime _fecha;
   late TimeOfDay _inicio;
   late TimeOfDay _fin;
@@ -70,7 +60,6 @@ class _TareaOcioDialogState extends State<_TareaOcioDialog> {
     super.initState();
     final existente = widget.tareaExistente;
     _nombreCtrl = TextEditingController(text: existente?.nombre ?? '');
-    _descCtrl = TextEditingController(text: existente?.descripcion ?? '');
     final base = existente?.fecha ?? widget.diaInicial ?? widget.vm.hoy;
     _fecha = DateTime(base.year, base.month, base.day);
 
@@ -97,7 +86,6 @@ class _TareaOcioDialogState extends State<_TareaOcioDialog> {
   void dispose() {
     _espera?.cancel();
     _nombreCtrl.dispose();
-    _descCtrl.dispose();
     super.dispose();
   }
 
@@ -135,18 +123,12 @@ class _TareaOcioDialogState extends State<_TareaOcioDialog> {
     ignorarTareaId: widget.tareaExistente?.id,
   );
 
-  Future<void> _elegirFecha() async {
+  void _cambiarDia(int delta) {
     final primera = widget.vm.hoy;
-    final inicial = _fecha.isBefore(primera) ? primera : _fecha;
-    final elegida = await showDatePicker(
-      context: context,
-      initialDate: inicial,
-      firstDate: primera,
-      lastDate: primera.add(const Duration(days: 365)),
-    );
-    if (elegida == null || !mounted) return;
+    final nueva = DateTime(_fecha.year, _fecha.month, _fecha.day + delta);
+    if (nueva.isBefore(primera)) return;
     setState(() {
-      _fecha = DateTime(elegida.year, elegida.month, elegida.day);
+      _fecha = nueva;
       _errorFormulario = null;
     });
   }
@@ -175,15 +157,6 @@ class _TareaOcioDialogState extends State<_TareaOcioDialog> {
         _fin = elegida;
         _errorFormulario = null;
       }
-    });
-  }
-
-  void _usarSugerencia(String nombre) {
-    _espera?.cancel();
-    setState(() {
-      _nombreCtrl.text = nombre;
-      _consulta = nombre;
-      _errorFormulario = null;
     });
   }
 
@@ -242,7 +215,6 @@ class _TareaOcioDialogState extends State<_TareaOcioDialog> {
     if (_esEdicion) {
       final actualizada = widget.tareaExistente!.copyWith(
         nombre: nombre,
-        descripcion: _descCtrl.text.trim(),
         fecha: _fecha,
         horaInicio: inicioDt,
         horaFinal: finDt,
@@ -252,7 +224,6 @@ class _TareaOcioDialogState extends State<_TareaOcioDialog> {
     } else {
       errorGuardado = await widget.vm.crearTareaOcio(
         nombre: nombre,
-        descripcion: _descCtrl.text.trim(),
         fecha: _fecha,
         horaInicio: inicioDt,
         horaFinal: finDt,
@@ -319,25 +290,18 @@ class _TareaOcioDialogState extends State<_TareaOcioDialog> {
       ),
     );
 
+    final esHoy = !_fecha.isAfter(widget.vm.hoy);
+
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
       child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxWidth: context.medida(650),
-          maxHeight: MediaQuery.sizeOf(context).height * 0.9,
-        ),
+        constraints: BoxConstraints(maxWidth: context.medida(620)),
         child: Padding(
           padding: const EdgeInsets.all(20),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Flexible(
-                child: SingleChildScrollView(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
               Row(
                 children: [
                   Icon(
@@ -360,37 +324,7 @@ class _TareaOcioDialogState extends State<_TareaOcioDialog> {
                   ),
                 ],
               ),
-              if (!_esEdicion) ...[
-                const SizedBox(height: 14),
-                Text(
-                  'Ideas rápidas:',
-                  style: TextStyle(
-                    fontSize: context.letra(Letra.detalle),
-                    fontWeight: FontWeight.w700,
-                    color: p.textSoft,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final s in _sugerencias)
-                      ActionChip(
-                        label: Text(
-                          s,
-                          style: TextStyle(
-                            fontSize: context.letra(Letra.detalle),
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        onPressed:
-                            _guardando ? null : () => _usarSugerencia(s),
-                      ),
-                  ],
-                ),
-              ],
-              const SizedBox(height: 18),
+              const SizedBox(height: 16),
               Row(
                 children: [
                   Container(
@@ -441,38 +375,59 @@ class _TareaOcioDialogState extends State<_TareaOcioDialog> {
                   ),
                 ],
               ),
-              const SizedBox(height: 14),
-              TextField(
-                controller: _descCtrl,
-                enabled: !_guardando,
-                textCapitalization: TextCapitalization.sentences,
-                style: TextStyle(fontSize: context.letra(Letra.detalle)),
-                decoration: InputDecoration(
-                  labelText: 'Detalles (opcional)',
-                  hintText: 'Por ejemplo: Merienda y pelota',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 16),
               Text('Día:', style: estiloEtiqueta),
               const SizedBox(height: 6),
-              OutlinedButton.icon(
-                onPressed: _guardando ? null : _elegirFecha,
-                icon: Icon(Icons.calendar_today, size: context.medida(26)),
-                label: Text(
-                  _textoFecha(_fecha),
-                  style: TextStyle(
-                    fontSize: context.letra(Letra.normal),
-                    fontWeight: FontWeight.w700,
-                  ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: p.tabTrack,
+                  borderRadius: BorderRadius.circular(14),
                 ),
-                style: OutlinedButton.styleFrom(
-                  minimumSize: Size.fromHeight(context.medida(60)),
+                child: Row(
+                  children: [
+                    IconButton(
+                      tooltip: 'Día anterior',
+                      iconSize: context.medida(30),
+                      onPressed: (_guardando || esHoy)
+                          ? null
+                          : () => _cambiarDia(-1),
+                      icon: const Icon(Icons.chevron_left),
+                    ),
+                    Expanded(
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            Icons.calendar_today,
+                            size: context.medida(22),
+                            color: p.primary,
+                          ),
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: Text(
+                              _textoFecha(_fecha),
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: context.letra(Letra.normal),
+                                fontWeight: FontWeight.w700,
+                                color: p.textDark,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Día siguiente',
+                      iconSize: context.medida(30),
+                      onPressed: _guardando ? null : () => _cambiarDia(1),
+                      icon: const Icon(Icons.chevron_right),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 14),
               Row(
                 children: [
                   botonHora('Empieza', _inicio, true),
@@ -481,7 +436,7 @@ class _TareaOcioDialogState extends State<_TareaOcioDialog> {
                 ],
               ),
               if (errorVisible != null) ...[
-                const SizedBox(height: 16),
+                const SizedBox(height: 14),
                 Container(
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
@@ -530,10 +485,6 @@ class _TareaOcioDialogState extends State<_TareaOcioDialog> {
                   ),
                 ),
               ],
-                    ],
-                  ),
-                ),
-              ),
               const SizedBox(height: 16),
               Row(
                 children: [
