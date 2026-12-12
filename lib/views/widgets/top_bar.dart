@@ -5,6 +5,7 @@ import '../../viewmodels/agenda_view_model.dart';
 import '../../viewmodels/auth_view_model.dart';
 import 'menu_perfil.dart';
 import 'boton_avisos.dart';
+import 'boton_tiempo_libre.dart';
 import '../../core/app_theme.dart'; // Importante para context.palette
 import '../../core/tamanos.dart';
 
@@ -62,6 +63,14 @@ class TopBar extends StatelessWidget {
           // Avisos del alumno (HU 35 y 36): parpadean al llegar, sin ventana emergente
           if (usuario != null && usuario.tieneAgenda) ...[
             BotonAvisos(usuario: usuario),
+            const SizedBox(width: 12),
+          ],
+
+          // Amigos e invitaciones de Mi tiempo libre (HU 37.2): solo con acceso a la red
+          if (usuario != null &&
+              usuario.tieneAgenda &&
+              agenda.tiempoLibreHabilitado) ...[
+            BotonTiempoLibre(usuario: usuario),
             const SizedBox(width: 12),
           ],
 

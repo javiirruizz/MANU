@@ -8,6 +8,7 @@ import '../models/notificacion.dart';
 import '../models/usuario.dart';
 import 'widgets/avatar_usuario.dart';
 import 'widgets/pictograma_imagen.dart';
+import 'widgets/responder_aviso_dialog.dart';
 
 /// HU 36: bandeja de entrada del alumno.
 class NotificacionesPage extends StatefulWidget {
@@ -36,6 +37,20 @@ class _NotificacionesPageState extends State<NotificacionesPage> {
     _servicio.marcarComoLeida(n.idNotificacion, widget.alumno.id);
     final emisor = await _emisor(n.emisorId);
     if (!mounted) return;
+    // HU 37.2: peticiones de amistad e invitaciones se contestan aquí mismo
+    if (n.requiereRespuestaDelAlumno) {
+      final messenger = ScaffoldMessenger.of(context);
+      final resultado = await mostrarRespuestaAviso(
+        context,
+        noti: n,
+        yo: widget.alumno,
+        emisor: emisor,
+      );
+      if (resultado != null) {
+        messenger.showSnackBar(SnackBar(content: Text(resultado)));
+      }
+      return;
+    }
     await showDialog<void>(
       context: context,
       builder: (_) => _DetalleAviso(noti: n, emisor: emisor),

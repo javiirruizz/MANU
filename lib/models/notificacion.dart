@@ -4,6 +4,8 @@ class Notificacion {
   static const String tipoAviso = 'aviso';
   static const String tipoAutorizacionActividad = 'autorizacion_actividad';
   static const String tipoAutorizacionPermitida = 'autorizacion_permitida';
+  static const String tipoSolicitudAmistad = 'solicitud_amistad';
+  static const String tipoInvitacionPlan = 'invitacion_plan';
 
   String idNotificacion;
   String idTarea;
@@ -32,6 +34,8 @@ class Notificacion {
   String? autorizadoPorId;
   DateTime? fechaAutorizacion;
 
+  String? referenciaId;
+
   Notificacion({
     required this.idNotificacion,
     this.idTarea = '',
@@ -55,11 +59,16 @@ class Notificacion {
     this.estadoAutorizacion,
     this.autorizadoPorId,
     this.fechaAutorizacion,
+    this.referenciaId,
   }) : hora = hora ?? fecha;
 
   bool estaLeidaPor(String usuarioId) => leidaPor.contains(usuarioId);
 
   bool get esSolicitudAutorizacion => tipo == tipoAutorizacionActividad;
+  bool get esSolicitudAmistad => tipo == tipoSolicitudAmistad;
+  bool get esInvitacionPlan => tipo == tipoInvitacionPlan;
+
+  bool get requiereRespuestaDelAlumno => esSolicitudAmistad || esInvitacionPlan;
   bool get estaPermitida => estadoAutorizacion == 'permitido';
   bool get estaDenegada => estadoAutorizacion == 'denegado';
   bool get estaPendienteAutorizacion =>
@@ -102,6 +111,7 @@ class Notificacion {
       estadoAutorizacion: json['estadoAutorizacion'] as String?,
       autorizadoPorId: json['autorizadoPorId'] as String?,
       fechaAutorizacion: _parseFechaOpcional(json['fechaAutorizacion']),
+      referenciaId: json['referenciaId'] as String?,
     );
   }
 
@@ -134,6 +144,7 @@ class Notificacion {
       if (autorizadoPorId != null) 'autorizadoPorId': autorizadoPorId,
       if (fechaAutorizacion != null)
         'fechaAutorizacion': Timestamp.fromDate(fechaAutorizacion!),
+      if (referenciaId != null) 'referenciaId': referenciaId,
     };
   }
 

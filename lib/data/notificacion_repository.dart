@@ -35,15 +35,16 @@ class NotificacionService {
         .where('idAlumnos', arrayContains: idAlumno)
         .snapshots()
         .map((snap) {
-          final lista = snap.docs
-              .map(
-                (d) => Notificacion.fromMap(
-                  d.id,
-                  Map<String, dynamic>.from(d.data()),
-                ),
-              )
-              .toList()
-            ..sort((a, b) => b.fecha.compareTo(a.fecha));
+          final lista =
+              snap.docs
+                  .map(
+                    (d) => Notificacion.fromMap(
+                      d.id,
+                      Map<String, dynamic>.from(d.data()),
+                    ),
+                  )
+                  .toList()
+                ..sort((a, b) => b.fecha.compareTo(a.fecha));
           return lista;
         });
   }
@@ -58,15 +59,16 @@ class NotificacionService {
         .where('idFamiliares', arrayContains: idFamiliar)
         .snapshots()
         .map((snap) {
-          final lista = snap.docs
-              .map(
-                (d) => Notificacion.fromMap(
-                  d.id,
-                  Map<String, dynamic>.from(d.data()),
-                ),
-              )
-              .toList()
-            ..sort((a, b) => b.fecha.compareTo(a.fecha));
+          final lista =
+              snap.docs
+                  .map(
+                    (d) => Notificacion.fromMap(
+                      d.id,
+                      Map<String, dynamic>.from(d.data()),
+                    ),
+                  )
+                  .toList()
+                ..sort((a, b) => b.fecha.compareTo(a.fecha));
           return lista;
         });
   }
@@ -106,15 +108,16 @@ class NotificacionService {
         .collection('notificaciones')
         .where('idAlumnos', arrayContains: idAlumno)
         .get();
-    final lista = snap.docs
-        .map(
-          (d) => Notificacion.fromMap(
-            d.id,
-            Map<String, dynamic>.from(d.data()),
-          ),
-        )
-        .toList()
-      ..sort((a, b) => b.fecha.compareTo(a.fecha));
+    final lista =
+        snap.docs
+            .map(
+              (d) => Notificacion.fromMap(
+                d.id,
+                Map<String, dynamic>.from(d.data()),
+              ),
+            )
+            .toList()
+          ..sort((a, b) => b.fecha.compareTo(a.fecha));
     return lista;
   }
 
@@ -129,15 +132,16 @@ class NotificacionService {
         .collection('notificaciones')
         .where('idFamiliares', arrayContains: idFamiliar)
         .get();
-    final lista = snap.docs
-        .map(
-          (d) => Notificacion.fromMap(
-            d.id,
-            Map<String, dynamic>.from(d.data()),
-          ),
-        )
-        .toList()
-      ..sort((a, b) => b.fecha.compareTo(a.fecha));
+    final lista =
+        snap.docs
+            .map(
+              (d) => Notificacion.fromMap(
+                d.id,
+                Map<String, dynamic>.from(d.data()),
+              ),
+            )
+            .toList()
+          ..sort((a, b) => b.fecha.compareTo(a.fecha));
     return lista;
   }
 }
