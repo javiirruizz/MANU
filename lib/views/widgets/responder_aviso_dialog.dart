@@ -9,10 +9,15 @@ import '../../models/solicitud_amistad.dart';
 import '../../models/usuario.dart';
 import 'avatar_usuario.dart';
 import 'pictograma_imagen.dart';
+import 'proponer_alternativa_dialog.dart';
 
 /// HU 37.2: ventana del aviso de una petición de amistad o de una invitación
 /// a un plan. Aquí el alumno contesta "Sí" o "Ahora no". Devuelve un texto
 /// para enseñar al cerrar (por ejemplo "¡Ya sois amigos!"), o null.
+///
+/// HU 39: en una invitación también puede "Proponer otra cosa" (otra
+/// actividad u otro lugar). Quien invitó recibe esa alternativa como aviso y
+/// la contesta aquí mismo con "Sí" o "Ahora no".
 Future<String?> mostrarRespuestaAviso(
   BuildContext context, {
   required Notificacion noti,
@@ -56,6 +61,7 @@ class _RespuestaAvisoState extends State<_RespuestaAviso> {
   InvitacionPlan? _invitacion;
 
   bool get _esAmistad => widget.noti.esSolicitudAmistad;
+  bool get _esContrapropuesta => widget.noti.esContrapropuestaPlan;
 
   @override
   void initState() {
@@ -74,7 +80,9 @@ class _RespuestaAvisoState extends State<_RespuestaAviso> {
         }
       }
     } catch (e) {
-      debugPrint('No se pudo cargar el aviso ${widget.noti.idNotificacion}: $e');
+      debugPrint(
+        'No se pudo cargar el aviso ${widget.noti.idNotificacion}: $e',
+      );
     }
     if (mounted) setState(() => _cargando = false);
   }
@@ -89,8 +97,28 @@ class _RespuestaAvisoState extends State<_RespuestaAviso> {
       if (s.estaRechazada) return 'Dijiste «ahora no».';
       return null;
     }
-    if (i!.estaAceptada) return '¡Ya vas a este plan!';
+    return _esContrapropuesta
+        ? _yaContestadoPorAnfitrion(i!)
+        : _yaContestadoPorInvitado(i!);
+  }
+
+  String? _yaContestadoPorInvitado(InvitacionPlan i) {
+    if (i.estaAceptada) return '¡Ya vas a este plan!';
     if (i.estaRechazada) return 'Dijiste «ahora no».';
+    if (i.estaContrapropuesta) {
+      return 'Has propuesto otra cosa. Espera a que ${i.anfitrionNombre} conteste.';
+    }
+    if (i.estaContrapropuestaRechazada) {
+      return '${i.anfitrionNombre} ha dicho «ahora no» a tu propuesta.';
+    }
+    if (i.haCaducado(DateTime.now())) return 'Este plan ya ha pasado.';
+    return null;
+  }
+
+  String? _yaContestadoPorAnfitrion(InvitacionPlan i) {
+    if (i.estaAceptada) return '¡El plan ya está cambiado!';
+    if (i.estaContrapropuestaRechazada) return 'Dijiste «ahora no».';
+    if (!i.estaContrapropuesta) return 'Esta propuesta ya no está disponible.';
     if (i.haCaducado(DateTime.now())) return 'Este plan ya ha pasado.';
     return null;
   }
@@ -111,15 +139,22 @@ class _RespuestaAvisoState extends State<_RespuestaAviso> {
         mensaje = aceptar
             ? '¡Ahora ${_solicitud!.solicitanteNombre} y tú sois amigos!'
             : 'Hecho.';
+      } else if (_esContrapropuesta) {
+        await widget.repo.responderContrapropuesta(
+          invitacion: _invitacion!,
+          yo: widget.yo,
+          aceptar: aceptar,
+        );
+        mensaje = aceptar
+            ? '¡Plan cambiado! Lo veréis los dos en vuestra agenda.'
+            : 'Hecho.';
       } else {
         await widget.repo.responderInvitacion(
           invitacion: _invitacion!,
           yo: widget.yo,
           aceptar: aceptar,
         );
-        mensaje = aceptar
-            ? '¡Apuntado! Lo verás en tu agenda.'
-            : 'Hecho.';
+        mensaje = aceptar ? '¡Apuntado! Lo verás en tu agenda.' : 'Hecho.';
       }
       if (mounted) Navigator.of(context).pop(mensaje);
     } on AmistadException catch (e) {
@@ -134,11 +169,51 @@ class _RespuestaAvisoState extends State<_RespuestaAviso> {
     }
   }
 
+  /// HU 39: en vez de sí o no, el invitado propone otra actividad u otro lugar.
+  Future<void> _proponer() async {
+    final invitacion = _invitacion;
+    if (invitacion == null) return;
+    final alternativa = await mostrarProponerAlternativa(
+      context,
+      invitacion: invitacion,
+    );
+    if (alternativa == null || !mounted) return;
+    setState(() {
+      _enviando = true;
+      _error = null;
+    });
+    try {
+      await widget.repo.proponerAlternativa(
+        invitacion: invitacion,
+        yo: widget.yo,
+        actividad: alternativa.actividad,
+        lugar: alternativa.lugar,
+      );
+      if (mounted) {
+        Navigator.of(
+          context,
+        ).pop('¡Propuesta enviada a ${invitacion.anfitrionNombre}!');
+      }
+    } on AmistadException catch (e) {
+      if (mounted) setState(() => _error = e.mensaje);
+    } catch (e) {
+      debugPrint('Error al proponer una alternativa: $e');
+      if (mounted) {
+        setState(() => _error = 'No se ha podido enviar. Inténtalo otra vez.');
+      }
+    } finally {
+      if (mounted) setState(() => _enviando = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
     final noti = widget.noti;
-    final texto = noti.mensaje.trim().isNotEmpty ? noti.mensaje.trim() : noti.titulo;
+    final invitacion = _invitacion;
+    final texto = noti.mensaje.trim().isNotEmpty
+        ? noti.mensaje.trim()
+        : noti.titulo;
     final contestado = _cargando ? null : _yaContestado;
     final puedeContestar = !_cargando && contestado == null;
 
@@ -152,7 +227,12 @@ class _RespuestaAvisoState extends State<_RespuestaAviso> {
             mainAxisSize: MainAxisSize.min,
             children: [
               PictogramaImagen(
-                consulta: _esAmistad ? 'amigo' : (_invitacion?.tareaNombre ?? 'invitación'),
+                consulta: _esAmistad
+                    ? 'amigo'
+                    : ((_esContrapropuesta
+                              ? invitacion?.actividadFinal
+                              : invitacion?.tareaNombre) ??
+                          'invitación'),
                 size: 160,
                 iconoReserva: Icons.groups_rounded,
               ),
@@ -166,6 +246,16 @@ class _RespuestaAvisoState extends State<_RespuestaAviso> {
                   color: p.textDark,
                 ),
               ),
+              if (_esContrapropuesta && !_cargando && invitacion != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  invitacion.lugar.isEmpty
+                      ? 'Tu plan: ${invitacion.tareaNombre}'
+                      : 'Tu plan: ${invitacion.tareaNombre} · ${invitacion.lugar}',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 20, color: p.textSoft),
+                ),
+              ],
               const SizedBox(height: 14),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -215,7 +305,10 @@ class _RespuestaAvisoState extends State<_RespuestaAviso> {
                       child: OutlinedButton.icon(
                         onPressed: () => AudioService().leerTexto(texto),
                         icon: const Icon(Icons.volume_up_outlined, size: 28),
-                        label: const Text('Escuchar', style: TextStyle(fontSize: 20)),
+                        label: const Text(
+                          'Escuchar',
+                          style: TextStyle(fontSize: 20),
+                        ),
                         style: OutlinedButton.styleFrom(
                           minimumSize: const Size.fromHeight(62),
                         ),
@@ -236,7 +329,10 @@ class _RespuestaAvisoState extends State<_RespuestaAviso> {
                         ),
                         child: const Text(
                           'AHORA NO',
-                          style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+                          style: TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
                       ),
                     ),
@@ -252,12 +348,41 @@ class _RespuestaAvisoState extends State<_RespuestaAviso> {
                         ),
                         child: const Text(
                           'SÍ',
-                          style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
+                          style: TextStyle(
+                            fontSize: 24,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
                       ),
                     ),
                   ],
                 ),
+                // HU 39: solo en las invitaciones a un plan
+                if (!_esAmistad && !_esContrapropuesta) ...[
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: _enviando || !puedeContestar
+                              ? null
+                              : _proponer,
+                          icon: const Icon(Icons.swap_horiz_rounded, size: 30),
+                          label: const Text(
+                            'PROPONER OTRA COSA',
+                            style: TextStyle(
+                              fontSize: 22,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size.fromHeight(66),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ],
             ],
           ),

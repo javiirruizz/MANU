@@ -7,6 +7,14 @@ class Notificacion {
   static const String tipoSolicitudAmistad = 'solicitud_amistad';
   static const String tipoInvitacionPlan = 'invitacion_plan';
 
+  /// HU 39: el invitado propone otra actividad u otro lugar; el anfitrión
+  /// contesta con "Sí" o "Ahora no".
+  static const String tipoContrapropuestaPlan = 'contrapropuesta_plan';
+
+  /// HU 39: aviso solo informativo sobre un plan (te han aceptado o rechazado
+  /// la alternativa, o el plan al que vas ha cambiado).
+  static const String tipoAvisoPlan = 'aviso_plan';
+
   String idNotificacion;
   String idTarea;
   List<String> idAlumnos; // Vector de alumnos a los que va dirigida
@@ -67,8 +75,10 @@ class Notificacion {
   bool get esSolicitudAutorizacion => tipo == tipoAutorizacionActividad;
   bool get esSolicitudAmistad => tipo == tipoSolicitudAmistad;
   bool get esInvitacionPlan => tipo == tipoInvitacionPlan;
+  bool get esContrapropuestaPlan => tipo == tipoContrapropuestaPlan;
 
-  bool get requiereRespuestaDelAlumno => esSolicitudAmistad || esInvitacionPlan;
+  bool get requiereRespuestaDelAlumno =>
+      esSolicitudAmistad || esInvitacionPlan || esContrapropuestaPlan;
   bool get estaPermitida => estadoAutorizacion == 'permitido';
   bool get estaDenegada => estadoAutorizacion == 'denegado';
   bool get estaPendienteAutorizacion =>

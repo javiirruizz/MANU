@@ -10,7 +10,8 @@ import '../alumno/mi_tiempo_libre_page.dart';
 
 /// Botón "Mi tiempo libre" de la barra superior (HU 37.2). Solo lo ven los
 /// alumnos con acceso a la red. Lleva un número con las peticiones de
-/// amistad e invitaciones que aún no ha contestado.
+/// amistad, invitaciones y alternativas de sus amigos (HU 39) que aún no ha
+/// contestado.
 class BotonTiempoLibre extends StatefulWidget {
   const BotonTiempoLibre({super.key, required this.usuario, this.amistades});
 
@@ -29,12 +30,12 @@ class _BotonTiempoLibreState extends State<BotonTiempoLibre> {
       .streamSolicitudes(widget.usuario.id);
   late final Stream<List<InvitacionPlan>> _invitaciones = _repo
       .streamInvitacionesRecibidas(widget.usuario.id);
+  late final Stream<List<InvitacionPlan>> _enviadas = _repo
+      .streamInvitacionesEnviadas(widget.usuario.id);
 
   void _abrir() {
     Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => MiTiempoLibrePage(yo: widget.usuario),
-      ),
+      MaterialPageRoute(builder: (_) => MiTiempoLibrePage(yo: widget.usuario)),
     );
   }
 
@@ -44,21 +45,27 @@ class _BotonTiempoLibreState extends State<BotonTiempoLibre> {
       stream: _solicitudes,
       builder: (context, s1) => StreamBuilder<List<InvitacionPlan>>(
         stream: _invitaciones,
-        builder: (context, s2) {
-          final ahora = DateTime.now();
-          final pendientes =
-              (s1.data ?? const <SolicitudAmistad>[])
-                  .where(
-                    (s) =>
-                        s.estaPendiente &&
-                        s.destinatarioId == widget.usuario.id,
-                  )
-                  .length +
-              (s2.data ?? const <InvitacionPlan>[])
-                  .where((i) => i.estaPendiente && !i.haCaducado(ahora))
-                  .length;
-          return _dibujar(context, pendientes);
-        },
+        builder: (context, s2) => StreamBuilder<List<InvitacionPlan>>(
+          stream: _enviadas,
+          builder: (context, s3) {
+            final ahora = DateTime.now();
+            final pendientes =
+                (s1.data ?? const <SolicitudAmistad>[])
+                    .where(
+                      (s) =>
+                          s.estaPendiente &&
+                          s.destinatarioId == widget.usuario.id,
+                    )
+                    .length +
+                (s2.data ?? const <InvitacionPlan>[])
+                    .where((i) => i.estaPendiente && !i.haCaducado(ahora))
+                    .length +
+                (s3.data ?? const <InvitacionPlan>[])
+                    .where((i) => i.estaContrapropuesta && !i.haCaducado(ahora))
+                    .length;
+            return _dibujar(context, pendientes);
+          },
+        ),
       ),
     );
   }

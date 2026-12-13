@@ -15,9 +15,9 @@ import '../../models/usuario.dart';
 import '../widgets/avatar_usuario.dart';
 import '../widgets/invitar_amigos_dialog.dart';
 
-/// HU 37.2: espacio de "Mi tiempo libre" para los alumnos con acceso a la red.
 /// - "Mis planes": las tareas de la tarde que se ha creado el propio alumno,
-///   para invitar a sus amigos.
+///   para invitar a sus amigos. Si un amigo propone otra actividad u otro
+///   lugar (HU 39), aquí se acepta o se dice "ahora no".
 /// - "Mis amigos": pedir la amistad a otros alumnos de la red, contestar a las
 ///   peticiones que le llegan y ver a sus amigos.
 class MiTiempoLibrePage extends StatefulWidget {
@@ -76,9 +76,7 @@ class _MiTiempoLibrePageState extends State<MiTiempoLibrePage> {
         setState(
           () => _red =
               lista
-                  .where(
-                    (u) => u.id != widget.yo.id && u.puedeUsarTiempoLibre,
-                  )
+                  .where((u) => u.id != widget.yo.id && u.puedeUsarTiempoLibre)
                   .toList()
                 ..sort((a, b) => a.nombre.compareTo(b.nombre)),
         );
@@ -120,7 +118,9 @@ class _MiTiempoLibrePageState extends State<MiTiempoLibrePage> {
     if (amigos.any((id) => !_yo.amigosIds.contains(id))) {
       _amistades
           .sincronizarAmigosIds(widget.yo.id)
-          .catchError((Object e) => debugPrint('No se copiaron los amigos: $e'));
+          .catchError(
+            (Object e) => debugPrint('No se copiaron los amigos: $e'),
+          );
     }
   }
 
@@ -172,11 +172,24 @@ class _MiTiempoLibrePageState extends State<MiTiempoLibrePage> {
             : 'Hecho.';
       }, errorGenerico: 'No se ha podido guardar. Inténtalo otra vez.');
 
+  /// HU 39: contesta a la alternativa que ha propuesto un amigo.
+  Future<void> _responderAlternativa(InvitacionPlan i, bool aceptar) =>
+      _ejecutar(() async {
+        await _amistades.responderContrapropuesta(
+          invitacion: i,
+          yo: _yo,
+          aceptar: aceptar,
+        );
+        return aceptar
+            ? '¡Plan cambiado! Lo veréis ${i.invitadoNombre} y tú en la agenda.'
+            : 'Hecho.';
+      }, errorGenerico: 'No se ha podido guardar. Inténtalo otra vez.');
+
   Future<void> _invitar(Tarea plan) async {
     final amigosIds = AmistadRepository.amigosDe(_solicitudes, _yo.id);
     final yaInvitados = {
       for (final i in _enviadas)
-        if (i.tareaId == plan.id && !i.estaRechazada) i.invitadoId,
+        if (i.tareaId == plan.id && !i.permiteReinvitar) i.invitadoId,
     };
     final candidatos = _red
         .where(
@@ -291,6 +304,7 @@ class _MiTiempoLibrePageState extends State<MiTiempoLibrePage> {
           plan: plan,
           invitaciones: _enviadas.where((v) => v.tareaId == plan.id).toList(),
           onInvitar: () => _invitar(plan),
+          onResponderAlternativa: _responderAlternativa,
         );
       },
     );
@@ -306,8 +320,7 @@ class _MiTiempoLibrePageState extends State<MiTiempoLibrePage> {
         .toList();
     final amigos = _solicitudes.where((s) => s.estaAceptada).toList()
       ..sort(
-        (a, b) =>
-            a.nombreDelOtro(_yo.id).compareTo(b.nombreDelOtro(_yo.id)),
+        (a, b) => a.nombreDelOtro(_yo.id).compareTo(b.nombreDelOtro(_yo.id)),
       );
     final porPersona = {for (final s in _solicitudes) s.otroMiembro(_yo.id): s};
     // A quien te dijo "ahora no" no se le vuelve a pedir; a quien tú dijiste
@@ -386,10 +399,10 @@ class _MiTiempoLibrePageState extends State<MiTiempoLibrePage> {
                         icon: const Icon(Icons.person_add_alt_1_rounded),
                         style: FilledButton.styleFrom(
                           minimumSize: const Size(0, 56),
-                    textStyle: const TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w800,
-                    ),
+                          textStyle: const TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
                         label: const Text('Pedir amistad'),
                       ),
@@ -465,7 +478,10 @@ class _Nota extends StatelessWidget {
     padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
     child: Text(
       texto,
-      style: TextStyle(fontSize: context.letra(Letra.detalle), color: p.textSoft),
+      style: TextStyle(
+        fontSize: context.letra(Letra.detalle),
+        color: p.textSoft,
+      ),
     ),
   );
 }
@@ -549,11 +565,14 @@ class _TarjetaPlan extends StatelessWidget {
     required this.plan,
     required this.invitaciones,
     required this.onInvitar,
+    required this.onResponderAlternativa,
   });
 
   final Tarea plan;
   final List<InvitacionPlan> invitaciones;
   final VoidCallback onInvitar;
+  final void Function(InvitacionPlan invitacion, bool aceptar)
+  onResponderAlternativa;
 
   @override
   Widget build(BuildContext context) {
@@ -578,7 +597,9 @@ class _TarjetaPlan extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            plan.tramoHorario,
+            plan.lugar.isEmpty
+                ? plan.tramoHorario
+                : '${plan.tramoHorario} · ${plan.lugar}',
             style: TextStyle(
               fontSize: context.letra(Letra.detalle),
               color: p.textSoft,
@@ -592,6 +613,12 @@ class _TarjetaPlan extends StatelessWidget {
               children: [for (final i in invitaciones) _EtiquetaInvitado(i)],
             ),
           ],
+          // HU 39: alternativas de los amigos que esperan tu respuesta
+          for (final i in invitaciones.where((v) => v.estaContrapropuesta))
+            _AlternativaPropuesta(
+              invitacion: i,
+              onResponder: (aceptar) => onResponderAlternativa(i, aceptar),
+            ),
           const SizedBox(height: 14),
           FilledButton.icon(
             onPressed: onInvitar,
@@ -622,8 +649,11 @@ class _EtiquetaInvitado extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    final (IconData icono, Color color, String texto) = switch (invitacion
-        .estado) {
+    final (
+      IconData icono,
+      Color color,
+      String texto,
+    ) = switch (invitacion.estado) {
       EstadoInvitacionPlan.aceptada => (
         Icons.check_circle_rounded,
         p.greenDark,
@@ -639,6 +669,16 @@ class _EtiquetaInvitado extends StatelessWidget {
         p.orange,
         'esperando',
       ),
+      EstadoInvitacionPlan.contrapropuesta => (
+        Icons.swap_horiz_rounded,
+        p.orange,
+        'propone otra cosa',
+      ),
+      EstadoInvitacionPlan.contrapropuestaRechazada => (
+        Icons.cancel_rounded,
+        p.textSoft,
+        'ahora no',
+      ),
     };
     return Chip(
       avatar: Icon(icono, color: color, size: 22),
@@ -649,6 +689,83 @@ class _EtiquetaInvitado extends StatelessWidget {
           fontWeight: FontWeight.w700,
           color: p.textDark,
         ),
+      ),
+    );
+  }
+}
+
+/// HU 39: lo que propone un amigo en vez de tu plan, con "Aceptar" y
+/// "Ahora no". Al aceptar, el plan cambia y el amigo entra en él.
+class _AlternativaPropuesta extends StatelessWidget {
+  const _AlternativaPropuesta({
+    required this.invitacion,
+    required this.onResponder,
+  });
+
+  final InvitacionPlan invitacion;
+  final void Function(bool aceptar) onResponder;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Container(
+      margin: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: p.orangeSoft,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.swap_horiz_rounded, color: p.orange, size: 30),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  '${invitacion.invitadoNombre} propone: '
+                  '${invitacion.textoPlanFinal}',
+                  style: TextStyle(
+                    fontSize: context.letra(Letra.detalle),
+                    fontWeight: FontWeight.w800,
+                    color: p.textDark,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              FilledButton(
+                onPressed: () => onResponder(true),
+                style: FilledButton.styleFrom(
+                  backgroundColor: p.greenDark,
+                  minimumSize: const Size(0, 56),
+                  textStyle: const TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                child: const Text('Aceptar'),
+              ),
+              OutlinedButton(
+                onPressed: () => onResponder(false),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(0, 56),
+                  textStyle: const TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                child: const Text('Ahora no'),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

@@ -120,6 +120,9 @@ class AgendaViewModel extends ChangeNotifier {
   // HU 21.1: tareas favoritas
   List<TareaFavorita> _favoritas = const [];
 
+  // HU 40: actividades de ocio cuya valoración ya se ha enseñado en esta sesión
+  final Set<String> _valoracionesOcioMostradas = {};
+
   // HU 45: mañana / tarde (Mi tiempo libre)
   bool _tiempoLibreHabilitado;
   late FranjaDia _franja;
@@ -156,6 +159,31 @@ class AgendaViewModel extends ChangeNotifier {
     if (prop == null) return;
     _propuestasPlanBMostradas.add('${tarea.id}_${prop.incidenciaId}');
   }
+
+  // ---- HU 40: registro emocional al acabar una actividad de ocio ----
+
+  /// El alumno ya ha dicho cómo se sintió en la tarea [t].
+  bool estaValorada(Tarea t) =>
+      (t.valoraciones[alumnoId]?.emocionId ?? '').isNotEmpty;
+
+  /// Una actividad de ocio de hoy cuyo tiempo ya ha terminado y que el alumno
+  /// aún no ha valorado.
+  bool necesitaValoracionOcio(Tarea t) =>
+      t.puedeParticipar(alumnoId) &&
+      t.esDeOcioPara(alumnoId) &&
+      !_now.isBefore(t.horaFinal) &&
+      !estaValorada(t);
+
+  /// La primera actividad de ocio por valorar que todavía no se ha enseñado
+  /// (con "Ahora no" no se vuelve a preguntar hasta la próxima vez que se
+  /// abra la agenda).
+  Tarea? get tareaOcioPorValorar => _tareas
+      .where(necesitaValoracionOcio)
+      .where((t) => !_valoracionesOcioMostradas.contains(t.id))
+      .firstOrNull;
+
+  void marcarValoracionOcioMostrada(Tarea tarea) =>
+      _valoracionesOcioMostradas.add(tarea.id);
 
   String? consumirTareaPlanBAceptada() {
     final id = _ultimaTareaPlanBAceptadaId;

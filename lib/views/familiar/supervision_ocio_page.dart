@@ -90,15 +90,7 @@ class _SupervisionOcioPageState extends State<SupervisionOcioPage> {
       ..sort((a, b) => a.nombre.compareTo(b.nombre));
   }
 
-  bool _esPlanDeOcio(Tarea t, String alumnoId) {
-    final aula = t.aulaId.trim().toLowerCase();
-    if (aula == 'casa') return false;
-    return t.esFueraDeHorarioEscolar ||
-        t.requiereAutorizacion ||
-        t.creadaPor == alumnoId ||
-        aula.contains('ocio') ||
-        aula.contains('libre');
-  }
+  bool _esPlanDeOcio(Tarea t, String alumnoId) => t.esDeOcioPara(alumnoId);
 
   String _formatearFecha(DateTime f) {
     final dia = f.day.toString().padLeft(2, '0');
@@ -314,7 +306,11 @@ class _SupervisionOcioPageState extends State<SupervisionOcioPage> {
               ),
               child: Row(
                 children: [
-                  Icon(Icons.person_search_outlined, color: p.textSoft, size: 28),
+                  Icon(
+                    Icons.person_search_outlined,
+                    color: p.textSoft,
+                    size: 28,
+                  ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
@@ -548,7 +544,9 @@ class _SupervisionOcioPageState extends State<SupervisionOcioPage> {
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Text(
-                            completada ? 'Participó / Completada' : 'Programada',
+                            completada
+                                ? 'Participó / Completada'
+                                : 'Programada',
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w800,
@@ -653,15 +651,18 @@ class _SupervisionOcioPageState extends State<SupervisionOcioPage> {
                     ),
                     builder: (context, snapshot) {
                       final alumnoId = _alumnoSeleccionadoId!;
-                      final todas = (snapshot.data ?? [])
-                          .where((t) => t.puedeParticipar(alumnoId))
-                          .toList()
-                        ..sort((a, b) => b.horaInicio.compareTo(a.horaInicio));
+                      final todas =
+                          (snapshot.data ?? [])
+                              .where((t) => t.puedeParticipar(alumnoId))
+                              .toList()
+                            ..sort(
+                              (a, b) => b.horaInicio.compareTo(a.horaInicio),
+                            );
 
                       final actividades = _soloOcio
                           ? todas
-                              .where((t) => _esPlanDeOcio(t, alumnoId))
-                              .toList()
+                                .where((t) => _esPlanDeOcio(t, alumnoId))
+                                .toList()
                           : todas;
 
                       return ListView(
