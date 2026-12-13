@@ -8,6 +8,7 @@ import '../core/tamanos.dart';
 import '../models/paso.dart';
 import '../models/tarea.dart';
 import '../viewmodels/agenda_view_model.dart';
+import 'valoracion_tarea_page.dart';
 import 'widgets/boton_favorita.dart';
 import 'widgets/pictograma_imagen.dart';
 import 'widgets/routine_section.dart';
@@ -73,7 +74,10 @@ class _TareaDetalleState extends State<TareaDetalle> {
   void _irA(int pagina) => setState(() => _pagina = pagina);
 
   Future<void> _terminar(AgendaViewModel vm, Tarea tarea) async {
-    final ok = await vm.completarTarea(tarea.id);
+    // HU 40: en una actividad de ocio, antes se pregunta cómo se ha sentido
+    final ok = vm.debePedirValoracion(tarea)
+        ? await abrirValoracionTarea(context, vm: vm, tarea: tarea)
+        : await vm.completarTarea(tarea.id);
     if (!ok || !mounted) return;
     widget.onCerrar();
   }

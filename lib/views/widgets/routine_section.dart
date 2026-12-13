@@ -13,6 +13,7 @@ import '../../viewmodels/agenda_view_model.dart';
 import '../../viewmodels/auth_view_model.dart';
 import 'barra_progreso_tarea.dart';
 import '../tarea_detalle_page.dart';
+import '../valoracion_tarea_page.dart';
 import 'crear_tarea_dialog.dart';
 import 'menu_section.dart';
 import 'pictograma_imagen.dart';
@@ -353,6 +354,16 @@ class _RoutineSectionState extends State<RoutineSection> {
     return '${partes.join(' ')} Te quedan $quedan tareas por hacer hoy.';
   }
 
+  /// HU 40: en una actividad de ocio, "hecha" abre la pantalla para decir cómo
+  /// se ha sentido (que además la deja hecha). En el resto, solo la marca.
+  void _alPulsarHecha(AgendaViewModel vm, Tarea t) {
+    if (vm.debePedirValoracion(t)) {
+      abrirValoracionTarea(context, vm: vm, tarea: t);
+    } else {
+      vm.toggleTask(t.id);
+    }
+  }
+
   Widget _tarjeta(AgendaViewModel vm, Tarea t, int indice) {
     final esPlanBAceptado = t.tienePlanBAceptadoPara(vm.alumnoId);
     final tienePropuestaPendiente = t.tienePlanBPropuestoPara(vm.alumnoId);
@@ -368,7 +379,7 @@ class _RoutineSectionState extends State<RoutineSection> {
       lugar: t.esDeOcioPara(vm.alumnoId) ? t.lugar : null,
       onToggle: vm.esCerradaAutomaticamente(t)
           ? null
-          : () => vm.toggleTask(t.id),
+          : () => _alPulsarHecha(vm, t),
       pasosHechos: t.numPasosHechos(vm.alumnoId),
       onAbrir: tienePropuestaPendiente
           ? () => mostrarPropuestaPlanBDialog(

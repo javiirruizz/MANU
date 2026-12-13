@@ -13,7 +13,6 @@ import '../core/tamanos.dart';
 import 'widgets/date_bar.dart';
 import 'widgets/routine_section.dart';
 import 'widgets/top_bar.dart';
-import 'widgets/valoracion_ocio_automatica.dart';
 import 'widgets/vista_semanal.dart';
 import 'alumno/pasar_lista_page.dart';
 
@@ -55,119 +54,116 @@ class AgendaPage extends StatelessWidget {
           final semanal =
               context.watch<AgendaViewModel>().vista == VistaAgenda.semanal;
           return Scaffold(
-            // HU 40: al acabar una actividad de ocio salta su valoración
-            body: ValoracionOcioAutomatica(
-              child: SafeArea(
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Column(
-                    children: [
-                      if (esVistaPreviaGestion) ...[
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 8,
-                          ),
-                          decoration: BoxDecoration(
-                            color: context.palette.badge,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Row(
-                            children: [
-                              Icon(
-                                Icons.visibility_outlined,
-                                color: context.palette.primary,
-                                size: 20,
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  'Vista previa de la agenda del alumno · Tus acciones de gestión están aisladas en tu panel',
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                    color: context.palette.primary,
-                                  ),
-                                ),
-                              ),
-                              if (Navigator.of(context).canPop())
-                                TextButton.icon(
-                                  onPressed: () => Navigator.of(context).pop(),
-                                  icon: Icon(
-                                    Icons.arrow_back,
-                                    color: context.palette.primary,
-                                  ),
-                                  label: Text(
-                                    'Volver al panel',
-                                    style: TextStyle(
-                                      color: context.palette.primary,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
+            body: SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  children: [
+                    if (esVistaPreviaGestion) ...[
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 8,
                         ),
-                        const SizedBox(height: 8),
-                      ],
-                      TopBar(tareaRepository: tareaRepository),
-                      const SizedBox(height: 10),
-
-                      if (semanal)
-                        const Expanded(child: VistaSemanal())
-                      else ...[
-                        Row(
+                        decoration: BoxDecoration(
+                          color: context.palette.badge,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Row(
                           children: [
-                            const Expanded(child: DateBar()),
-                            if (esAlumnoEncargado) ...[
-                              // Mismo ancho y separación que la columna de
-                              // botones de abajo, para que quede alineado
-                              const SizedBox(width: 12),
-                              SizedBox(
-                                width: context.medida(190),
-                                child: FilledButton.icon(
-                                  onPressed: () {
-                                    Navigator.of(context).push(
-                                      MaterialPageRoute(
-                                        builder: (_) =>
-                                            PasarListaPage(yo: usuario),
-                                      ),
-                                    );
-                                  },
-                                  icon: const Icon(
-                                    Icons.fact_check_outlined,
-                                    size: 25,
-                                  ),
-                                  label: const FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    child: Text(
-                                      'Pasar lista',
-                                      style: TextStyle(
-                                        fontSize: 17,
-                                        fontWeight: FontWeight.w800,
-                                      ),
-                                    ),
-                                  ),
-                                  style: FilledButton.styleFrom(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 12,
-                                      vertical: 18,
-                                    ),
-                                    minimumSize: const Size(0, 64),
-                                    tapTargetSize: MaterialTapTargetSize.padded,
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(14),
-                                    ),
+                            Icon(
+                              Icons.visibility_outlined,
+                              color: context.palette.primary,
+                              size: 20,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'Vista previa de la agenda del alumno · Tus acciones de gestión están aisladas en tu panel',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  color: context.palette.primary,
+                                ),
+                              ),
+                            ),
+                            if (Navigator.of(context).canPop())
+                              TextButton.icon(
+                                onPressed: () => Navigator.of(context).pop(),
+                                icon: Icon(
+                                  Icons.arrow_back,
+                                  color: context.palette.primary,
+                                ),
+                                label: Text(
+                                  'Volver al panel',
+                                  style: TextStyle(
+                                    color: context.palette.primary,
+                                    fontWeight: FontWeight.w700,
                                   ),
                                 ),
                               ),
-                            ],
                           ],
                         ),
-                        const SizedBox(height: 12),
-                        const Expanded(child: RoutineSection()),
-                      ],
+                      ),
+                      const SizedBox(height: 8),
                     ],
-                  ),
+                    TopBar(tareaRepository: tareaRepository),
+                    const SizedBox(height: 10),
+
+                    if (semanal)
+                      const Expanded(child: VistaSemanal())
+                    else ...[
+                      Row(
+                        children: [
+                          const Expanded(child: DateBar()),
+                          if (esAlumnoEncargado) ...[
+                            // Mismo ancho y separación que la columna de
+                            // botones de abajo, para que quede alineado
+                            const SizedBox(width: 12),
+                            SizedBox(
+                              width: context.medida(190),
+                              child: FilledButton.icon(
+                                onPressed: () {
+                                  Navigator.of(context).push(
+                                    MaterialPageRoute(
+                                      builder: (_) =>
+                                          PasarListaPage(yo: usuario),
+                                    ),
+                                  );
+                                },
+                                icon: const Icon(
+                                  Icons.fact_check_outlined,
+                                  size: 25,
+                                ),
+                                label: const FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    'Pasar lista',
+                                    style: TextStyle(
+                                      fontSize: 17,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ),
+                                style: FilledButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 18,
+                                  ),
+                                  minimumSize: const Size(0, 64),
+                                  tapTargetSize: MaterialTapTargetSize.padded,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      const Expanded(child: RoutineSection()),
+                    ],
+                  ],
                 ),
               ),
             ),

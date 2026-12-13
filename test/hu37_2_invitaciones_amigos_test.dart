@@ -371,7 +371,7 @@ void main() {
         });
 
         final amigos = [
-          for (var i = 1; i <= 6; i++) alumno('amigo_$i'),
+          for (var i = 1; i <= 10; i++) alumno('amigo_$i'),
         ];
 
         await tester.pumpWidget(
@@ -398,17 +398,17 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));
 
+        expect(find.byType(Dialog), findsNothing);
         expect(find.byType(ListView), findsNothing);
         expect(find.byType(SingleChildScrollView), findsNothing);
         expect(find.byType(FlechaPagina), findsNWidgets(2));
         expect(find.byType(PuntosPagina), findsOneWidget);
         expect(find.text('AMIGO_1'), findsOneWidget);
-        expect(find.text('AMIGO_5'), findsNothing);
+        expect(find.text('AMIGO_10'), findsNothing);
 
         await tester.tap(find.widgetWithIcon(FlechaPagina, Icons.chevron_right));
         await tester.pump();
-        expect(find.text('AMIGO_5'), findsOneWidget);
-        expect(find.text('AMIGO_6'), findsOneWidget);
+        expect(find.text('AMIGO_10'), findsOneWidget);
 
         await tester.pumpWidget(const SizedBox());
       },

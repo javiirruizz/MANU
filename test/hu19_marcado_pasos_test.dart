@@ -69,16 +69,16 @@ class _FakeAudioService extends AudioService {
 }
 
 void main() {
-  final hoy = DateTime(2026, 11, 29, 9, 0);
+  final hoy = DateTime(2026, 11, 30, 9, 0);
 
   Tarea manos({Map<String, List<String>> pasosHechos = const {}}) => Tarea(
     id: 'manos',
     nombre: 'Lavarse las manos',
     descripcion: '',
-    fecha: DateTime(2026, 11, 29),
+    fecha: DateTime(2026, 11, 30),
     horario: 'mañana',
-    horaInicio: DateTime(2026, 11, 29, 10, 0),
-    horaFinal: DateTime(2026, 11, 29, 10, 15),
+    horaInicio: DateTime(2026, 11, 30, 10, 0),
+    horaFinal: DateTime(2026, 11, 30, 10, 15),
     aulaId: 'Aula 1',
     creadaPor: 'profe_1',
     alumnoIds: const ['lola', 'pablo'],
@@ -94,10 +94,10 @@ void main() {
     id: 'recreo',
     nombre: 'Recreo',
     descripcion: '',
-    fecha: DateTime(2026, 11, 29),
+    fecha: DateTime(2026, 11, 30),
     horario: 'mañana',
-    horaInicio: DateTime(2026, 11, 29, 11, 0),
-    horaFinal: DateTime(2026, 11, 29, 11, 30),
+    horaInicio: DateTime(2026, 11, 30, 11, 0),
+    horaFinal: DateTime(2026, 11, 30, 11, 30),
     aulaId: '',
     creadaPor: 'profe_1',
     alumnoIds: const ['lola'],

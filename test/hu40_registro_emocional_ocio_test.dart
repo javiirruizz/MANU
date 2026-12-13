@@ -6,9 +6,8 @@ import 'package:manu/data/tarea_repository.dart';
 import 'package:manu/models/tarea.dart';
 import 'package:manu/models/valoracion.dart';
 import 'package:manu/viewmodels/agenda_view_model.dart';
-import 'package:manu/views/widgets/valoracion_ocio_automatica.dart';
+import 'package:manu/views/valoracion_tarea_page.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:provider/provider.dart';
 
 /// Tareas de hoy sin Firebase; apunta lo que se guarda.
 class _FakeTareaRepository extends TareaRepository {
@@ -16,10 +15,16 @@ class _FakeTareaRepository extends TareaRepository {
 
   final List<Tarea> tareas;
   final guardadas = <String>[];
+  final completadas = <String>[];
 
   @override
   Stream<List<Tarea>> streamTareasAlumnoDesde(String alumnoId, DateTime d) =>
       Stream.value(tareas);
+
+  @override
+  Future<void> marcarCompletada(String tareaId, String alumnoId) async {
+    completadas.add('$tareaId:$alumnoId');
+  }
 
   @override
   Future<void> guardarValoracion({
@@ -112,8 +117,8 @@ void main() {
 
   Future<AgendaViewModel> agenda(_FakeTareaRepository repo) async {
     final vm = crearVm(repo);
-    await Future<void>.delayed(Duration.zero);
-    await Future<void>.delayed(Duration.zero);
+    await Future<void>.microtask(() {});
+    await Future<void>.microtask(() {});
     return vm;
   }
 
@@ -132,27 +137,25 @@ void main() {
     });
   });
 
-  group('HU 40 - Registro emocional al acabar una actividad de ocio', () {
-    test('al acabar el tiempo, la actividad de ocio pide valoración', () async {
-      final vm = await agenda(
-        _FakeTareaRepository([mates, deberes, merienda, cine]),
-      );
+  group('HU 40 - Registro emocional al completar una actividad de ocio', () {
+    test(
+      'al pulsar "hecha" en una actividad de ocio se pide valoración',
+      () async {
+        final vm = await agenda(
+          _FakeTareaRepository([mates, deberes, merienda, cine]),
+        );
 
-      expect(vm.tareaOcioPorValorar?.id, 'merienda');
-      vm.dispose();
-    });
-
-    test('mientras dura la actividad no se pregunta', () async {
-      final vm = await agenda(_FakeTareaRepository([cine]));
-
-      expect(vm.tareaOcioPorValorar, isNull);
-      vm.dispose();
-    });
+        expect(vm.debePedirValoracion(vm.tareaPorId('merienda')!), isTrue);
+        expect(vm.debePedirValoracion(vm.tareaPorId('cine')!), isTrue);
+        vm.dispose();
+      },
+    );
 
     test('el cole y la casa no piden valoración', () async {
       final vm = await agenda(_FakeTareaRepository([mates, deberes]));
 
-      expect(vm.tareaOcioPorValorar, isNull);
+      expect(vm.debePedirValoracion(vm.tareaPorId('mates')!), isFalse);
+      expect(vm.debePedirValoracion(vm.tareaPorId('deberes')!), isFalse);
       vm.dispose();
     });
 
@@ -168,16 +171,7 @@ void main() {
       );
       final vm = await agenda(_FakeTareaRepository([valorada]));
 
-      expect(vm.tareaOcioPorValorar, isNull);
-      vm.dispose();
-    });
-
-    test('con "ahora no" no se insiste en esta sesión', () async {
-      final vm = await agenda(_FakeTareaRepository([merienda]));
-
-      vm.marcarValoracionOcioMostrada(vm.tareaOcioPorValorar!);
-
-      expect(vm.tareaOcioPorValorar, isNull);
+      expect(vm.debePedirValoracion(vm.tareaPorId('merienda')!), isFalse);
       vm.dispose();
     });
 
@@ -194,48 +188,112 @@ void main() {
         final guardada = vm.tareaPorId('merienda')!.valoraciones['lola'];
         expect(guardada?.emocionId, 'contento');
         expect(vm.estaValorada(vm.tareaPorId('merienda')!), isTrue);
-        expect(vm.tareaOcioPorValorar, isNull);
+        expect(vm.debePedirValoracion(vm.tareaPorId('merienda')!), isFalse);
         vm.dispose();
       },
     );
 
-    testWidgets('salta la pantalla de valoración y guarda la emoción', (
-      tester,
+    /// Abre la pantalla desde un botón, como cuando se pulsa "hecha".
+    Future<void> abrir(
+      WidgetTester tester,
+      AgendaViewModel vm,
+      List<bool> resultado,
     ) async {
       tester.view.physicalSize = const Size(1800, 1000);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
-
-      final repo = _FakeTareaRepository([merienda]);
-      final vm = crearVm(repo);
-      await tester.pump();
-
       await tester.pumpWidget(
-        ChangeNotifierProvider.value(
-          value: vm,
-          child: const MaterialApp(
-            home: Scaffold(
-              body: ValoracionOcioAutomatica(child: Text('Mi agenda')),
+        MaterialApp(
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () async => resultado.add(
+                await abrirValoracionTarea(
+                  context,
+                  vm: vm,
+                  tarea: vm.tareaPorId('merienda')!,
+                ),
+              ),
+              child: const Text('hecha'),
             ),
           ),
         ),
       );
-      await tester.pump();
-      await tester.pump();
+      await tester.tap(find.text('hecha'));
+      await tester.pumpAndSettle();
+    }
 
-      expect(find.text('Merendar con Ana'), findsOneWidget);
-      expect(
-        find.text('¿Cómo te has sentido en esta actividad?'),
-        findsOneWidget,
-      );
+    testWidgets(
+      'sale una pantalla entera con las emociones, sin ventana emergente',
+      (tester) async {
+        final vm = await agenda(_FakeTareaRepository([merienda]));
+        await abrir(tester, vm, []);
+
+        expect(find.byType(ValoracionTareaPage), findsOneWidget);
+        expect(find.byType(Dialog), findsNothing);
+        expect(find.byType(SingleChildScrollView), findsNothing);
+        expect(
+          find.text('¿Cómo te has sentido en esta actividad?'),
+          findsOneWidget,
+        );
+        expect(find.text('Contento'), findsOneWidget);
+
+        await tester.pumpWidget(const SizedBox());
+        vm.dispose();
+      },
+    );
+
+    testWidgets('al elegir una emoción y guardar, queda en la actividad', (
+      tester,
+    ) async {
+      final repo = _FakeTareaRepository([merienda]);
+      final vm = await agenda(repo);
+      final resultado = <bool>[];
+      await abrir(tester, vm, resultado);
 
       await tester.tap(find.text('Contento'));
       await tester.pump();
       await tester.tap(find.text('GUARDAR'));
-      await tester.pump();
-      await tester.pump();
+      await tester.pumpAndSettle();
 
       expect(repo.guardadas, ['merienda:lola:contento:0']);
+      expect(resultado, [true]);
+      expect(find.byType(ValoracionTareaPage), findsNothing);
+
+      await tester.pumpWidget(const SizedBox());
+      vm.dispose();
+    });
+
+    testWidgets('con "Ahora no" la tarea queda hecha sin valoración', (
+      tester,
+    ) async {
+      final repo = _FakeTareaRepository([merienda]);
+      final vm = await agenda(repo);
+      final resultado = <bool>[];
+      await abrir(tester, vm, resultado);
+
+      await tester.tap(find.text('Ahora no'));
+      await tester.pumpAndSettle();
+
+      expect(repo.guardadas, isEmpty);
+      expect(repo.completadas, ['merienda:lola']);
+      expect(resultado, [true]);
+
+      await tester.pumpWidget(const SizedBox());
+      vm.dispose();
+    });
+
+    testWidgets('si se vuelve atrás, la tarea no queda hecha', (tester) async {
+      final repo = _FakeTareaRepository([merienda]);
+      final vm = await agenda(repo);
+      final resultado = <bool>[];
+      await abrir(tester, vm, resultado);
+
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      expect(resultado, [false]);
+      expect(repo.completadas, isEmpty);
+      expect(repo.guardadas, isEmpty);
 
       await tester.pumpWidget(const SizedBox());
       vm.dispose();
