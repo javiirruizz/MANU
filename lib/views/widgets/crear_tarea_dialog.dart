@@ -7,6 +7,7 @@ import '../../core/app_theme.dart';
 import '../../core/tamanos.dart';
 import '../../data/arasaac_service.dart';
 import '../../data/tarea_repository.dart';
+import '../../models/invitacion_plan.dart';
 import '../../models/paso.dart';
 import '../../models/tarea.dart';
 import '../../models/tarea_favorita.dart';
@@ -18,7 +19,12 @@ import 'pictograma_imagen.dart';
 /// Solo aparece si el profesor le ha dado el permiso "Crear mis propias
 /// tareas". El dibujo se busca solo en ARASAAC a partir del nombre.
 /// Arriba salen sus tareas favoritas (HU 21.1) para rellenarla de un toque.
-Future<void> mostrarCrearTarea(BuildContext context, {required Usuario alumno, List<TareaFavorita> favoritas = const [], TareaRepository? repositorio}) {
+Future<void> mostrarCrearTarea(
+  BuildContext context, {
+  required Usuario alumno,
+  List<TareaFavorita> favoritas = const [],
+  TareaRepository? repositorio,
+}) {
   return showDialog<void>(
     context: context,
     builder: (_) => _CrearTareaDialog(
@@ -30,7 +36,11 @@ Future<void> mostrarCrearTarea(BuildContext context, {required Usuario alumno, L
 }
 
 class _CrearTareaDialog extends StatefulWidget {
-  const _CrearTareaDialog({required this.alumno, required this.favoritas, required this.repo});
+  const _CrearTareaDialog({
+    required this.alumno,
+    required this.favoritas,
+    required this.repo,
+  });
 
   final Usuario alumno;
   final List<TareaFavorita> favoritas;
@@ -42,6 +52,7 @@ class _CrearTareaDialog extends StatefulWidget {
 
 class _CrearTareaDialogState extends State<_CrearTareaDialog> {
   final _nombre = TextEditingController();
+  final _lugar = TextEditingController(); // opcional (HU 39: se puede cambiar)
   late TimeOfDay _inicio;
   late TimeOfDay _fin;
   String _consulta = ''; // texto con el que se busca el dibujo
@@ -77,6 +88,7 @@ class _CrearTareaDialogState extends State<_CrearTareaDialog> {
   void dispose() {
     _espera?.cancel();
     _nombre.dispose();
+    _lugar.dispose();
     super.dispose();
   }
 
@@ -143,9 +155,13 @@ class _CrearTareaDialogState extends State<_CrearTareaDialog> {
       return favorita.pasos;
     }
 
-    final pictogramaId = favorita?.pictogramaId ?? (await ArasaacService.instance.buscarId(nombre))?.toString();
+    final pictogramaId =
+        favorita?.pictogramaId ??
+        (await ArasaacService.instance.buscarId(nombre))?.toString();
     // El paso único guarda el dibujo de la tarea
-    return [Paso(id: '1', descripcion: nombre, orden: 1, pictogramaId: pictogramaId)];
+    return [
+      Paso(id: '1', descripcion: nombre, orden: 1, pictogramaId: pictogramaId),
+    ];
   }
 
   Future<void> _guardar() async {
@@ -176,7 +192,7 @@ class _CrearTareaDialogState extends State<_CrearTareaDialog> {
       horario: _inicio.hour < 14 ? 'mañana' : 'tarde',
       horaInicio: a(_inicio),
       horaFinal: a(_fin),
-      aulaId: '',
+      aulaId: _lugar.text.trim(),
       creadaPor: widget.alumno.id,
       alumnoIds: [widget.alumno.id],
       pasos: pasos,
@@ -268,7 +284,11 @@ class _CrearTareaDialogState extends State<_CrearTareaDialog> {
               ),
               if (widget.favoritas.isNotEmpty) ...[
                 const SizedBox(height: 18),
-                FavoritasParaCrear(favoritas: widget.favoritas, elegida: _favoritaElegida, onElegir: _guardando ? null : _usarFavorita),
+                FavoritasParaCrear(
+                  favoritas: widget.favoritas,
+                  elegida: _favoritaElegida,
+                  onElegir: _guardando ? null : _usarFavorita,
+                ),
               ],
               const SizedBox(height: 18),
               Row(
@@ -321,6 +341,23 @@ class _CrearTareaDialogState extends State<_CrearTareaDialog> {
                     ),
                   ),
                 ],
+              ),
+              const SizedBox(height: 16),
+              Text('¿Dónde? (si quieres)', style: estiloEtiqueta),
+              const SizedBox(height: 6),
+              TextField(
+                controller: _lugar,
+                enabled: !_guardando,
+                maxLength: InvitacionPlan.maxTexto,
+                textCapitalization: TextCapitalization.sentences,
+                style: TextStyle(fontSize: context.letra(Letra.normal)),
+                decoration: InputDecoration(
+                  hintText: 'Por ejemplo: En el parque',
+                  counterText: '',
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
               ),
               const SizedBox(height: 20),
               Row(

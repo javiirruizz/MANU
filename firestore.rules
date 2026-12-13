@@ -199,6 +199,18 @@ service cloud.firestore {
         && request.resource.data.aulaId == 'Mi tiempo libre'
         && request.auth.uid in request.resource.data.alumnoIds
         && request.resource.data.alumnoIds == resource.data.alumnoIds;
+      // HU 39: el anfitrión acepta una contrapropuesta y adapta su plan añadiendo al amigo
+      allow update: if puedeUsarTiempoLibre()
+        && resource.data.creadaPor == request.auth.uid
+        && request.resource.data.creadaPor == request.auth.uid
+        && soloCambia(['nombre', 'aulaId', 'pasos', 'alumnoIds'])
+        && request.auth.uid in request.resource.data.alumnoIds
+        && request.resource.data.get('alumnoIds', []).toSet()
+             .difference(resource.data.get('alumnoIds', []).toSet())
+             .size() <= 1
+        && resource.data.get('alumnoIds', []).toSet()
+             .difference(request.resource.data.get('alumnoIds', []).toSet())
+             .size() == 0;
       // HU 38: alumno invitado acepta un plan de ocio y se añade a su agenda personal
       allow update: if puedeUsarTiempoLibre()
         && request.auth.uid != resource.data.creadaPor
@@ -240,11 +252,15 @@ service cloud.firestore {
       allow update: if puedeUsarTiempoLibre()
         && (
           (resource.data.anfitrionId == request.auth.uid &&
-           request.resource.data.estado == 'pendiente')
+           (
+             request.resource.data.estado == 'pendiente'
+             || (resource.data.estado == 'contrapropuesta' &&
+                 request.resource.data.estado in ['aceptada', 'contrapropuestaRechazada'])
+           ))
           ||
           (resource.data.invitadoId == request.auth.uid &&
            resource.data.estado == 'pendiente' &&
-           request.resource.data.estado in ['aceptada', 'rechazada'])
+           request.resource.data.estado in ['aceptada', 'rechazada', 'contrapropuesta'])
         );
       allow delete: if false;
     }
@@ -306,12 +322,14 @@ service cloud.firestore {
         request.resource.data.get('idAlumnos', []).hasOnly(perfil().get('alumnoIds', [])) &&
         request.resource.data.get('idFamiliares', []).size() == 0
       ) || (
-        // HU 37.2 y HU 38: avisos de amistad, invitación a plan y respuesta respetuosa
+        // HU 37.2, HU 38 y HU 39: avisos de amistad, invitación, contrapropuesta y respuestas
         puedeUsarTiempoLibre() &&
         request.resource.data.get('tipo', '') in [
           'solicitud_amistad',
           'invitacion_plan',
-          'respuesta_invitacion_ocio'
+          'respuesta_invitacion_ocio',
+          'contrapropuesta_plan',
+          'aviso_plan'
         ] &&
         request.resource.data.get('emisorId', '') == request.auth.uid &&
         request.resource.data.get('idFamiliares', []).size() == 0 &&

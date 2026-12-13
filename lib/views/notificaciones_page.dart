@@ -208,6 +208,14 @@ class _FilaAviso extends StatelessWidget {
                         colorTexto: p.orange,
                       ),
                       const SizedBox(height: 6),
+                    ] else if (noti.esContrapropuestaPlan) ...[
+                      _ChipTipoAviso(
+                        icono: Icons.swap_horiz_rounded,
+                        texto: 'Propuesta',
+                        fondo: p.orangeSoft,
+                        colorTexto: p.orange,
+                      ),
+                      const SizedBox(height: 6),
                     ] else if (noti.esRespuestaInvitacionOcio) ...[
                       _ChipTipoAviso(
                         icono: Icons.mark_chat_read_outlined,

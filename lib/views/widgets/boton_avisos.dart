@@ -86,6 +86,10 @@ class _BotonAvisosState extends State<BotonAvisos>
         _audio.leerTexto(
           'Tienes una petición de amistad nueva de ${primero.emisorNombre ?? 'un compañero'}',
         );
+      } else if (primero.esContrapropuestaPlan) {
+        _audio.leerTexto(
+          'Tienes una propuesta nueva de ${primero.emisorNombre ?? 'un amigo'}: ${primero.titulo}',
+        );
       } else if (primero.esRespuestaInvitacionOcio) {
         _audio.leerTexto('Tienes una respuesta a tu plan: ${primero.titulo}');
       } else {

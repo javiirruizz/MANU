@@ -364,6 +364,8 @@ class _RoutineSectionState extends State<RoutineSection> {
       actual: vm.esActual(t),
       completada: vm.esCompletada(t),
       esPlanBActivo: esPlanBAceptado,
+      // El lugar solo se enseña en las actividades de ocio (HU 39)
+      lugar: t.esDeOcioPara(vm.alumnoId) ? t.lugar : null,
       onToggle: vm.esCerradaAutomaticamente(t)
           ? null
           : () => vm.toggleTask(t.id),
@@ -594,6 +596,7 @@ class TareaCard extends StatelessWidget {
     this.pasosHechos = 0,
     this.onAbrir,
     this.esPlanBActivo = false,
+    this.lugar,
   });
 
   final Tarea tarea;
@@ -605,6 +608,9 @@ class TareaCard extends StatelessWidget {
   final VoidCallback? onAbrir;
   final bool mostrarBotonHecha;
   final bool esPlanBActivo;
+
+  /// Dónde es (HU 39). Solo se enseña si lo hay.
+  final String? lugar;
 
   static String _hora(DateTime d) =>
       '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
@@ -848,6 +854,31 @@ class TareaCard extends StatelessWidget {
             height: 1.1,
           ),
         ),
+        if (lugar != null && lugar!.isNotEmpty) ...[
+          const SizedBox(height: 4),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                Icons.place_outlined,
+                size: context.letra(Letra.detalle),
+                color: p.textSoft,
+              ),
+              const SizedBox(width: 4),
+              Flexible(
+                child: Text(
+                  lugar!,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: context.letra(Letra.detalle),
+                    color: p.textSoft,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
         const SizedBox(height: 8),
         if (actual && !completada)
           Container(

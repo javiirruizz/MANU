@@ -6,9 +6,11 @@ import 'package:flutter/foundation.dart';
 
 import '../models/invitacion_plan.dart';
 import '../models/notificacion.dart';
+import '../models/paso.dart';
 import '../models/solicitud_amistad.dart';
 import '../models/tarea.dart';
 import '../models/usuario.dart';
+import 'arasaac_service.dart';
 import 'notificacion_repository.dart';
 import 'tarea_repository.dart';
 
@@ -29,6 +31,10 @@ class AmistadException implements Exception {
 /// Cada petición o invitación nueva genera además un aviso (colección
 /// `notificaciones`) para que le llegue al alumno a su bandeja de avisos.
 ///
+/// HU 39: el invitado puede contestar con una alternativa (otra actividad u
+/// otro lugar) en vez de un sí o un no. El anfitrión la acepta (y el plan
+/// cambia para los dos) o dice "ahora no".
+///
 /// Sin Firestore (pruebas) todo se guarda en memoria.
 class AmistadRepository {
   AmistadRepository({
@@ -36,18 +42,26 @@ class AmistadRepository {
     NotificacionService? notificaciones,
     TareaRepository? tareas,
     DateTime Function()? ahora,
+    Future<String?> Function(String actividad)? buscarPictograma,
   }) : _db =
            firestore ??
            (Firebase.apps.isNotEmpty ? FirebaseFirestore.instance : null),
        _notificaciones =
            notificaciones ?? NotificacionService(firestore: firestore),
        _tareas = tareas,
-       _ahora = ahora ?? DateTime.now;
+       _ahora = ahora ?? DateTime.now,
+       _buscarPictograma = buscarPictograma ?? _pictogramaDeArasaac;
 
   final FirebaseFirestore? _db;
   final NotificacionService _notificaciones;
   final TareaRepository? _tareas;
   final DateTime Function() _ahora;
+
+  /// Busca el dibujo de una actividad nueva (solo cambia en pruebas).
+  final Future<String?> Function(String actividad) _buscarPictograma;
+
+  static Future<String?> _pictogramaDeArasaac(String actividad) async =>
+      (await ArasaacService.instance.buscarId(actividad))?.toString();
 
   // Memoria local cuando no hay Firestore
   final Map<String, SolicitudAmistad> _solicitudesLocales = {};
@@ -323,7 +337,7 @@ class AmistadRepository {
 
       final id = InvitacionPlan.idDe(plan.id, amigo.id);
       final existente = await obtenerInvitacion(id);
-      if (existente != null && !existente.estaRechazada) continue;
+      if (existente != null && !existente.permiteReinvitar) continue;
 
       final nueva = InvitacionPlan(
         tareaId: plan.id,
@@ -335,6 +349,7 @@ class AmistadRepository {
         invitadoId: amigo.id,
         invitadoNombre: amigo.nombre,
         fecha: ahora,
+        lugar: plan.lugar,
       );
 
       final db = _db;
@@ -348,6 +363,12 @@ class AmistadRepository {
           'estado': nueva.estado.name,
           'fecha': Timestamp.fromDate(nueva.fecha),
           'fechaRespuesta': FieldValue.delete(),
+          // Lo que el plan es ahora, y nada de la alternativa de la vez anterior
+          'tareaNombre': nueva.tareaNombre,
+          'lugar': nueva.lugar,
+          'propuestaActividad': FieldValue.delete(),
+          'propuestaLugar': FieldValue.delete(),
+          'fechaPropuesta': FieldValue.delete(),
         });
       }
 
@@ -444,6 +465,230 @@ class AmistadRepository {
       referenciaId: invitacion.id,
       idTarea: invitacion.tareaId,
     );
+  }
+
+  // --------------------------------------------- HU 39: alternativas
+
+  /// Cómo queda el plan [plan] si se acepta la alternativa de [invitacion]:
+  /// con la actividad y el lugar nuevos y con el invitado dentro.
+  ///
+  /// Al cambiar la actividad se renuevan sus pasos con un único paso (con su
+  /// dibujo, [pictogramaId]), porque los que había eran de la actividad
+  /// anterior. Esto es lo que ven los dos en su agenda.
+  static Tarea planConAlternativa(
+    Tarea plan,
+    InvitacionPlan invitacion, {
+    String? pictogramaId,
+  }) {
+    return plan.copyWith(
+      nombre: invitacion.cambiaActividad ? invitacion.actividadFinal : null,
+      aulaId: invitacion.cambiaLugar ? invitacion.lugarFinal : null,
+      pasos: invitacion.cambiaActividad
+          ? [
+              Paso(
+                id: '1',
+                descripcion: invitacion.actividadFinal,
+                orden: 1,
+                pictogramaId: pictogramaId,
+              ),
+            ]
+          : null,
+      alumnoIds: plan.alumnoIds.contains(invitacion.invitadoId)
+          ? plan.alumnoIds
+          : [...plan.alumnoIds, invitacion.invitadoId],
+    );
+  }
+
+  /// El invitado, en vez de decir sí o no, propone otra [actividad] u otro
+  /// [lugar] (lo que no cambie se deja vacío o igual). Le llega un aviso al
+  /// anfitrión para que conteste.
+  Future<InvitacionPlan> proponerAlternativa({
+    required InvitacionPlan invitacion,
+    required Usuario yo,
+    String? actividad,
+    String? lugar,
+  }) async {
+    if (invitacion.invitadoId != yo.id) {
+      throw const AmistadException('Esta invitación no es para ti.');
+    }
+    _exigirRed(yo);
+    if (!invitacion.estaPendiente) {
+      throw const AmistadException('Ya has contestado a esta invitación.');
+    }
+    final ahora = _ahora();
+    if (invitacion.haCaducado(ahora)) {
+      throw const AmistadException('Este plan ya ha pasado.');
+    }
+
+    final otraActividad = InvitacionPlan.alternativaDe(
+      actividad,
+      invitacion.tareaNombre,
+    );
+    final otroLugar = InvitacionPlan.alternativaDe(lugar, invitacion.lugar);
+    if (otraActividad == null && otroLugar == null) {
+      throw const AmistadException(
+        'Cambia la actividad o el lugar para proponer otra cosa.',
+      );
+    }
+    if ((otraActividad?.length ?? 0) > InvitacionPlan.maxTexto ||
+        (otroLugar?.length ?? 0) > InvitacionPlan.maxTexto) {
+      throw const AmistadException(
+        'Escribe algo más corto (como mucho ${InvitacionPlan.maxTexto} letras).',
+      );
+    }
+
+    final nueva = invitacion.copyWith(
+      estado: EstadoInvitacionPlan.contrapropuesta,
+      propuestaActividad: otraActividad,
+      propuestaLugar: otroLugar,
+      fechaPropuesta: ahora,
+    );
+
+    final db = _db;
+    if (db == null) {
+      _invitacionesLocales[invitacion.id] = nueva;
+      _cambios.add(null);
+    } else {
+      await db.collection(_colInvitaciones).doc(invitacion.id).update({
+        'estado': nueva.estado.name,
+        'propuestaActividad': otraActividad ?? FieldValue.delete(),
+        'propuestaLugar': otroLugar ?? FieldValue.delete(),
+        'fechaPropuesta': FieldValue.serverTimestamp(),
+      });
+    }
+
+    await _avisar(
+      de: yo,
+      paraId: invitacion.anfitrionId,
+      tipo: Notificacion.tipoContrapropuestaPlan,
+      titulo: '${yo.nombre} propone otra cosa',
+      mensaje: '${yo.nombre} te propone otro plan: ${nueva.textoPlanFinal}',
+      referenciaId: invitacion.id,
+      idTarea: invitacion.tareaId,
+    );
+    return nueva;
+  }
+
+  /// El anfitrión acepta la alternativa (el plan cambia y el invitado entra
+  /// en él, así que los dos lo ven en su agenda) o dice "ahora no".
+  Future<InvitacionPlan> responderContrapropuesta({
+    required InvitacionPlan invitacion,
+    required Usuario yo,
+    required bool aceptar,
+  }) async {
+    if (invitacion.anfitrionId != yo.id) {
+      throw const AmistadException('Esta propuesta no es para ti.');
+    }
+    if (!invitacion.estaContrapropuesta) {
+      throw const AmistadException('Ya has contestado a esta propuesta.');
+    }
+    final ahora = _ahora();
+    if (aceptar && invitacion.haCaducado(ahora)) {
+      throw const AmistadException('Este plan ya ha pasado.');
+    }
+
+    final estado = aceptar
+        ? EstadoInvitacionPlan.aceptada
+        : EstadoInvitacionPlan.contrapropuestaRechazada;
+    // Si se acepta, la invitación guarda cómo ha quedado el plan
+    final nueva = invitacion.copyWith(
+      estado: estado,
+      fechaRespuesta: ahora,
+      tareaNombre: aceptar ? invitacion.actividadFinal : null,
+      lugar: aceptar ? invitacion.lugarFinal : null,
+    );
+
+    // Otros amigos que ya estaban en el plan, a los que hay que avisar del cambio
+    var otros = const <String>[];
+    final db = _db;
+    if (db == null) {
+      _invitacionesLocales[invitacion.id] = nueva;
+      _cambios.add(null);
+    } else {
+      final lote = db.batch();
+      if (aceptar) {
+        final planRef = db.collection('tareas').doc(invitacion.tareaId);
+        final snap = await planRef.get();
+        final datos = snap.data();
+        if (!snap.exists || datos == null) {
+          throw const AmistadException('Este plan ya no existe.');
+        }
+        final plan = Tarea.fromMap(snap.id, datos);
+        if (plan.creadaPor != yo.id) {
+          throw const AmistadException(
+            'Solo puedes cambiar los planes que has creado tú.',
+          );
+        }
+        if (!plan.horaFinal.isAfter(ahora)) {
+          throw const AmistadException('Este plan ya ha pasado.');
+        }
+        final pictograma = invitacion.cambiaActividad
+            ? await _pictogramaDe(invitacion.actividadFinal)
+            : null;
+        final cambiado = planConAlternativa(
+          plan,
+          invitacion,
+          pictogramaId: pictograma,
+        );
+        lote.update(planRef, {
+          if (invitacion.cambiaActividad) 'nombre': cambiado.nombre,
+          if (invitacion.cambiaActividad)
+            'pasos': [for (final p in cambiado.pasos) p.toMap()],
+          if (invitacion.cambiaLugar) 'aulaId': cambiado.aulaId,
+          'alumnoIds': FieldValue.arrayUnion([invitacion.invitadoId]),
+        });
+        otros = plan.alumnoIds
+            .where((id) => id != yo.id && id != invitacion.invitadoId)
+            .toList();
+      }
+      lote.update(db.collection(_colInvitaciones).doc(invitacion.id), {
+        'estado': estado.name,
+        'fechaRespuesta': FieldValue.serverTimestamp(),
+        if (aceptar) 'tareaNombre': nueva.tareaNombre,
+        if (aceptar) 'lugar': nueva.lugar,
+      });
+      await lote.commit();
+    }
+
+    await _avisar(
+      de: yo,
+      paraId: invitacion.invitadoId,
+      tipo: Notificacion.tipoAvisoPlan,
+      titulo: aceptar
+          ? '${yo.nombre} ha aceptado tu propuesta'
+          : '${yo.nombre} ha dicho «ahora no»',
+      mensaje: aceptar
+          ? '${yo.nombre} ha aceptado tu propuesta: '
+                '${invitacion.textoPlanFinal}. ¡Ya lo tienes en tu agenda!'
+          : '${yo.nombre} ha dicho «ahora no» a tu propuesta: '
+                '${invitacion.textoPlanFinal}.',
+      referenciaId: invitacion.id,
+      idTarea: invitacion.tareaId,
+    );
+    for (final id in otros) {
+      await _avisar(
+        de: yo,
+        paraId: id,
+        tipo: Notificacion.tipoAvisoPlan,
+        titulo: 'Ha cambiado el plan',
+        mensaje:
+            '${yo.nombre} y ${invitacion.invitadoNombre} han cambiado el plan: '
+            'ahora es ${invitacion.textoPlanFinal}.',
+        referenciaId: invitacion.id,
+        idTarea: invitacion.tareaId,
+      );
+    }
+    return nueva;
+  }
+
+  Future<String?> _pictogramaDe(String actividad) async {
+    try {
+      return await _buscarPictograma(actividad);
+    } catch (e) {
+      // Sin dibujo propio, la agenda lo busca por el nombre
+      debugPrint('No se encontró dibujo para "$actividad": $e');
+      return null;
+    }
   }
 
   // -------------------------------------------------------------- avisos

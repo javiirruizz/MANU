@@ -208,6 +208,23 @@ class Tarea {
   bool esPropiaDeOcio(String alumnoId) =>
       esDeTiempoLibre && creadaPor == alumnoId;
 
+  /// Dónde es la tarea (la sala, "Casa", un parque...), sin espacios.
+  String get lugar => aulaId.trim();
+
+  /// HU 40: una actividad de ocio o tiempo libre de [idAlumno]: la que se ha
+  /// puesto él mismo, la que cae fuera del horario escolar, una colectiva que
+  /// pide permiso a la familia o una de un aula "de ocio" o "libre". Las
+  /// tareas de "Casa" son de la familia y no cuentan.
+  bool esDeOcioPara(String idAlumno) {
+    final aula = lugar.toLowerCase();
+    if (aula == 'casa') return false;
+    return esFueraDeHorarioEscolar ||
+        requiereAutorizacion ||
+        creadaPor == idAlumno ||
+        aula.contains('ocio') ||
+        aula.contains('libre');
+  }
+
   /// Todos los alumnos asignados o invitados a la tarea (incluye pendientes).
   List<String> get alumnosInvitadosIds =>
       {...alumnoIds, ...autorizaciones.keys}.toList();

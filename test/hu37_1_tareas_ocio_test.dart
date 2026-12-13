@@ -13,6 +13,7 @@ import 'package:manu/models/franja_dia.dart';
 import 'package:manu/models/pictograma_clave.dart';
 import 'package:manu/models/tarea.dart';
 import 'package:manu/models/usuario.dart';
+import 'package:manu/models/valoracion.dart';
 import 'package:manu/viewmodels/agenda_view_model.dart';
 import 'package:manu/viewmodels/auth_view_model.dart';
 import 'package:manu/views/agenda_page.dart';
@@ -439,6 +440,12 @@ void main() {
             aulaId: 'Aula 1',
             creadaPor: 'profe_1',
             alumnoIds: const [alumnoId],
+            valoraciones: {
+              alumnoId: ValoracionTarea(
+                emocionId: 'contento',
+                fecha: DateTime.now(),
+              ),
+            },
           ),
         ]);
         addTearDown(repo.dispose);
@@ -488,6 +495,11 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(seconds: 1));
         await tester.pump();
+        if (find.text('Ahora no').evaluate().isNotEmpty) {
+          await tester.tap(find.text('Ahora no'));
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 300));
+        }
         if (DateTime.now().hour < FranjaDia.horaInicioTarde) {
           await tester.tap(find.text('Tarde'));
           await tester.pump();
