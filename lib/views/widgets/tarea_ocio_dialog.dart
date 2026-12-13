@@ -14,7 +14,8 @@ import '../../models/usuario.dart';
 import '../../viewmodels/agenda_view_model.dart';
 import 'pictograma_imagen.dart';
 
-/// Diálogo accesible para que el alumno cree o edite actividades en "Mi tiempo libre".
+/// Pantalla accesible (sin popups ni scroll) para que el alumno cree o edite
+/// actividades en "Mi tiempo libre".
 Future<bool?> mostrarTareaOcio(
   BuildContext context, {
   AgendaViewModel? vm,
@@ -28,21 +29,23 @@ Future<bool?> mostrarTareaOcio(
     vm != null || (alumno != null && tareaRepository != null),
     'Indica vm o alumno + tareaRepository para guardar la actividad.',
   );
-  return showDialog<bool>(
-    context: context,
-    builder: (_) => _TareaOcioDialog(
-      vm: vm,
-      alumno: alumno,
-      tareaRepository: tareaRepository,
-      tareasExistentes: tareasExistentes,
-      diaInicial: diaInicial,
-      tareaExistente: tareaExistente,
+  return Navigator.of(context).push<bool>(
+    MaterialPageRoute(
+      builder: (_) => TareaOcioPage(
+        vm: vm,
+        alumno: alumno,
+        tareaRepository: tareaRepository,
+        tareasExistentes: tareasExistentes,
+        diaInicial: diaInicial,
+        tareaExistente: tareaExistente,
+      ),
     ),
   );
 }
 
-class _TareaOcioDialog extends StatefulWidget {
-  const _TareaOcioDialog({
+class TareaOcioPage extends StatefulWidget {
+  const TareaOcioPage({
+    super.key,
     this.vm,
     this.alumno,
     this.tareaRepository,
@@ -59,10 +62,10 @@ class _TareaOcioDialog extends StatefulWidget {
   final Tarea? tareaExistente;
 
   @override
-  State<_TareaOcioDialog> createState() => _TareaOcioDialogState();
+  State<TareaOcioPage> createState() => _TareaOcioPageState();
 }
 
-class _TareaOcioDialogState extends State<_TareaOcioDialog> {
+class _TareaOcioPageState extends State<TareaOcioPage> {
   late final TextEditingController _nombreCtrl;
   late DateTime _fecha;
   late TimeOfDay _inicio;
@@ -169,28 +172,18 @@ class _TareaOcioDialogState extends State<_TareaOcioDialog> {
     });
   }
 
-  Future<void> _elegirHora({required bool inicio}) async {
-    final elegida = await showTimePicker(
-      context: context,
-      initialTime: inicio ? _inicio : _fin,
-      helpText: inicio ? '¿A qué hora empieza?' : '¿A qué hora termina?',
-      builder: (ctx, child) => MediaQuery(
-        data: MediaQuery.of(ctx).copyWith(alwaysUse24HourFormat: true),
-        child: child!,
-      ),
-    );
-    if (elegida == null || !mounted) return;
+  void _cambiarHora({required bool inicio, required int deltaMinutos}) {
     setState(() {
       if (inicio) {
         final duracion = math.max(30, _minutos(_fin) - _minutos(_inicio));
-        _inicio = elegida;
-        _fin = _deMinutos(_minutos(_inicio) + duracion);
+        final nuevoInicio = (_minutos(_inicio) + deltaMinutos).clamp(0, 23 * 60 + 30);
+        _inicio = _deMinutos(nuevoInicio);
+        _fin = _deMinutos(math.min(23 * 60 + 45, nuevoInicio + duracion));
         _errorFormulario = null;
-      } else if (_minutos(elegida) <= _minutos(_inicio)) {
-        _errorFormulario =
-            'Tiene que terminar después de las ${_textoHora(_inicio)}.';
       } else {
-        _fin = elegida;
+        final minFin = _minutos(_inicio) + 15;
+        final nuevoFin = (_minutos(_fin) + deltaMinutos).clamp(minFin, 23 * 60 + 45);
+        _fin = _deMinutos(nuevoFin);
         _errorFormulario = null;
       }
     });
@@ -285,16 +278,19 @@ class _TareaOcioDialogState extends State<_TareaOcioDialog> {
       return;
     }
 
+    final messenger = ScaffoldMessenger.of(context);
+    final greenDark = context.palette.greenDark;
+    final detalleSize = context.letra(Letra.detalle);
     Navigator.of(context).pop(true);
-    ScaffoldMessenger.of(context).showSnackBar(
+    messenger.showSnackBar(
       SnackBar(
         content: Text(
           _esEdicion
               ? '¡Actividad de tiempo libre actualizada!'
               : '¡Actividad añadida a Mi tiempo libre!',
-          style: TextStyle(fontSize: context.letra(Letra.detalle)),
+          style: TextStyle(fontSize: detalleSize),
         ),
-        backgroundColor: context.palette.greenDark,
+        backgroundColor: greenDark,
       ),
     );
   }
@@ -359,55 +355,42 @@ class _TareaOcioDialogState extends State<_TareaOcioDialog> {
       color: p.textDark,
     );
 
-    Widget botonHora(String etiqueta, TimeOfDay hora, bool inicio) => Expanded(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(etiqueta, style: estiloEtiqueta, textAlign: TextAlign.center),
-          const SizedBox(height: 6),
-          OutlinedButton.icon(
-            onPressed: _guardando ? null : () => _elegirHora(inicio: inicio),
-            icon: Icon(Icons.schedule, size: context.medida(28)),
-            label: Text(
-              _textoHora(hora),
-              style: TextStyle(
-                fontSize: context.letra(Letra.destacado),
-                fontWeight: FontWeight.w800,
+    Widget botonHora(String etiqueta, TimeOfDay hora, bool inicio) {
+      final minActual = _minutos(hora);
+      final puedeQuitar = inicio
+          ? minActual > 0
+          : minActual > _minutos(_inicio) + 15;
+      final puedeSumar = inicio
+          ? minActual < 23 * 60 + 30
+          : minActual < 23 * 60 + 45;
+      return Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(etiqueta, style: estiloEtiqueta, textAlign: TextAlign.center),
+            const SizedBox(height: 6),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+              decoration: BoxDecoration(
+                color: p.tabTrack,
+                borderRadius: BorderRadius.circular(14),
               ),
-            ),
-            style: OutlinedButton.styleFrom(
-              minimumSize: Size.fromHeight(context.medida(64)),
-            ),
-          ),
-        ],
-      ),
-    );
-
-    final esHoy = !_fecha.isAfter(_hoyBase);
-
-    return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: context.medida(620)),
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
+              child: Row(
                 children: [
-                  Icon(
-                    _esEdicion ? Icons.edit_calendar : Icons.park_outlined,
-                    color: p.primary,
-                    size: context.medida(38),
+                  IconButton(
+                    tooltip: inicio
+                        ? 'Quitar 15 minutos al inicio'
+                        : 'Quitar 15 minutos al final',
+                    iconSize: context.medida(28),
+                    onPressed: (_guardando || !puedeQuitar)
+                        ? null
+                        : () => _cambiarHora(inicio: inicio, deltaMinutos: -15),
+                    icon: const Icon(Icons.remove_rounded),
                   ),
-                  const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      _esEdicion
-                          ? 'Editar actividad de ocio'
-                          : 'Nueva actividad de tiempo libre',
+                      _textoHora(hora),
+                      textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: context.letra(Letra.destacado),
                         fontWeight: FontWeight.w800,
@@ -415,218 +398,296 @@ class _TareaOcioDialogState extends State<_TareaOcioDialog> {
                       ),
                     ),
                   ),
+                  IconButton(
+                    tooltip: inicio
+                        ? 'Sumar 15 minutos al inicio'
+                        : 'Sumar 15 minutos al final',
+                    iconSize: context.medida(28),
+                    onPressed: (_guardando || !puedeSumar)
+                        ? null
+                        : () => _cambiarHora(inicio: inicio, deltaMinutos: 15),
+                    icon: const Icon(Icons.add_rounded),
+                  ),
                 ],
               ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  Container(
-                    width: context.medida(110),
-                    height: context.medida(110),
-                    decoration: BoxDecoration(
-                      color: p.cardTint,
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    alignment: Alignment.center,
-                    child: _consulta.isEmpty
-                        ? Icon(
-                            Icons.image_outlined,
-                            size: context.medida(48),
-                            color: p.textSoft,
-                          )
-                        : PictogramaImagen(
-                            key: ValueKey(_consulta),
-                            consulta: _consulta,
-                            size: context.medida(96),
-                          ),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
+            ),
+          ],
+        ),
+      );
+    }
+
+    final esHoy = !_fecha.isAfter(_hoyBase);
+
+    return Scaffold(
+      backgroundColor: p.background,
+      appBar: AppBar(
+        title: Text(
+          _esEdicion
+              ? 'Editar actividad de ocio'
+              : 'Nueva actividad de tiempo libre',
+          style: TextStyle(
+            color: p.primary,
+            fontWeight: FontWeight.w800,
+            fontSize: 26,
+          ),
+        ),
+      ),
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: context.medida(680)),
+            child: LayoutBuilder(
+              builder: (context, c) => Padding(
+                padding: const EdgeInsets.all(20),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: SizedBox(
+                    width: math.max(0.0, c.maxWidth - 40),
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Text('¿Qué vas a hacer?', style: estiloEtiqueta),
+                        Row(
+                          children: [
+                            Container(
+                              width: context.medida(110),
+                              height: context.medida(110),
+                              decoration: BoxDecoration(
+                                color: p.cardTint,
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              alignment: Alignment.center,
+                              child: _consulta.isEmpty
+                                  ? Icon(
+                                      Icons.image_outlined,
+                                      size: context.medida(48),
+                                      color: p.textSoft,
+                                    )
+                                  : PictogramaImagen(
+                                      key: ValueKey(_consulta),
+                                      consulta: _consulta,
+                                      size: context.medida(96),
+                                    ),
+                            ),
+                            const SizedBox(width: 16),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    '¿Qué vas a hacer?',
+                                    style: estiloEtiqueta,
+                                  ),
+                                  const SizedBox(height: 6),
+                                  TextField(
+                                    controller: _nombreCtrl,
+                                    autofocus: !_esEdicion,
+                                    enabled: !_guardando,
+                                    textCapitalization:
+                                        TextCapitalization.sentences,
+                                    style: TextStyle(
+                                      fontSize: context.letra(Letra.normal),
+                                    ),
+                                    decoration: InputDecoration(
+                                      hintText: 'Por ejemplo: Ir al parque',
+                                      border: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(14),
+                                      ),
+                                    ),
+                                    onSubmitted: (_) => _guardar(),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                        Text('Día:', style: estiloEtiqueta),
                         const SizedBox(height: 6),
-                        TextField(
-                          controller: _nombreCtrl,
-                          autofocus: !_esEdicion,
-                          enabled: !_guardando,
-                          textCapitalization: TextCapitalization.sentences,
-                          style: TextStyle(
-                            fontSize: context.letra(Letra.normal),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
                           ),
-                          decoration: InputDecoration(
-                            hintText: 'Por ejemplo: Ir al parque',
-                            border: OutlineInputBorder(
+                          decoration: BoxDecoration(
+                            color: p.tabTrack,
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: Row(
+                            children: [
+                              IconButton(
+                                tooltip: 'Día anterior',
+                                iconSize: context.medida(30),
+                                onPressed: (_guardando || esHoy)
+                                    ? null
+                                    : () => _cambiarDia(-1),
+                                icon: const Icon(Icons.chevron_left),
+                              ),
+                              Expanded(
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(
+                                      Icons.calendar_today,
+                                      size: context.medida(22),
+                                      color: p.primary,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Flexible(
+                                      child: Text(
+                                        _textoFecha(_fecha),
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: context.letra(Letra.normal),
+                                          fontWeight: FontWeight.w700,
+                                          color: p.textDark,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              IconButton(
+                                tooltip: 'Día siguiente',
+                                iconSize: context.medida(30),
+                                onPressed: _guardando
+                                    ? null
+                                    : () => _cambiarDia(1),
+                                icon: const Icon(Icons.chevron_right),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        Row(
+                          children: [
+                            botonHora('Empieza', _inicio, true),
+                            const SizedBox(width: 14),
+                            botonHora('Termina', _fin, false),
+                          ],
+                        ),
+                        if (errorVisible != null) ...[
+                          const SizedBox(height: 14),
+                          Container(
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: Colors.red.shade50,
                               borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: Colors.red.shade700,
+                                width: 2,
+                              ),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Row(
+                                  children: [
+                                    Icon(
+                                      Icons.warning_amber_rounded,
+                                      color: Colors.red.shade800,
+                                      size: context.medida(30),
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Text(
+                                        errorVisible,
+                                        style: TextStyle(
+                                          fontSize: context.letra(
+                                            Letra.detalle,
+                                          ),
+                                          fontWeight: FontWeight.w800,
+                                          color: Colors.red.shade900,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                if (errorHorario != null) ...[
+                                  const SizedBox(height: 10),
+                                  OutlinedButton.icon(
+                                    onPressed: _guardando
+                                        ? null
+                                        : _ponerTardeSegura,
+                                    icon: const Icon(Icons.nights_stay_outlined),
+                                    label: Text(
+                                      'Poner a las 16:00',
+                                      style: TextStyle(
+                                        fontSize: context.letra(Letra.detalle),
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ],
                             ),
                           ),
-                          onSubmitted: (_) => _guardar(),
+                        ],
+                        const SizedBox(height: 16),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: OutlinedButton(
+                                onPressed: _guardando
+                                    ? null
+                                    : () => Navigator.of(context).pop(false),
+                                style: OutlinedButton.styleFrom(
+                                  minimumSize: Size.fromHeight(
+                                    context.medida(60),
+                                  ),
+                                ),
+                                child: Text(
+                                  'Cancelar',
+                                  style: TextStyle(
+                                    fontSize: context.letra(Letra.normal),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              flex: 2,
+                              child: FilledButton.icon(
+                                onPressed:
+                                    (_guardando || errorHorario != null)
+                                    ? null
+                                    : _guardar,
+                                icon: _guardando
+                                    ? SizedBox(
+                                        width: context.medida(24),
+                                        height: context.medida(24),
+                                        child: const CircularProgressIndicator(
+                                          strokeWidth: 3,
+                                          color: Colors.white,
+                                        ),
+                                      )
+                                    : Icon(
+                                        Icons.check,
+                                        size: context.medida(30),
+                                      ),
+                                label: Text(
+                                  _esEdicion ? 'GUARDAR' : 'AÑADIR',
+                                  style: TextStyle(
+                                    fontSize: context.letra(Letra.normal),
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: p.greenDark,
+                                  minimumSize: Size.fromHeight(
+                                    context.medida(60),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
                   ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              Text('Día:', style: estiloEtiqueta),
-              const SizedBox(height: 6),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: p.tabTrack,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Row(
-                  children: [
-                    IconButton(
-                      tooltip: 'Día anterior',
-                      iconSize: context.medida(30),
-                      onPressed: (_guardando || esHoy)
-                          ? null
-                          : () => _cambiarDia(-1),
-                      icon: const Icon(Icons.chevron_left),
-                    ),
-                    Expanded(
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            Icons.calendar_today,
-                            size: context.medida(22),
-                            color: p.primary,
-                          ),
-                          const SizedBox(width: 8),
-                          Flexible(
-                            child: Text(
-                              _textoFecha(_fecha),
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: context.letra(Letra.normal),
-                                fontWeight: FontWeight.w700,
-                                color: p.textDark,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    IconButton(
-                      tooltip: 'Día siguiente',
-                      iconSize: context.medida(30),
-                      onPressed: _guardando ? null : () => _cambiarDia(1),
-                      icon: const Icon(Icons.chevron_right),
-                    ),
-                  ],
                 ),
               ),
-              const SizedBox(height: 14),
-              Row(
-                children: [
-                  botonHora('Empieza', _inicio, true),
-                  const SizedBox(width: 14),
-                  botonHora('Termina', _fin, false),
-                ],
-              ),
-              if (errorVisible != null) ...[
-                const SizedBox(height: 14),
-                Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: Colors.red.shade50,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: Colors.red.shade700, width: 2),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.warning_amber_rounded,
-                            color: Colors.red.shade800,
-                            size: context.medida(30),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              errorVisible,
-                              style: TextStyle(
-                                fontSize: context.letra(Letra.detalle),
-                                fontWeight: FontWeight.w800,
-                                color: Colors.red.shade900,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      if (errorHorario != null) ...[
-                        const SizedBox(height: 10),
-                        OutlinedButton.icon(
-                          onPressed: _guardando ? null : _ponerTardeSegura,
-                          icon: const Icon(Icons.nights_stay_outlined),
-                          label: Text(
-                            'Poner a las 16:00',
-                            style: TextStyle(
-                              fontSize: context.letra(Letra.detalle),
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ],
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: _guardando
-                          ? null
-                          : () => Navigator.of(context).pop(false),
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: Size.fromHeight(context.medida(60)),
-                      ),
-                      child: Text(
-                        'Cancelar',
-                        style: TextStyle(fontSize: context.letra(Letra.normal)),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    flex: 2,
-                    child: FilledButton.icon(
-                      onPressed:
-                          (_guardando || errorHorario != null) ? null : _guardar,
-                      icon: _guardando
-                          ? SizedBox(
-                              width: context.medida(24),
-                              height: context.medida(24),
-                              child: const CircularProgressIndicator(
-                                strokeWidth: 3,
-                                color: Colors.white,
-                              ),
-                            )
-                          : Icon(Icons.check, size: context.medida(30)),
-                      label: Text(
-                        _esEdicion ? 'GUARDAR' : 'AÑADIR',
-                        style: TextStyle(
-                          fontSize: context.letra(Letra.normal),
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: p.greenDark,
-                        minimumSize: Size.fromHeight(context.medida(60)),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
+            ),
           ),
         ),
       ),

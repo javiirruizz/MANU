@@ -478,7 +478,8 @@ void main() {
 
         await tester.tap(find.text('AÑADIR'));
         await tester.pump();
-        await tester.pump(const Duration(milliseconds: 300));
+        await tester.pump(const Duration(milliseconds: 100));
+        await tester.pump(const Duration(milliseconds: 400));
 
         // Queda guardada y visible en Mi tiempo libre
         expect(find.text('Ir al parque'), findsOneWidget);
@@ -650,13 +651,16 @@ void main() {
         await tester.tap(find.text('Editar'));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));
+        expect(find.byType(Dialog), findsNothing);
+        expect(find.byType(SingleChildScrollView), findsNothing);
 
         await tester.enterText(find.byType(TextField).first, 'Ir al cine');
         await tester.pump(const Duration(milliseconds: 650));
 
         await tester.tap(find.text('GUARDAR'));
         await tester.pump();
-        await tester.pump(const Duration(milliseconds: 300));
+        await tester.pump(const Duration(milliseconds: 100));
+        await tester.pump(const Duration(milliseconds: 400));
 
         expect(find.text('Ir al cine'), findsOneWidget);
         expect(repo.tareas.single.nombre, 'Ir al cine');
@@ -665,10 +669,13 @@ void main() {
         await tester.tap(find.text('Borrar'));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));
+        expect(find.byType(Dialog), findsNothing);
+        expect(find.byType(AlertDialog), findsNothing);
 
         await tester.tap(find.text('Sí, borrar'));
         await tester.pump();
-        await tester.pump(const Duration(milliseconds: 300));
+        await tester.pump(const Duration(milliseconds: 100));
+        await tester.pump(const Duration(milliseconds: 400));
 
         expect(find.text('Ir al cine'), findsNothing);
         expect(
@@ -733,7 +740,15 @@ void main() {
         await tester.tap(find.text('Nueva actividad'));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));
+        expect(find.byType(Dialog), findsNothing);
         expect(find.byType(SingleChildScrollView), findsNothing);
+
+        // Selector horario inline sin popups (saltos de 15 min)
+        await tester.tap(find.byTooltip('Sumar 15 minutos al inicio'));
+        await tester.pump();
+        expect(find.text('16:15'), findsOneWidget);
+        expect(find.text('17:15'), findsOneWidget);
+        expect(find.byType(Dialog), findsNothing);
 
         await tester.pumpWidget(const SizedBox());
       },

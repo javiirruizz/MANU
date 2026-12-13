@@ -249,42 +249,8 @@ class _MiTiempoLibrePageState extends State<MiTiempoLibrePage> {
   }
 
   Future<void> _confirmarBorrado(Tarea plan) async {
-    final confirmar = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-        title: Text(
-          'Borrar actividad',
-          style: TextStyle(
-            fontSize: context.letra(Letra.destacado),
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        content: Text(
-          '¿Seguro que quieres borrar «${plan.nombre}» de Mi tiempo libre?',
-          style: TextStyle(fontSize: context.letra(Letra.normal)),
-        ),
-        actions: [
-          OutlinedButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(
-              'Cancelar',
-              style: TextStyle(fontSize: context.letra(Letra.normal)),
-            ),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Colors.red.shade700),
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(
-              'Sí, borrar',
-              style: TextStyle(
-                fontSize: context.letra(Letra.normal),
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ),
-        ],
-      ),
+    final confirmar = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => _ConfirmarBorradoOcioPage(plan: plan)),
     );
     if (confirmar != true || !mounted) return;
     try {
@@ -1151,6 +1117,107 @@ class _AlternativaPropuesta extends StatelessWidget {
             ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _ConfirmarBorradoOcioPage extends StatelessWidget {
+  const _ConfirmarBorradoOcioPage({required this.plan});
+
+  final Tarea plan;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Scaffold(
+      backgroundColor: p.background,
+      appBar: AppBar(
+        title: Text(
+          'Borrar actividad',
+          style: TextStyle(
+            color: p.primary,
+            fontWeight: FontWeight.w800,
+            fontSize: 26,
+          ),
+        ),
+      ),
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 620),
+            child: LayoutBuilder(
+              builder: (context, c) => Padding(
+                padding: const EdgeInsets.all(24),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: SizedBox(
+                    width: math.max(0.0, c.maxWidth - 48),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        PictogramaImagen(
+                          id: plan.pictogramaId,
+                          consulta: plan.nombre,
+                          size: 140,
+                          iconoReserva: Icons.delete_outline,
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          '¿Seguro que quieres borrar «${plan.nombre}» de Mi tiempo libre?',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: context.letra(Letra.destacado),
+                            fontWeight: FontWeight.w800,
+                            color: p.textDark,
+                          ),
+                        ),
+                        const SizedBox(height: 24),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: OutlinedButton(
+                                onPressed: () =>
+                                    Navigator.of(context).pop(false),
+                                style: OutlinedButton.styleFrom(
+                                  minimumSize: const Size.fromHeight(62),
+                                ),
+                                child: Text(
+                                  'Cancelar',
+                                  style: TextStyle(
+                                    fontSize: context.letra(Letra.normal),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: FilledButton(
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: Colors.red.shade700,
+                                  minimumSize: const Size.fromHeight(62),
+                                ),
+                                onPressed: () =>
+                                    Navigator.of(context).pop(true),
+                                child: Text(
+                                  'Sí, borrar',
+                                  style: TextStyle(
+                                    fontSize: context.letra(Letra.normal),
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

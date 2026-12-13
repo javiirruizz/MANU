@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../core/app_theme.dart';
@@ -71,9 +73,11 @@ class _NotificacionesPageState extends State<NotificacionesPage> {
       }
       return;
     }
-    await showDialog<void>(
-      context: context,
-      builder: (_) => _DetalleAviso(noti: n, emisor: emisor, audio: _audio),
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) =>
+            _DetalleAvisoPage(noti: n, emisor: emisor, audio: _audio),
+      ),
     );
   }
 
@@ -336,8 +340,8 @@ class _ChipTipoAviso extends StatelessWidget {
   }
 }
 
-class _DetalleAviso extends StatelessWidget {
-  const _DetalleAviso({
+class _DetalleAvisoPage extends StatelessWidget {
+  const _DetalleAvisoPage({
     required this.noti,
     required this.emisor,
     required this.audio,
@@ -350,86 +354,115 @@ class _DetalleAviso extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 620),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              PictogramaImagen(
-                url: noti.pictogramaUrl,
-                id: noti.pictogramaId,
-                consulta: noti.mensaje.isEmpty ? noti.titulo : noti.mensaje,
-                size: 190,
-                iconoReserva: Icons.notifications_outlined,
-              ),
-              const SizedBox(height: 16),
-              Text(
-                _textoAviso(noti),
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 30,
-                  fontWeight: FontWeight.w800,
-                  color: p.textDark,
+    // Sin diálogo ni scroll: pantalla completa adaptada al tamaño
+    return Scaffold(
+      backgroundColor: p.background,
+      appBar: AppBar(
+        title: Text(
+          'Aviso',
+          style: TextStyle(
+            color: p.primary,
+            fontWeight: FontWeight.w800,
+            fontSize: 26,
+          ),
+        ),
+      ),
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 620),
+            child: LayoutBuilder(
+              builder: (context, c) => Padding(
+                padding: const EdgeInsets.all(24),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: SizedBox(
+                    width: math.max(0.0, c.maxWidth - 48),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        PictogramaImagen(
+                          url: noti.pictogramaUrl,
+                          id: noti.pictogramaId,
+                          consulta: noti.mensaje.isEmpty
+                              ? noti.titulo
+                              : noti.mensaje,
+                          size: 190,
+                          iconoReserva: Icons.notifications_outlined,
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          _textoAviso(noti),
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 30,
+                            fontWeight: FontWeight.w800,
+                            color: p.textDark,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            AvatarUsuario(
+                              nombre:
+                                  emisor?.nombre ?? noti.emisorNombre ?? '?',
+                              fotoUrl: emisor?.fotoUrl,
+                              size: 56,
+                            ),
+                            const SizedBox(width: 12),
+                            Text(
+                              noti.emisorNombre ?? 'Tu profesor',
+                              style: TextStyle(fontSize: 20, color: p.textSoft),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 20),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                onPressed: () => audio.leerTexto(
+                                  '${_textoAviso(noti)}. Te lo envía ${noti.emisorNombre ?? 'tu profesor'}.',
+                                ),
+                                icon: const Icon(
+                                  Icons.volume_up_outlined,
+                                  size: 28,
+                                ),
+                                label: const Text(
+                                  'Escuchar',
+                                  style: TextStyle(fontSize: 20),
+                                ),
+                                style: OutlinedButton.styleFrom(
+                                  minimumSize: const Size.fromHeight(62),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: FilledButton(
+                                onPressed: () => Navigator.of(context).pop(),
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: p.primary,
+                                  minimumSize: const Size.fromHeight(62),
+                                ),
+                                child: const Text(
+                                  'ENTENDIDO',
+                                  style: TextStyle(
+                                    fontSize: 22,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
-              const SizedBox(height: 16),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  AvatarUsuario(
-                    nombre: emisor?.nombre ?? noti.emisorNombre ?? '?',
-                    fotoUrl: emisor?.fotoUrl,
-                    size: 56,
-                  ),
-                  const SizedBox(width: 12),
-                  Text(
-                    noti.emisorNombre ?? 'Tu profesor',
-                    style: TextStyle(fontSize: 20, color: p.textSoft),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 20),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: () => audio.leerTexto(
-                        '${_textoAviso(noti)}. Te lo envía ${noti.emisorNombre ?? 'tu profesor'}.',
-                      ),
-                      icon: const Icon(Icons.volume_up_outlined, size: 28),
-                      label: const Text(
-                        'Escuchar',
-                        style: TextStyle(fontSize: 20),
-                      ),
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size.fromHeight(62),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: FilledButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: p.primary,
-                        minimumSize: const Size.fromHeight(62),
-                      ),
-                      child: const Text(
-                        'ENTENDIDO',
-                        style: TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
+            ),
           ),
         ),
       ),

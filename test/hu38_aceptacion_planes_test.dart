@@ -351,7 +351,8 @@ void main() {
         await tester.pump(const Duration(milliseconds: 300));
         await tester.pump();
 
-        // Diálogo sin scroll y con botones semáforo pulgar arriba/abajo
+        // Pantalla completa sin diálogo ni scroll y con botones semáforo pulgar arriba/abajo
+        expect(find.byType(Dialog), findsNothing);
         expect(find.byType(SingleChildScrollView), findsNothing);
         expect(find.text('ACEPTAR'), findsOneWidget);
         expect(find.text('RECHAZAR'), findsOneWidget);
