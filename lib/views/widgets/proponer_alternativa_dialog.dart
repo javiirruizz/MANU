@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
@@ -15,32 +16,34 @@ class AlternativaPlan {
   final String? lugar;
 }
 
-/// HU 39: ventana para contestar a una invitación con otra actividad u otro
-/// lugar. Los dos campos salen rellenos con lo que había en el plan; solo se
-/// puede enviar si se cambia alguno. Devuelve la alternativa, o null si el
-/// alumno cancela.
+/// HU 39: pantalla para contestar a una invitación con otra actividad u otro
+/// lugar. Es una pantalla entera (no una ventana emergente) y no hace scroll:
+/// el dibujo de la actividad se encoge si hace falta sitio, por ejemplo cuando
+/// sale el teclado. Los dos campos salen rellenos con lo que había en el plan y
+/// solo se puede enviar si se cambia alguno. Devuelve la alternativa, o null
+/// si se vuelve atrás.
 Future<AlternativaPlan?> mostrarProponerAlternativa(
   BuildContext context, {
   required InvitacionPlan invitacion,
 }) {
-  return showDialog<AlternativaPlan>(
-    context: context,
-    builder: (_) => _ProponerAlternativaDialog(invitacion: invitacion),
+  return Navigator.of(context).push<AlternativaPlan>(
+    MaterialPageRoute(
+      builder: (_) => ProponerAlternativaPage(invitacion: invitacion),
+    ),
   );
 }
 
-class _ProponerAlternativaDialog extends StatefulWidget {
-  const _ProponerAlternativaDialog({required this.invitacion});
+class ProponerAlternativaPage extends StatefulWidget {
+  const ProponerAlternativaPage({super.key, required this.invitacion});
 
   final InvitacionPlan invitacion;
 
   @override
-  State<_ProponerAlternativaDialog> createState() =>
-      _ProponerAlternativaDialogState();
+  State<ProponerAlternativaPage> createState() =>
+      _ProponerAlternativaPageState();
 }
 
-class _ProponerAlternativaDialogState
-    extends State<_ProponerAlternativaDialog> {
+class _ProponerAlternativaPageState extends State<ProponerAlternativaPage> {
   late final TextEditingController _actividad = TextEditingController(
     text: widget.invitacion.tareaNombre,
   );
@@ -108,37 +111,24 @@ class _ProponerAlternativaDialogState
         ? inv.tareaNombre
         : '${inv.tareaNombre} · ${inv.lugar}';
 
-    return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: context.medida(620)),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
+    return Scaffold(
+      backgroundColor: p.background,
+      appBar: AppBar(
+        title: Text(
+          '¿Qué prefieres?',
+          style: TextStyle(
+            color: p.primary,
+            fontWeight: FontWeight.w800,
+            fontSize: 26,
+          ),
+        ),
+      ),
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
           child: Column(
-            mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                children: [
-                  Icon(
-                    Icons.swap_horiz_rounded,
-                    color: p.primary,
-                    size: context.medida(38),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      '¿Qué prefieres?',
-                      style: TextStyle(
-                        fontSize: context.letra(Letra.destacado),
-                        fontWeight: FontWeight.w800,
-                        color: p.textDark,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 6),
               Text(
                 'El plan de ${inv.anfitrionNombre}: $planOriginal',
                 style: TextStyle(
@@ -146,52 +136,47 @@ class _ProponerAlternativaDialogState
                   color: p.textSoft,
                 ),
               ),
-              const SizedBox(height: 18),
-              Row(
-                children: [
-                  // El dibujo de lo que propones
-                  Container(
-                    width: context.medida(110),
-                    height: context.medida(110),
-                    decoration: BoxDecoration(
-                      color: p.cardTint,
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    alignment: Alignment.center,
-                    child: _consulta.isEmpty
-                        ? Icon(
-                            Icons.image_outlined,
-                            size: context.medida(48),
-                            color: p.textSoft,
-                          )
-                        : PictogramaImagen(
-                            key: ValueKey(_consulta),
-                            consulta: _consulta,
-                            size: context.medida(96),
-                          ),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('¿Qué quieres hacer?', style: estiloEtiqueta),
-                        const SizedBox(height: 6),
-                        TextField(
-                          controller: _actividad,
-                          maxLength: InvitacionPlan.maxTexto,
-                          textCapitalization: TextCapitalization.sentences,
-                          style: TextStyle(
-                            fontSize: context.letra(Letra.normal),
-                          ),
-                          decoration: decoracion('Por ejemplo: Ir al cine'),
+              // El dibujo de lo que propones: coge el hueco que sobre
+              Expanded(
+                child: Center(
+                  child: LayoutBuilder(
+                    builder: (context, c) {
+                      final lado = math.min(
+                        math.min(c.maxWidth, c.maxHeight),
+                        context.medida(180),
+                      );
+                      if (lado < 48 || _consulta.isEmpty) {
+                        return const SizedBox.shrink();
+                      }
+                      return Container(
+                        width: lado,
+                        height: lado,
+                        decoration: BoxDecoration(
+                          color: p.cardTint,
+                          borderRadius: BorderRadius.circular(16),
                         ),
-                      ],
-                    ),
+                        alignment: Alignment.center,
+                        child: PictogramaImagen(
+                          key: ValueKey(_consulta),
+                          consulta: _consulta,
+                          size: lado * 0.86,
+                        ),
+                      );
+                    },
                   ),
-                ],
+                ),
               ),
-              const SizedBox(height: 16),
+              Text('¿Qué quieres hacer?', style: estiloEtiqueta),
+              const SizedBox(height: 6),
+              TextField(
+                controller: _actividad,
+                maxLength: InvitacionPlan.maxTexto,
+                textCapitalization: TextCapitalization.sentences,
+                textInputAction: TextInputAction.next,
+                style: TextStyle(fontSize: context.letra(Letra.normal)),
+                decoration: decoracion('Por ejemplo: Ir al cine'),
+              ),
+              const SizedBox(height: 10),
               Text('¿Dónde?', style: estiloEtiqueta),
               const SizedBox(height: 6),
               TextField(
@@ -202,7 +187,7 @@ class _ProponerAlternativaDialogState
                 decoration: decoracion('Por ejemplo: En el parque'),
                 onSubmitted: (_) => _enviar(),
               ),
-              const SizedBox(height: 22),
+              const SizedBox(height: 14),
               Row(
                 children: [
                   Expanded(

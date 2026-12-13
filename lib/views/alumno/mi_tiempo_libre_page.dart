@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show setEquals;
 import 'package:material_ui/material_ui.dart';
@@ -14,7 +15,9 @@ import '../../models/tarea.dart';
 import '../../models/usuario.dart';
 import '../widgets/avatar_usuario.dart';
 import '../widgets/invitar_amigos_dialog.dart';
+import '../widgets/lista_paginada.dart';
 
+/// HU 37.2: espacio de "Mi tiempo libre" para los alumnos con acceso a la red.
 /// - "Mis planes": las tareas de la tarde que se ha creado el propio alumno,
 ///   para invitar a sus amigos. Si un amigo propone otra actividad u otro
 ///   lugar (HU 39), aquí se acepta o se dice "ahora no".
@@ -294,19 +297,23 @@ class _MiTiempoLibrePageState extends State<MiTiempoLibrePage> {
             'Crea una tarea para esta tarde con «Nueva tarea» y vuelve aquí.',
       );
     }
-    return ListView.separated(
-      padding: const EdgeInsets.all(16),
-      itemCount: planes.length,
-      separatorBuilder: (_, _) => const SizedBox(height: 12),
-      itemBuilder: (_, i) {
-        final plan = planes[i];
-        return _TarjetaPlan(
-          plan: plan,
-          invitaciones: _enviadas.where((v) => v.tareaId == plan.id).toList(),
-          onInvitar: () => _invitar(plan),
-          onResponderAlternativa: _responderAlternativa,
-        );
-      },
+    // Un plan por página; se pasa de uno a otro con las flechas
+    return ListaPaginada(
+      etiquetaAnterior: 'Plan anterior',
+      etiquetaSiguiente: 'Plan siguiente',
+      elementos: [
+        for (final plan in planes)
+          ElementoPagina.pagina(
+            child: _TarjetaPlan(
+              plan: plan,
+              invitaciones: _enviadas
+                  .where((v) => v.tareaId == plan.id)
+                  .toList(),
+              onInvitar: () => _invitar(plan),
+              onResponderAlternativa: _responderAlternativa,
+            ),
+          ),
+      ],
     );
   }
 
@@ -332,12 +339,21 @@ class _MiTiempoLibrePageState extends State<MiTiempoLibrePage> {
       return s.estaRechazada && s.destinatarioId == _yo.id;
     }).toList();
 
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        if (recibidas.isNotEmpty) ...[
-          _Titulo('Quieren ser tus amigos', p),
-          for (final s in recibidas)
+    final altoTitulo = context.letra(Letra.destacado) * 1.5 + 18;
+    final altoNota = context.letra(Letra.detalle) * 1.6 + 8;
+    final altoFila = math.max(context.medida(60), 56.0) + 34;
+    ElementoPagina titulo(String t) =>
+        ElementoPagina(alto: altoTitulo, child: _Titulo(t, p));
+    ElementoPagina nota(String t) =>
+        ElementoPagina(alto: altoNota, child: _Nota(t, p));
+    ElementoPagina fila(_FilaPersona f) =>
+        ElementoPagina(alto: altoFila, child: f);
+
+    final elementos = <ElementoPagina>[
+      if (recibidas.isNotEmpty) ...[
+        titulo('Quieren ser tus amigos'),
+        for (final s in recibidas)
+          fila(
             _FilaPersona(
               nombre: s.solicitanteNombre,
               fotoUrl: _enRed(s.solicitanteId)?.fotoUrl,
@@ -367,24 +383,26 @@ class _MiTiempoLibrePageState extends State<MiTiempoLibrePage> {
                 ),
               ],
             ),
-          const SizedBox(height: 12),
-        ],
-        _Titulo('Mis amigos (${amigos.length})', p),
-        if (amigos.isEmpty)
-          _Nota('Todavía no tienes amigos. Pide la amistad a alguien.', p)
-        else
-          for (final s in amigos)
+          ),
+      ],
+      titulo('Mis amigos (${amigos.length})'),
+      if (amigos.isEmpty)
+        nota('Todavía no tienes amigos. Pide la amistad a alguien.')
+      else
+        for (final s in amigos)
+          fila(
             _FilaPersona(
               nombre: s.nombreDelOtro(_yo.id),
               fotoUrl: _enRed(s.otroMiembro(_yo.id))?.fotoUrl,
               etiqueta: 'Amigo',
             ),
-        const SizedBox(height: 12),
-        _Titulo('Pedir amistad', p),
-        if (paraPedir.isEmpty)
-          _Nota('No hay nadie más en Mi tiempo libre.', p)
-        else
-          for (final u in paraPedir)
+          ),
+      titulo('Pedir amistad'),
+      if (paraPedir.isEmpty)
+        nota('No hay nadie más en Mi tiempo libre.')
+      else
+        for (final u in paraPedir)
+          fila(
             _FilaPersona(
               nombre: u.nombre,
               fotoUrl: u.fotoUrl,
@@ -408,7 +426,14 @@ class _MiTiempoLibrePageState extends State<MiTiempoLibrePage> {
                       ),
                     ],
             ),
-      ],
+          ),
+    ];
+
+    // Sin scroll: si no caben, se pasa de página con las flechas
+    return ListaPaginada(
+      etiquetaAnterior: 'Amigos anteriores',
+      etiquetaSiguiente: 'Amigos siguientes',
+      elementos: elementos,
     );
   }
 }

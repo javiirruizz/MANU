@@ -11,7 +11,7 @@ import 'avatar_usuario.dart';
 import 'pictograma_imagen.dart';
 import 'proponer_alternativa_dialog.dart';
 
-/// HU 37.2: ventana del aviso de una petición de amistad o de una invitación
+/// HU 37.2: pantalla del aviso de una petición de amistad o de una invitación
 /// a un plan. Aquí el alumno contesta "Sí" o "Ahora no". Devuelve un texto
 /// para enseñar al cerrar (por ejemplo "¡Ya sois amigos!"), o null.
 ///
@@ -25,13 +25,15 @@ Future<String?> mostrarRespuestaAviso(
   Usuario? emisor,
   AmistadRepository? repositorio,
 }) {
-  return showDialog<String>(
-    context: context,
-    builder: (_) => _RespuestaAviso(
-      noti: noti,
-      yo: yo,
-      emisor: emisor,
-      repo: repositorio ?? AmistadRepository(),
+  // Una pantalla entera, no una ventana emergente
+  return Navigator.of(context).push<String>(
+    MaterialPageRoute(
+      builder: (_) => _RespuestaAviso(
+        noti: noti,
+        yo: yo,
+        emisor: emisor,
+        repo: repositorio ?? AmistadRepository(),
+      ),
     ),
   );
 }
@@ -217,174 +219,216 @@ class _RespuestaAvisoState extends State<_RespuestaAviso> {
     final contestado = _cargando ? null : _yaContestado;
     final puedeContestar = !_cargando && contestado == null;
 
-    return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 620),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              PictogramaImagen(
-                consulta: _esAmistad
-                    ? 'amigo'
-                    : ((_esContrapropuesta
-                              ? invitacion?.actividadFinal
-                              : invitacion?.tareaNombre) ??
-                          'invitación'),
-                size: 160,
-                iconoReserva: Icons.groups_rounded,
-              ),
-              const SizedBox(height: 16),
-              Text(
-                texto,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 30,
-                  fontWeight: FontWeight.w800,
-                  color: p.textDark,
-                ),
-              ),
-              if (_esContrapropuesta && !_cargando && invitacion != null) ...[
-                const SizedBox(height: 8),
-                Text(
-                  invitacion.lugar.isEmpty
-                      ? 'Tu plan: ${invitacion.tareaNombre}'
-                      : 'Tu plan: ${invitacion.tareaNombre} · ${invitacion.lugar}',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 20, color: p.textSoft),
-                ),
-              ],
-              const SizedBox(height: 14),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  AvatarUsuario(
-                    nombre: widget.emisor?.nombre ?? noti.emisorNombre ?? '?',
-                    fotoUrl: widget.emisor?.fotoUrl,
-                    size: 56,
-                  ),
-                  const SizedBox(width: 12),
-                  Text(
-                    noti.emisorNombre ?? '',
-                    style: TextStyle(fontSize: 20, color: p.textSoft),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 20),
-              if (_cargando)
-                const Padding(
-                  padding: EdgeInsets.all(12),
-                  child: CircularProgressIndicator(),
-                )
-              else if (contestado != null) ...[
-                Text(
-                  contestado,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.w700,
-                    color: p.textSoft,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                _botonEntendido(p),
-              ] else ...[
-                if (_error != null) ...[
-                  Text(
-                    _error!,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 20, color: Colors.red.shade700),
-                  ),
-                  const SizedBox(height: 12),
-                ],
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () => AudioService().leerTexto(texto),
-                        icon: const Icon(Icons.volume_up_outlined, size: 28),
-                        label: const Text(
-                          'Escuchar',
-                          style: TextStyle(fontSize: 20),
+    final titulo = _esAmistad
+        ? 'Petición de amistad'
+        : (_esContrapropuesta ? 'Otra propuesta' : 'Invitación');
+
+    // Sin scroll: si el contenido no cabe, se encoge lo justo
+    return Scaffold(
+      backgroundColor: p.background,
+      appBar: AppBar(
+        title: Text(
+          titulo,
+          style: TextStyle(
+            color: p.primary,
+            fontWeight: FontWeight.w800,
+            fontSize: 26,
+          ),
+        ),
+      ),
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 620),
+            child: LayoutBuilder(
+              builder: (context, c) => Padding(
+                padding: const EdgeInsets.all(24),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: SizedBox(
+                    width: c.maxWidth - 48,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        PictogramaImagen(
+                          consulta: _esAmistad
+                              ? 'amigo'
+                              : ((_esContrapropuesta
+                                        ? invitacion?.actividadFinal
+                                        : invitacion?.tareaNombre) ??
+                                    'invitación'),
+                          size: 160,
+                          iconoReserva: Icons.groups_rounded,
                         ),
-                        style: OutlinedButton.styleFrom(
-                          minimumSize: const Size.fromHeight(62),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: _enviando || !puedeContestar
-                            ? null
-                            : () => _responder(false),
-                        style: OutlinedButton.styleFrom(
-                          minimumSize: const Size.fromHeight(66),
-                        ),
-                        child: const Text(
-                          'AHORA NO',
+                        const SizedBox(height: 16),
+                        Text(
+                          texto,
+                          textAlign: TextAlign.center,
                           style: TextStyle(
-                            fontSize: 22,
+                            fontSize: 30,
                             fontWeight: FontWeight.w800,
+                            color: p.textDark,
                           ),
                         ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: FilledButton(
-                        onPressed: _enviando || !puedeContestar
-                            ? null
-                            : () => _responder(true),
-                        style: FilledButton.styleFrom(
-                          backgroundColor: p.greenDark,
-                          minimumSize: const Size.fromHeight(66),
-                        ),
-                        child: const Text(
-                          'SÍ',
-                          style: TextStyle(
-                            fontSize: 24,
-                            fontWeight: FontWeight.w800,
+                        if (_esContrapropuesta &&
+                            !_cargando &&
+                            invitacion != null) ...[
+                          const SizedBox(height: 8),
+                          Text(
+                            invitacion.lugar.isEmpty
+                                ? 'Tu plan: ${invitacion.tareaNombre}'
+                                : 'Tu plan: ${invitacion.tareaNombre} · ${invitacion.lugar}',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(fontSize: 20, color: p.textSoft),
                           ),
+                        ],
+                        const SizedBox(height: 14),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            AvatarUsuario(
+                              nombre:
+                                  widget.emisor?.nombre ??
+                                  noti.emisorNombre ??
+                                  '?',
+                              fotoUrl: widget.emisor?.fotoUrl,
+                              size: 56,
+                            ),
+                            const SizedBox(width: 12),
+                            Text(
+                              noti.emisorNombre ?? '',
+                              style: TextStyle(fontSize: 20, color: p.textSoft),
+                            ),
+                          ],
                         ),
-                      ),
-                    ),
-                  ],
-                ),
-                // HU 39: solo en las invitaciones a un plan
-                if (!_esAmistad && !_esContrapropuesta) ...[
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: _enviando || !puedeContestar
-                              ? null
-                              : _proponer,
-                          icon: const Icon(Icons.swap_horiz_rounded, size: 30),
-                          label: const Text(
-                            'PROPONER OTRA COSA',
+                        const SizedBox(height: 20),
+                        if (_cargando)
+                          const Padding(
+                            padding: EdgeInsets.all(12),
+                            child: CircularProgressIndicator(),
+                          )
+                        else if (contestado != null) ...[
+                          Text(
+                            contestado,
+                            textAlign: TextAlign.center,
                             style: TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.w800,
+                              fontSize: 24,
+                              fontWeight: FontWeight.w700,
+                              color: p.textSoft,
                             ),
                           ),
-                          style: OutlinedButton.styleFrom(
-                            minimumSize: const Size.fromHeight(66),
+                          const SizedBox(height: 16),
+                          _botonEntendido(p),
+                        ] else ...[
+                          if (_error != null) ...[
+                            Text(
+                              _error!,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 20,
+                                color: Colors.red.shade700,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                          ],
+                          Row(
+                            children: [
+                              Expanded(
+                                child: OutlinedButton.icon(
+                                  onPressed: () =>
+                                      AudioService().leerTexto(texto),
+                                  icon: const Icon(
+                                    Icons.volume_up_outlined,
+                                    size: 28,
+                                  ),
+                                  label: const Text(
+                                    'Escuchar',
+                                    style: TextStyle(fontSize: 20),
+                                  ),
+                                  style: OutlinedButton.styleFrom(
+                                    minimumSize: const Size.fromHeight(62),
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
-                        ),
-                      ),
-                    ],
+                          const SizedBox(height: 12),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: OutlinedButton(
+                                  onPressed: _enviando || !puedeContestar
+                                      ? null
+                                      : () => _responder(false),
+                                  style: OutlinedButton.styleFrom(
+                                    minimumSize: const Size.fromHeight(66),
+                                  ),
+                                  child: const Text(
+                                    'AHORA NO',
+                                    style: TextStyle(
+                                      fontSize: 22,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: FilledButton(
+                                  onPressed: _enviando || !puedeContestar
+                                      ? null
+                                      : () => _responder(true),
+                                  style: FilledButton.styleFrom(
+                                    backgroundColor: p.greenDark,
+                                    minimumSize: const Size.fromHeight(66),
+                                  ),
+                                  child: const Text(
+                                    'SÍ',
+                                    style: TextStyle(
+                                      fontSize: 24,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          // HU 39: solo en las invitaciones a un plan
+                          if (!_esAmistad && !_esContrapropuesta) ...[
+                            const SizedBox(height: 12),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: OutlinedButton.icon(
+                                    onPressed: _enviando || !puedeContestar
+                                        ? null
+                                        : _proponer,
+                                    icon: const Icon(
+                                      Icons.swap_horiz_rounded,
+                                      size: 30,
+                                    ),
+                                    label: const Text(
+                                      'PROPONER OTRA COSA',
+                                      style: TextStyle(
+                                        fontSize: 22,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                    style: OutlinedButton.styleFrom(
+                                      minimumSize: const Size.fromHeight(66),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ],
+                      ],
+                    ),
                   ),
-                ],
-              ],
-            ],
+                ),
+              ),
+            ),
           ),
         ),
       ),
