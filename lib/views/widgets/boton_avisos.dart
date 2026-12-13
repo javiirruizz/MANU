@@ -2,9 +2,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_theme.dart';
 import '../../core/tamanos.dart';
+import '../../data/amistad_repository.dart';
 import '../../data/audio_service.dart';
 import '../../data/notificacion_repository.dart';
-import '../../data/tarea_repository.dart';
 import '../../models/notificacion.dart';
 import '../../models/usuario.dart';
 import '../notificaciones_page.dart';
@@ -22,7 +22,7 @@ class BotonAvisos extends StatefulWidget {
     required this.usuario,
     this.servicio,
     this.audio,
-    this.tareaRepository,
+    this.amistades,
   });
 
   final Usuario usuario;
@@ -30,7 +30,7 @@ class BotonAvisos extends StatefulWidget {
   /// Solo para pruebas: servicios alternativos.
   final NotificacionService? servicio;
   final AudioService? audio;
-  final TareaRepository? tareaRepository;
+  final AmistadRepository? amistades;
 
   /// Ida y vuelta lenta: unos 5 segundos por parpadeo completo.
   static const duracionParpadeo = Duration(milliseconds: 2500);
@@ -78,9 +78,13 @@ class _BotonAvisosState extends State<BotonAvisos>
     _anunciados.addAll(nuevos.map((n) => n.idNotificacion));
     if (nuevos.isNotEmpty) {
       final primero = nuevos.first;
-      if (primero.esInvitacionOcio) {
+      if (primero.esInvitacionPlan) {
         _audio.leerTexto(
           'Tienes una invitación nueva de ${primero.emisorNombre ?? 'un amigo'}: ${primero.titulo}',
+        );
+      } else if (primero.esSolicitudAmistad) {
+        _audio.leerTexto(
+          'Tienes una petición de amistad nueva de ${primero.emisorNombre ?? 'un compañero'}',
         );
       } else if (primero.esRespuestaInvitacionOcio) {
         _audio.leerTexto('Tienes una respuesta a tu plan: ${primero.titulo}');
@@ -127,7 +131,7 @@ class _BotonAvisosState extends State<BotonAvisos>
         builder: (_) => NotificacionesPage(
           alumno: widget.usuario,
           servicio: widget.servicio,
-          tareaRepository: widget.tareaRepository,
+          amistades: widget.amistades,
           audio: widget.audio,
         ),
       ),

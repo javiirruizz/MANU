@@ -6,22 +6,35 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/app_theme.dart';
 import '../../core/tamanos.dart';
 import '../../data/arasaac_service.dart';
+import '../../data/tarea_repository.dart';
+import '../../models/franja_dia.dart';
 import '../../models/paso.dart';
 import '../../models/tarea.dart';
+import '../../models/usuario.dart';
 import '../../viewmodels/agenda_view_model.dart';
 import 'pictograma_imagen.dart';
 
 /// Diálogo accesible para que el alumno cree o edite actividades en "Mi tiempo libre".
 Future<bool?> mostrarTareaOcio(
   BuildContext context, {
-  required AgendaViewModel vm,
+  AgendaViewModel? vm,
+  Usuario? alumno,
+  TareaRepository? tareaRepository,
+  List<Tarea> tareasExistentes = const [],
   DateTime? diaInicial,
   Tarea? tareaExistente,
 }) {
+  assert(
+    vm != null || (alumno != null && tareaRepository != null),
+    'Indica vm o alumno + tareaRepository para guardar la actividad.',
+  );
   return showDialog<bool>(
     context: context,
     builder: (_) => _TareaOcioDialog(
       vm: vm,
+      alumno: alumno,
+      tareaRepository: tareaRepository,
+      tareasExistentes: tareasExistentes,
       diaInicial: diaInicial,
       tareaExistente: tareaExistente,
     ),
@@ -30,12 +43,18 @@ Future<bool?> mostrarTareaOcio(
 
 class _TareaOcioDialog extends StatefulWidget {
   const _TareaOcioDialog({
-    required this.vm,
+    this.vm,
+    this.alumno,
+    this.tareaRepository,
+    this.tareasExistentes = const [],
     this.diaInicial,
     this.tareaExistente,
   });
 
-  final AgendaViewModel vm;
+  final AgendaViewModel? vm;
+  final Usuario? alumno;
+  final TareaRepository? tareaRepository;
+  final List<Tarea> tareasExistentes;
   final DateTime? diaInicial;
   final Tarea? tareaExistente;
 
@@ -55,12 +74,18 @@ class _TareaOcioDialogState extends State<_TareaOcioDialog> {
 
   bool get _esEdicion => widget.tareaExistente != null;
 
+  DateTime get _hoyBase {
+    if (widget.vm != null) return widget.vm!.hoy;
+    final ref = widget.diaInicial ?? DateTime.now();
+    return DateTime(ref.year, ref.month, ref.day);
+  }
+
   @override
   void initState() {
     super.initState();
     final existente = widget.tareaExistente;
     _nombreCtrl = TextEditingController(text: existente?.nombre ?? '');
-    final base = existente?.fecha ?? widget.diaInicial ?? widget.vm.hoy;
+    final base = existente?.fecha ?? widget.diaInicial ?? _hoyBase;
     _fecha = DateTime(base.year, base.month, base.day);
 
     if (existente != null) {
@@ -117,14 +142,25 @@ class _TareaOcioDialogState extends State<_TareaOcioDialog> {
   DateTime _combinar(TimeOfDay t) =>
       DateTime(_fecha.year, _fecha.month, _fecha.day, t.hour, t.minute);
 
-  String? get _errorHorarioActual => widget.vm.validarHorarioOcio(
-    horaInicio: _combinar(_inicio),
-    horaFinal: _combinar(_fin),
-    ignorarTareaId: widget.tareaExistente?.id,
-  );
+  String? get _errorHorarioActual {
+    if (widget.vm != null) {
+      return widget.vm!.validarHorarioOcio(
+        horaInicio: _combinar(_inicio),
+        horaFinal: _combinar(_fin),
+        ignorarTareaId: widget.tareaExistente?.id,
+      );
+    }
+    return AgendaViewModel.validarHorarioOcioEnLista(
+      tareas: widget.tareasExistentes,
+      alumnoId: widget.alumno!.id,
+      horaInicio: _combinar(_inicio),
+      horaFinal: _combinar(_fin),
+      ignorarTareaId: widget.tareaExistente?.id,
+    );
+  }
 
   void _cambiarDia(int delta) {
-    final primera = widget.vm.hoy;
+    final primera = _hoyBase;
     final nueva = DateTime(_fecha.year, _fecha.month, _fecha.day + delta);
     if (nueva.isBefore(primera)) return;
     setState(() {
@@ -212,21 +248,30 @@ class _TareaOcioDialogState extends State<_TareaOcioDialog> {
     final finDt = _combinar(_fin);
 
     final String? errorGuardado;
-    if (_esEdicion) {
-      final actualizada = widget.tareaExistente!.copyWith(
-        nombre: nombre,
-        fecha: _fecha,
-        horaInicio: inicioDt,
-        horaFinal: finDt,
-        pasos: pasos,
-      );
-      errorGuardado = await widget.vm.actualizarTareaOcio(actualizada);
+    if (widget.vm != null) {
+      if (_esEdicion) {
+        final actualizada = widget.tareaExistente!.copyWith(
+          nombre: nombre,
+          fecha: _fecha,
+          horaInicio: inicioDt,
+          horaFinal: finDt,
+          pasos: pasos,
+        );
+        errorGuardado = await widget.vm!.actualizarTareaOcio(actualizada);
+      } else {
+        errorGuardado = await widget.vm!.crearTareaOcio(
+          nombre: nombre,
+          fecha: _fecha,
+          horaInicio: inicioDt,
+          horaFinal: finDt,
+          pasos: pasos,
+        );
+      }
     } else {
-      errorGuardado = await widget.vm.crearTareaOcio(
+      errorGuardado = await _guardarEnRepositorio(
         nombre: nombre,
-        fecha: _fecha,
-        horaInicio: inicioDt,
-        horaFinal: finDt,
+        inicioDt: inicioDt,
+        finDt: finDt,
         pasos: pasos,
       );
     }
@@ -252,6 +297,54 @@ class _TareaOcioDialogState extends State<_TareaOcioDialog> {
         backgroundColor: context.palette.greenDark,
       ),
     );
+  }
+
+  Future<String?> _guardarEnRepositorio({
+    required String nombre,
+    required DateTime inicioDt,
+    required DateTime finDt,
+    required List<Paso> pasos,
+  }) async {
+    final alumno = widget.alumno!;
+    final repo = widget.tareaRepository!;
+    if (!alumno.puedeUsarTiempoLibre) {
+      return 'No tienes acceso al módulo Mi tiempo libre.';
+    }
+    try {
+      final horario =
+          inicioDt.hour < FranjaDia.horaInicioTarde ? 'mañana' : 'tarde';
+      if (_esEdicion) {
+        final actualizada = widget.tareaExistente!.copyWith(
+          nombre: nombre,
+          fecha: _fecha,
+          horario: horario,
+          horaInicio: inicioDt,
+          horaFinal: finDt,
+          pasos: pasos,
+        );
+        await repo.actualizarTarea(actualizada);
+      } else {
+        final nueva = Tarea(
+          id: '',
+          nombre: nombre,
+          descripcion: '',
+          fecha: _fecha,
+          horario: horario,
+          horaInicio: inicioDt,
+          horaFinal: finDt,
+          aulaId: Tarea.aulaTiempoLibre,
+          creadaPor: alumno.id,
+          alumnoIds: [alumno.id],
+          pasos: pasos,
+        );
+        await repo.guardarTarea(nueva);
+      }
+      return null;
+    } catch (_) {
+      return _esEdicion
+          ? 'No se ha podido actualizar la actividad. Inténtalo otra vez.'
+          : 'No se ha podido guardar la actividad. Inténtalo otra vez.';
+    }
   }
 
   @override
@@ -290,7 +383,7 @@ class _TareaOcioDialogState extends State<_TareaOcioDialog> {
       ),
     );
 
-    final esHoy = !_fecha.isAfter(widget.vm.hoy);
+    final esHoy = !_fecha.isAfter(_hoyBase);
 
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),

@@ -1,0 +1,992 @@
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart' show setEquals;
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/app_theme.dart';
+import '../../core/tamanos.dart';
+import '../../data/amistad_repository.dart';
+import '../../data/tarea_repository.dart';
+import '../../data/usuario_repository.dart';
+import '../../models/invitacion_plan.dart';
+import '../../models/solicitud_amistad.dart';
+import '../../models/tarea.dart';
+import '../../models/usuario.dart';
+import '../widgets/avatar_usuario.dart';
+import '../widgets/invitar_amigos_dialog.dart';
+import '../widgets/pictograma_imagen.dart';
+import '../widgets/routine_section.dart';
+import '../widgets/tarea_ocio_dialog.dart';
+
+/// HU 37.2: espacio de "Mi tiempo libre" para los alumnos con acceso a la red.
+/// - "Mis planes": las tareas de la tarde que se ha creado el propio alumno,
+///   para invitar a sus amigos.
+/// - "Mis amigos": pedir la amistad a otros alumnos de la red, contestar a las
+///   peticiones que le llegan y ver a sus amigos.
+class MiTiempoLibrePage extends StatefulWidget {
+  const MiTiempoLibrePage({
+    super.key,
+    required this.yo,
+    this.amistades,
+    this.usuarios,
+    this.tareas,
+    this.ahora,
+  });
+
+  final Usuario yo;
+
+  /// Solo para pruebas: repositorios y reloj alternativos.
+  final AmistadRepository? amistades;
+  final UsuarioRepository? usuarios;
+  final TareaRepository? tareas;
+  final DateTime Function()? ahora;
+
+  @override
+  State<MiTiempoLibrePage> createState() => _MiTiempoLibrePageState();
+}
+
+class _MiTiempoLibrePageState extends State<MiTiempoLibrePage> {
+  static const _separacion = 12.0;
+
+  late final AmistadRepository _amistades =
+      widget.amistades ?? AmistadRepository();
+  late final UsuarioRepository _usuariosRepo =
+      widget.usuarios ?? UsuarioRepository();
+  late final TareaRepository _tareasRepo = widget.tareas ?? TareaRepository();
+  late final DateTime Function() _ahora = widget.ahora ?? DateTime.now;
+
+  final List<StreamSubscription<dynamic>> _subs = [];
+
+  /// El alumno tal como está ahora en la base de datos (su acceso puede haber cambiado).
+  late Usuario _yo = widget.yo;
+  List<Usuario> _red = const [];
+  List<SolicitudAmistad> _solicitudes = const [];
+  List<InvitacionPlan> _enviadas = const [];
+  List<Tarea> _tareas = const [];
+  Set<String> _amigosYaCopiados = {};
+  int _paginaPlanes = 0;
+
+  void _irAPaginaPlanes(int p) => setState(() => _paginaPlanes = p);
+
+  @override
+  void initState() {
+    super.initState();
+    void error(Object e) => debugPrint('Error en Mi tiempo libre: $e');
+
+    _subs.add(
+      _usuariosRepo.streamUsuario(widget.yo.id).listen((u) {
+        if (u != null && mounted) setState(() => _yo = u);
+      }, onError: error),
+    );
+    _subs.add(
+      _usuariosRepo.streamUsuariosConAgenda().listen((lista) {
+        if (!mounted) return;
+        setState(
+          () => _red =
+              lista
+                  .where(
+                    (u) => u.id != widget.yo.id && u.puedeUsarTiempoLibre,
+                  )
+                  .toList()
+                ..sort((a, b) => a.nombre.compareTo(b.nombre)),
+        );
+      }, onError: error),
+    );
+    _subs.add(
+      _amistades.streamSolicitudes(widget.yo.id).listen((lista) {
+        if (!mounted) return;
+        setState(() => _solicitudes = lista);
+        _copiarAmigosAlPerfil(lista);
+      }, onError: error),
+    );
+    _subs.add(
+      _amistades.streamInvitacionesEnviadas(widget.yo.id).listen((lista) {
+        if (mounted) setState(() => _enviadas = lista);
+      }, onError: error),
+    );
+    _subs.add(
+      _tareasRepo.streamTareasAlumnoDesde(widget.yo.id, _ahora()).listen((l) {
+        if (mounted) setState(() => _tareas = l);
+      }, onError: error),
+    );
+  }
+
+  @override
+  void dispose() {
+    for (final s in _subs) {
+      s.cancel();
+    }
+    super.dispose();
+  }
+
+  /// Cuando alguien acepta una amistad que pediste, se apunta en tu perfil
+  /// para que tu familia la vea en "Supervisión de Ocio" (HU 43).
+  void _copiarAmigosAlPerfil(List<SolicitudAmistad> lista) {
+    final amigos = AmistadRepository.amigosDe(lista, widget.yo.id);
+    if (setEquals(amigos, _amigosYaCopiados)) return;
+    _amigosYaCopiados = amigos;
+    if (amigos.any((id) => !_yo.amigosIds.contains(id))) {
+      _amistades
+          .sincronizarAmigosIds(widget.yo.id)
+          .catchError((Object e) => debugPrint('No se copiaron los amigos: $e'));
+    }
+  }
+
+  // --------------------------------------------------------------- acciones
+
+  void _mensaje(String texto, {bool bueno = false}) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          texto,
+          style: TextStyle(fontSize: context.letra(Letra.detalle)),
+        ),
+        backgroundColor: bueno ? context.palette.greenDark : null,
+      ),
+    );
+  }
+
+  Future<void> _ejecutar(
+    Future<String> Function() accion, {
+    required String errorGenerico,
+  }) async {
+    try {
+      _mensaje(await accion(), bueno: true);
+    } on AmistadException catch (e) {
+      _mensaje(e.mensaje);
+    } catch (e) {
+      debugPrint('Error en Mi tiempo libre: $e');
+      _mensaje(errorGenerico);
+    }
+  }
+
+  Future<void> _pedirAmistad(Usuario otro) => _ejecutar(() async {
+    final s = await _amistades.enviarSolicitud(de: _yo, para: otro);
+    return s.estaAceptada
+        ? '¡Ahora ${otro.nombre} y tú sois amigos!'
+        : '¡Petición enviada a ${otro.nombre}!';
+  }, errorGenerico: 'No se ha podido enviar. Inténtalo otra vez.');
+
+  Future<void> _responderAmistad(SolicitudAmistad s, bool aceptar) =>
+      _ejecutar(() async {
+        await _amistades.responderSolicitud(
+          solicitud: s,
+          yo: _yo,
+          aceptar: aceptar,
+        );
+        return aceptar
+            ? '¡Ahora ${s.solicitanteNombre} y tú sois amigos!'
+            : 'Hecho.';
+      }, errorGenerico: 'No se ha podido guardar. Inténtalo otra vez.');
+
+  Future<void> _invitar(Tarea plan) async {
+    final amigosIds = AmistadRepository.amigosDe(_solicitudes, _yo.id);
+    final yaInvitados = {
+      for (final i in _enviadas)
+        if (i.tareaId == plan.id && !i.estaRechazada) i.invitadoId,
+    };
+    final candidatos = _red
+        .where(
+          (u) =>
+              amigosIds.contains(u.id) &&
+              !plan.alumnoIds.contains(u.id) &&
+              !yaInvitados.contains(u.id),
+        )
+        .toList();
+    if (candidatos.isEmpty) {
+      _mensaje(
+        amigosIds.isEmpty
+            ? 'Todavía no tienes amigos. Pídeles la amistad en «Mis amigos».'
+            : 'Ya has invitado a todos tus amigos a este plan.',
+      );
+      return;
+    }
+    final elegidos = await mostrarInvitarAmigos(
+      context,
+      plan: plan,
+      amigos: candidatos,
+    );
+    if (elegidos == null || elegidos.isEmpty) return;
+    await _ejecutar(() async {
+      final enviadas = await _amistades.invitarAmigos(
+        anfitrion: _yo,
+        plan: plan,
+        amigos: elegidos,
+      );
+      if (enviadas.isEmpty) return 'Ya les habías invitado.';
+      return enviadas.length == 1
+          ? '¡Invitación enviada!'
+          : '¡Invitaciones enviadas!';
+    }, errorGenerico: 'No se ha podido enviar. Inténtalo otra vez.');
+  }
+
+  Future<void> _abrirFormularioOcio([Tarea? existente]) async {
+    await mostrarTareaOcio(
+      context,
+      alumno: _yo,
+      tareaRepository: _tareasRepo,
+      tareasExistentes: _tareas,
+      diaInicial: _ahora(),
+      tareaExistente: existente,
+    );
+  }
+
+  Future<void> _confirmarBorrado(Tarea plan) async {
+    final confirmar = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        title: Text(
+          'Borrar actividad',
+          style: TextStyle(
+            fontSize: context.letra(Letra.destacado),
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        content: Text(
+          '¿Seguro que quieres borrar «${plan.nombre}» de Mi tiempo libre?',
+          style: TextStyle(fontSize: context.letra(Letra.normal)),
+        ),
+        actions: [
+          OutlinedButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(
+              'Cancelar',
+              style: TextStyle(fontSize: context.letra(Letra.normal)),
+            ),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Colors.red.shade700),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(
+              'Sí, borrar',
+              style: TextStyle(
+                fontSize: context.letra(Letra.normal),
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (confirmar != true || !mounted) return;
+    try {
+      await _tareasRepo.eliminarTarea(plan.id);
+      _mensaje('Actividad borrada.', bueno: true);
+    } catch (_) {
+      _mensaje('No se ha podido borrar la actividad.');
+    }
+  }
+
+  // ------------------------------------------------------------------ build
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final peticiones = _solicitudes
+        .where((s) => s.estaPendiente && s.destinatarioId == _yo.id)
+        .length;
+    final estiloTab = TextStyle(
+      fontSize: context.letra(Letra.detalle),
+      fontWeight: FontWeight.w800,
+    );
+
+    return DefaultTabController(
+      length: 2,
+      child: Scaffold(
+        backgroundColor: p.background,
+        appBar: AppBar(
+          title: Text(
+            'Mi tiempo libre',
+            style: TextStyle(
+              color: p.primary,
+              fontWeight: FontWeight.w800,
+              fontSize: 26,
+            ),
+          ),
+          bottom: TabBar(
+            labelColor: p.primary,
+            unselectedLabelColor: p.textSoft,
+            indicatorColor: p.primary,
+            labelStyle: estiloTab,
+            unselectedLabelStyle: estiloTab,
+            tabs: [
+              const Tab(
+                icon: Icon(Icons.event_available_rounded),
+                text: 'Mis planes',
+              ),
+              Tab(
+                icon: Icon(Icons.groups_rounded),
+                text: peticiones > 0
+                    ? 'Mis amigos ($peticiones)'
+                    : 'Mis amigos',
+              ),
+            ],
+          ),
+        ),
+        body: SafeArea(
+          child: TabBarView(children: [_pestanaPlanes(p), _pestanaAmigos(p)]),
+        ),
+      ),
+    );
+  }
+
+  // ------------------------------------------------------------ Mis planes
+
+  Widget _pestanaPlanes(AppPalette p) {
+    final ahora = _ahora();
+    final planes = _tareas
+        .where(
+          (t) =>
+              AmistadRepository.esPlanInvitable(t, _yo.id, ahora) ||
+              t.esPropiaDeOcio(_yo.id) ||
+              (t.esDeTiempoLibre && t.horaFinal.isAfter(ahora)),
+        )
+        .toList();
+
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Mis planes de tiempo libre',
+                  style: TextStyle(
+                    fontSize: context.letra(Letra.destacado),
+                    fontWeight: FontWeight.w800,
+                    color: p.textDark,
+                  ),
+                ),
+              ),
+              FilledButton.icon(
+                onPressed: () => _abrirFormularioOcio(),
+                icon: const Icon(Icons.add_rounded),
+                style: FilledButton.styleFrom(
+                  backgroundColor: p.primary,
+                  minimumSize: const Size(0, 54),
+                  padding: const EdgeInsets.symmetric(horizontal: 18),
+                ),
+                label: Text(
+                  'Nueva actividad',
+                  style: TextStyle(
+                    fontSize: context.letra(Letra.detalle),
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Expanded(
+            child: planes.isEmpty
+                ? _Vacio(
+                    icono: Icons.event_note_rounded,
+                    texto: 'No tienes actividades de tiempo libre todavía.',
+                    accion: FilledButton.icon(
+                      onPressed: () => _abrirFormularioOcio(),
+                      icon: const Icon(Icons.add_rounded),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: p.primary,
+                        minimumSize: const Size(0, 58),
+                        padding: const EdgeInsets.symmetric(horizontal: 22),
+                      ),
+                      label: Text(
+                        'Crear mi primera actividad',
+                        style: TextStyle(
+                          fontSize: context.letra(Letra.normal),
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  )
+                : LayoutBuilder(
+                    builder: (context, c) {
+                      final anchoMinimo = context.medida(290);
+                      final porPagina =
+                          ((c.maxWidth + _separacion) /
+                                  (anchoMinimo + _separacion))
+                              .floor()
+                              .clamp(1, 3);
+                      final paginas = (planes.length / porPagina).ceil();
+                      final pagina = _paginaPlanes.clamp(0, paginas - 1);
+                      final inicio = pagina * porPagina;
+                      final visibles = planes.sublist(
+                        inicio,
+                        math.min(inicio + porPagina, planes.length),
+                      );
+
+                      return GestureDetector(
+                        onHorizontalDragEnd: (d) {
+                          final v = d.primaryVelocity ?? 0;
+                          if (v < -200 && pagina < paginas - 1) {
+                            _irAPaginaPlanes(pagina + 1);
+                          }
+                          if (v > 200 && pagina > 0) {
+                            _irAPaginaPlanes(pagina - 1);
+                          }
+                        },
+                        child: Column(
+                          children: [
+                            Expanded(
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  for (var i = 0; i < porPagina; i++) ...[
+                                    if (i > 0)
+                                      const SizedBox(width: _separacion),
+                                    Expanded(
+                                      child: i < visibles.length
+                                          ? _buildTarjetaPlan(
+                                              visibles[i],
+                                              ahora,
+                                            )
+                                          : const SizedBox.shrink(),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                            if (paginas > 1) ...[
+                              const SizedBox(height: 10),
+                              SizedBox(
+                                height: context.medida(60),
+                                child: Row(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    FlechaPagina(
+                                      icono: Icons.chevron_left,
+                                      etiqueta: 'Planes anteriores',
+                                      onTap: pagina > 0
+                                          ? () => _irAPaginaPlanes(pagina - 1)
+                                          : null,
+                                    ),
+                                    Expanded(
+                                      child: PuntosPagina(
+                                        total: paginas,
+                                        actual: pagina,
+                                        onTap: _irAPaginaPlanes,
+                                      ),
+                                    ),
+                                    FlechaPagina(
+                                      icono: Icons.chevron_right,
+                                      etiqueta: 'Planes siguientes',
+                                      onTap: pagina < paginas - 1
+                                          ? () => _irAPaginaPlanes(pagina + 1)
+                                          : null,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTarjetaPlan(Tarea plan, DateTime ahora) {
+    final propio = AmistadRepository.esPlanInvitable(plan, _yo.id, ahora);
+    return _TarjetaPlan(
+      plan: plan,
+      propio: propio,
+      invitaciones: _enviadas.where((v) => v.tareaId == plan.id).toList(),
+      onInvitar: propio ? () => _invitar(plan) : null,
+      onEditar:
+          plan.esPropiaDeOcio(_yo.id) ? () => _abrirFormularioOcio(plan) : null,
+      onBorrar:
+          plan.esPropiaDeOcio(_yo.id) ? () => _confirmarBorrado(plan) : null,
+    );
+  }
+
+  // ----------------------------------------------------------- Mis amigos
+
+  Usuario? _enRed(String id) => _red.where((u) => u.id == id).firstOrNull;
+
+  Widget _pestanaAmigos(AppPalette p) {
+    final recibidas = _solicitudes
+        .where((s) => s.estaPendiente && s.destinatarioId == _yo.id)
+        .toList();
+    final amigos = _solicitudes.where((s) => s.estaAceptada).toList()
+      ..sort(
+        (a, b) =>
+            a.nombreDelOtro(_yo.id).compareTo(b.nombreDelOtro(_yo.id)),
+      );
+    final porPersona = {for (final s in _solicitudes) s.otroMiembro(_yo.id): s};
+    // A quien te dijo "ahora no" no se le vuelve a pedir; a quien tú dijiste
+    // "ahora no" sí, por si cambias de idea.
+    final paraPedir = _red.where((u) {
+      final s = porPersona[u.id];
+      if (s == null) return true;
+      if (s.estaPendiente) return s.solicitanteId == _yo.id; // enviada
+      return s.estaRechazada && s.destinatarioId == _yo.id;
+    }).toList();
+
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        if (recibidas.isNotEmpty) ...[
+          _Titulo('Quieren ser tus amigos', p),
+          for (final s in recibidas)
+            _FilaPersona(
+              nombre: s.solicitanteNombre,
+              fotoUrl: _enRed(s.solicitanteId)?.fotoUrl,
+              acciones: [
+                FilledButton(
+                  onPressed: () => _responderAmistad(s, true),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: p.greenDark,
+                    minimumSize: const Size(0, 56),
+                    textStyle: const TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  child: const Text('Aceptar'),
+                ),
+                OutlinedButton(
+                  onPressed: () => _responderAmistad(s, false),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 56),
+                    textStyle: const TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  child: const Text('Ahora no'),
+                ),
+              ],
+            ),
+          const SizedBox(height: 12),
+        ],
+        _Titulo('Mis amigos (${amigos.length})', p),
+        if (amigos.isEmpty)
+          _Nota('Todavía no tienes amigos. Pide la amistad a alguien.', p)
+        else
+          for (final s in amigos)
+            _FilaPersona(
+              nombre: s.nombreDelOtro(_yo.id),
+              fotoUrl: _enRed(s.otroMiembro(_yo.id))?.fotoUrl,
+              etiqueta: 'Amigo',
+            ),
+        const SizedBox(height: 12),
+        _Titulo('Pedir amistad', p),
+        if (paraPedir.isEmpty)
+          _Nota('No hay nadie más en Mi tiempo libre.', p)
+        else
+          for (final u in paraPedir)
+            _FilaPersona(
+              nombre: u.nombre,
+              fotoUrl: u.fotoUrl,
+              etiqueta: porPersona[u.id]?.estaPendiente == true
+                  ? 'Petición enviada'
+                  : null,
+              acciones: porPersona[u.id]?.estaPendiente == true
+                  ? const []
+                  : [
+                      FilledButton.icon(
+                        onPressed: () => _pedirAmistad(u),
+                        icon: const Icon(Icons.person_add_alt_1_rounded),
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(0, 56),
+                    textStyle: const TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w800,
+                    ),
+                        ),
+                        label: const Text('Pedir amistad'),
+                      ),
+                    ],
+            ),
+      ],
+    );
+  }
+}
+
+// ------------------------------------------------------------------ widgets
+
+class _Vacio extends StatelessWidget {
+  const _Vacio({required this.icono, required this.texto, this.accion});
+
+  final IconData icono;
+  final String texto;
+  final Widget? accion;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icono, size: 80, color: p.textSoft),
+            const SizedBox(height: 12),
+            Text(
+              texto,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: context.letra(Letra.normal),
+                color: p.textSoft,
+              ),
+            ),
+            if (accion != null) ...[
+              const SizedBox(height: 16),
+              accion!,
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Titulo extends StatelessWidget {
+  const _Titulo(this.texto, this.p);
+
+  final String texto;
+  final AppPalette p;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(4, 8, 4, 10),
+    child: Text(
+      texto,
+      style: TextStyle(
+        fontSize: context.letra(Letra.destacado),
+        fontWeight: FontWeight.w800,
+        color: p.primary,
+      ),
+    ),
+  );
+}
+
+class _Nota extends StatelessWidget {
+  const _Nota(this.texto, this.p);
+
+  final String texto;
+  final AppPalette p;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+    child: Text(
+      texto,
+      style: TextStyle(fontSize: context.letra(Letra.detalle), color: p.textSoft),
+    ),
+  );
+}
+
+class _FilaPersona extends StatelessWidget {
+  const _FilaPersona({
+    required this.nombre,
+    this.fotoUrl,
+    this.etiqueta,
+    this.acciones = const [],
+  });
+
+  final String nombre;
+  final String? fotoUrl;
+  final String? etiqueta;
+  final List<Widget> acciones;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: p.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: p.divider, width: 1.5),
+      ),
+      child: Row(
+        children: [
+          AvatarUsuario(
+            nombre: nombre,
+            fotoUrl: fotoUrl,
+            size: context.medida(60),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            flex: 2,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  nombre,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: context.letra(Letra.normal),
+                    fontWeight: FontWeight.w800,
+                    color: p.textDark,
+                  ),
+                ),
+                if (etiqueta != null)
+                  Text(
+                    etiqueta!,
+                    style: TextStyle(
+                      fontSize: context.letra(Letra.detalle),
+                      color: p.textSoft,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          if (acciones.isNotEmpty)
+            Flexible(
+              flex: 3,
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                alignment: WrapAlignment.end,
+                children: acciones,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TarjetaPlan extends StatelessWidget {
+  const _TarjetaPlan({
+    required this.plan,
+    required this.propio,
+    required this.invitaciones,
+    this.onInvitar,
+    this.onEditar,
+    this.onBorrar,
+  });
+
+  final Tarea plan;
+  final bool propio;
+  final List<InvitacionPlan> invitaciones;
+  final VoidCallback? onInvitar;
+  final VoidCallback? onEditar;
+  final VoidCallback? onBorrar;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final url = plan.pictogramas.isNotEmpty
+        ? plan.pictogramas.first.urlResuelta
+        : null;
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: p.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: p.divider, width: 1.5),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 6,
+            runSpacing: 4,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: p.primary,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  plan.tramoHorario,
+                  style: TextStyle(
+                    fontSize: context.letra(Letra.detalle),
+                    fontWeight: FontWeight.w800,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+              if (!propio)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: p.badge,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.people_outline_rounded,
+                        size: context.medida(18),
+                        color: p.primary,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        'Plan compartido',
+                        style: TextStyle(
+                          fontSize: context.letra(Letra.detalle),
+                          fontWeight: FontWeight.w700,
+                          color: p.primary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: PictogramaImagen(
+                url: url,
+                id: plan.pictogramaId,
+                consulta: plan.nombre,
+                size: context.medida(96),
+                iconoReserva: Icons.park_outlined,
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            plan.nombre,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: context.letra(Letra.destacado),
+              fontWeight: FontWeight.w800,
+              color: p.textDark,
+            ),
+          ),
+          if (invitaciones.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 6,
+              runSpacing: 6,
+              children: [for (final i in invitaciones) _EtiquetaInvitado(i)],
+            ),
+          ],
+          if (onInvitar != null || onEditar != null || onBorrar != null) ...[
+            const SizedBox(height: 12),
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                if (onInvitar != null)
+                  FilledButton.icon(
+                    onPressed: onInvitar,
+                    icon: const Icon(Icons.person_add_alt_1_rounded),
+                    style: FilledButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
+                    ),
+                    label: Text(
+                      'Invitar amigos',
+                      style: TextStyle(
+                        fontSize: context.letra(Letra.detalle),
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                if (onEditar != null)
+                  OutlinedButton.icon(
+                    onPressed: onEditar,
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 10,
+                      ),
+                    ),
+                    icon: const Icon(Icons.edit_outlined),
+                    label: Text(
+                      'Editar',
+                      style: TextStyle(fontSize: context.letra(Letra.detalle)),
+                    ),
+                  ),
+                if (onBorrar != null)
+                  OutlinedButton.icon(
+                    onPressed: onBorrar,
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.red.shade700,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 10,
+                      ),
+                    ),
+                    icon: const Icon(Icons.delete_outline),
+                    label: Text(
+                      'Borrar',
+                      style: TextStyle(fontSize: context.letra(Letra.detalle)),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _EtiquetaInvitado extends StatelessWidget {
+  const _EtiquetaInvitado(this.invitacion);
+
+  final InvitacionPlan invitacion;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final (IconData icono, Color color, String texto) = switch (invitacion
+        .estado) {
+      EstadoInvitacionPlan.aceptada => (
+        Icons.check_circle_rounded,
+        p.greenDark,
+        'viene',
+      ),
+      EstadoInvitacionPlan.rechazada => (
+        Icons.cancel_rounded,
+        p.textSoft,
+        'ahora no',
+      ),
+      EstadoInvitacionPlan.pendiente => (
+        Icons.hourglass_top_rounded,
+        p.orange,
+        'esperando',
+      ),
+    };
+    return Chip(
+      avatar: Icon(icono, color: color, size: 22),
+      label: Text(
+        '${invitacion.invitadoNombre}: $texto',
+        style: TextStyle(
+          fontSize: context.letra(Letra.detalle),
+          fontWeight: FontWeight.w700,
+          color: p.textDark,
+        ),
+      ),
+    );
+  }
+}

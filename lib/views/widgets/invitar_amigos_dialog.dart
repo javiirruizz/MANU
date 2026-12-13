@@ -6,36 +6,25 @@ import '../../core/app_theme.dart';
 import '../../core/tamanos.dart';
 import '../../models/tarea.dart';
 import '../../models/usuario.dart';
-import '../../viewmodels/agenda_view_model.dart';
 import 'avatar_usuario.dart';
-import 'pictograma_imagen.dart';
 import 'routine_section.dart';
 
-/// HU 37.2: diálogo accesible para invitar a amigos de la red autorizada a una
-/// actividad de ocio creada por el alumno.
-Future<int?> mostrarInvitarAmigos(
+Future<List<Usuario>?> mostrarInvitarAmigos(
   BuildContext context, {
-  required AgendaViewModel vm,
-  required Usuario emisor,
-  required Tarea tarea,
+  required Tarea plan,
+  required List<Usuario> amigos,
 }) {
-  return showDialog<int>(
+  return showDialog<List<Usuario>>(
     context: context,
-    builder: (_) =>
-        _InvitarAmigosDialog(vm: vm, emisor: emisor, tarea: tarea),
+    builder: (_) => _InvitarAmigosDialog(plan: plan, amigos: amigos),
   );
 }
 
 class _InvitarAmigosDialog extends StatefulWidget {
-  const _InvitarAmigosDialog({
-    required this.vm,
-    required this.emisor,
-    required this.tarea,
-  });
+  const _InvitarAmigosDialog({required this.plan, required this.amigos});
 
-  final AgendaViewModel vm;
-  final Usuario emisor;
-  final Tarea tarea;
+  final Tarea plan;
+  final List<Usuario> amigos;
 
   @override
   State<_InvitarAmigosDialog> createState() => _InvitarAmigosDialogState();
@@ -44,267 +33,16 @@ class _InvitarAmigosDialog extends StatefulWidget {
 class _InvitarAmigosDialogState extends State<_InvitarAmigosDialog> {
   static const _porPagina = 4;
 
-  late final Future<List<Usuario>> _amigosFuture;
-  final Set<String> _seleccionadosIds = {};
+  final Set<String> _elegidos = {};
   int _pagina = 0;
-  bool _enviando = false;
-  String? _error;
 
   void _irA(int pagina) => setState(() => _pagina = pagina);
 
   @override
-  void initState() {
-    super.initState();
-    _amigosFuture = widget.vm.cargarAmigosAutorizados(widget.emisor);
-  }
-
-  void _alternar(String amigoId) {
-    setState(() {
-      _error = null;
-      if (!_seleccionadosIds.add(amigoId)) {
-        _seleccionadosIds.remove(amigoId);
-      }
-    });
-  }
-
-  Future<void> _enviar(List<Usuario> amigos) async {
-    final elegidos =
-        amigos.where((a) => _seleccionadosIds.contains(a.id)).toList();
-    setState(() {
-      _enviando = true;
-      _error = null;
-    });
-
-    final resultado = await widget.vm.invitarAmigosATarea(
-      tarea: widget.tarea,
-      emisor: widget.emisor,
-      amigos: elegidos,
-    );
-
-    if (!mounted) return;
-    if (resultado.error != null) {
-      setState(() {
-        _enviando = false;
-        _error = resultado.error;
-      });
-      return;
-    }
-
-    final n = resultado.enviadas;
-    Navigator.of(context).pop(n);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          '¡Invitación enviada a $n ${n == 1 ? 'amigo' : 'amigos'}!',
-          style: TextStyle(fontSize: context.letra(Letra.detalle)),
-        ),
-        backgroundColor: context.palette.greenDark,
-      ),
-    );
-  }
-
-  @override
   Widget build(BuildContext context) {
     final p = context.palette;
-
-    return FutureBuilder<List<Usuario>>(
-      future: _amigosFuture,
-      builder: (context, snap) {
-        final amigos = snap.data ?? const <Usuario>[];
-        final cargando = snap.connectionState == ConnectionState.waiting;
-
-        return Dialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(26),
-          ),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxWidth: context.medida(640),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.group_add_outlined,
-                        color: p.primary,
-                        size: context.medida(36),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          'Invitar amigos',
-                          style: TextStyle(
-                            fontSize: context.letra(Letra.destacado),
-                            fontWeight: FontWeight.w800,
-                            color: p.textDark,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: p.cardTint,
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Row(
-                      children: [
-                        PictogramaImagen(
-                          id: widget.tarea.pictogramaId,
-                          consulta: widget.tarea.nombre,
-                          size: context.medida(62),
-                          iconoReserva: Icons.park_outlined,
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                widget.tarea.nombre,
-                                style: TextStyle(
-                                  fontSize: context.letra(Letra.normal),
-                                  fontWeight: FontWeight.w800,
-                                  color: p.textDark,
-                                ),
-                              ),
-                              Text(
-                                '${Tarea.hhmm(widget.tarea.horaInicio)} - ${Tarea.hhmm(widget.tarea.horaFinal)}',
-                                style: TextStyle(
-                                  fontSize: context.letra(Letra.detalle),
-                                  fontWeight: FontWeight.w700,
-                                  color: p.primary,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    'Solo aparecen compañeros de tu red autorizada del centro.',
-                    style: TextStyle(
-                      fontSize: context.letra(Letra.detalle),
-                      color: p.textSoft,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  if (cargando)
-                    const Padding(
-                      padding: EdgeInsets.all(24),
-                      child: Center(child: CircularProgressIndicator()),
-                    )
-                  else if (snap.hasError)
-                    Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Text(
-                        'No se han podido cargar tus amigos.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: context.letra(Letra.normal),
-                          color: p.textSoft,
-                        ),
-                      ),
-                    )
-                  else if (amigos.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Text(
-                        'No tienes amigos autorizados disponibles en tu red todavía.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: context.letra(Letra.normal),
-                          color: p.textSoft,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    )
-                  else
-                    _buildListaPaginada(context, amigos),
-                  if (_error != null) ...[
-                    const SizedBox(height: 10),
-                    Text(
-                      _error!,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: context.letra(Letra.detalle),
-                        fontWeight: FontWeight.w800,
-                        color: Colors.red.shade700,
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 14),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton(
-                          onPressed: _enviando
-                              ? null
-                              : () => Navigator.of(context).pop(null),
-                          style: OutlinedButton.styleFrom(
-                            minimumSize: Size.fromHeight(context.medida(60)),
-                          ),
-                          child: Text(
-                            'Cancelar',
-                            style: TextStyle(
-                              fontSize: context.letra(Letra.normal),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        flex: 2,
-                        child: FilledButton.icon(
-                          onPressed: (_enviando || _seleccionadosIds.isEmpty)
-                              ? null
-                              : () => _enviar(amigos),
-                          icon: _enviando
-                              ? SizedBox(
-                                  width: context.medida(24),
-                                  height: context.medida(24),
-                                  child: const CircularProgressIndicator(
-                                    strokeWidth: 3,
-                                    color: Colors.white,
-                                  ),
-                                )
-                              : Icon(Icons.send, size: context.medida(26)),
-                          label: Text(
-                            'ENVIAR INVITACIÓN',
-                            style: TextStyle(
-                              fontSize: context.letra(Letra.normal),
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                          style: FilledButton.styleFrom(
-                            backgroundColor: p.greenDark,
-                            minimumSize: Size.fromHeight(context.medida(60)),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildListaPaginada(BuildContext context, List<Usuario> amigos) {
-    final paginas = (amigos.length / _porPagina).ceil();
+    final amigos = widget.amigos;
+    final paginas = math.max(1, (amigos.length / _porPagina).ceil());
     final pagina = _pagina.clamp(0, paginas - 1);
     final inicio = pagina * _porPagina;
     final visibles = amigos.sublist(
@@ -312,143 +50,120 @@ class _InvitarAmigosDialogState extends State<_InvitarAmigosDialog> {
       math.min(inicio + _porPagina, amigos.length),
     );
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (final amigo in visibles) ...[
-          _FilaAmigo(
-            amigo: amigo,
-            yaInvitado: widget.tarea.invitadosIds.contains(amigo.id),
-            seleccionado: _seleccionadosIds.contains(amigo.id),
-            onTap: _enviando ? null : () => _alternar(amigo.id),
+    return AlertDialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      title: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '¿A quién invitas?',
+            style: TextStyle(
+              fontSize: context.letra(Letra.destacado),
+              fontWeight: FontWeight.w800,
+              color: p.textDark,
+            ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 4),
+          Text(
+            '${widget.plan.nombre} · ${widget.plan.tramoHorario}',
+            style: TextStyle(
+              fontSize: context.letra(Letra.detalle),
+              color: p.textSoft,
+            ),
+          ),
         ],
-        if (paginas > 1)
-          SizedBox(
-            height: context.medida(54),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                FlechaPagina(
-                  icono: Icons.chevron_left,
-                  etiqueta: 'Amigos anteriores',
-                  onTap: pagina > 0 ? () => _irA(pagina - 1) : null,
-                ),
-                Expanded(
-                  child: PuntosPagina(
-                    total: paginas,
-                    actual: pagina,
-                    onTap: _irA,
-                  ),
-                ),
-                FlechaPagina(
-                  icono: Icons.chevron_right,
-                  etiqueta: 'Amigos siguientes',
-                  onTap: pagina < paginas - 1 ? () => _irA(pagina + 1) : null,
-                ),
-              ],
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-class _FilaAmigo extends StatelessWidget {
-  const _FilaAmigo({
-    required this.amigo,
-    required this.yaInvitado,
-    required this.seleccionado,
-    required this.onTap,
-  });
-
-  final Usuario amigo;
-  final bool yaInvitado;
-  final bool seleccionado;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-
-    return Semantics(
-      button: !yaInvitado,
-      selected: seleccionado,
-      label: amigo.nombre,
-      child: Material(
-        color: yaInvitado
-            ? p.tabTrack
-            : seleccionado
-            ? p.selectedBg
-            : p.surface,
-        borderRadius: BorderRadius.circular(16),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: yaInvitado ? null : onTap,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: yaInvitado
-                    ? p.divider
-                    : seleccionado
-                    ? p.primary
-                    : p.divider,
-                width: seleccionado ? 2.5 : 1.5,
-              ),
-            ),
-            child: Row(
-              children: [
-                AvatarUsuario(
+      ),
+      content: SizedBox(
+        width: 520,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final amigo in visibles)
+              CheckboxListTile(
+                value: _elegidos.contains(amigo.id),
+                onChanged: (v) => setState(() {
+                  if (v == true) {
+                    _elegidos.add(amigo.id);
+                  } else {
+                    _elegidos.remove(amigo.id);
+                  }
+                }),
+                controlAffinity: ListTileControlAffinity.trailing,
+                contentPadding: const EdgeInsets.symmetric(vertical: 6),
+                secondary: AvatarUsuario(
                   nombre: amigo.nombre,
                   fotoUrl: amigo.fotoUrl,
-                  size: context.medida(52),
+                  size: context.medida(56),
                 ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Text(
-                    amigo.nombre,
-                    style: TextStyle(
-                      fontSize: context.letra(Letra.normal),
-                      fontWeight: FontWeight.w800,
-                      color: yaInvitado ? p.textSoft : p.textDark,
-                    ),
+                title: Text(
+                  amigo.nombre,
+                  style: TextStyle(
+                    fontSize: context.letra(Letra.normal),
+                    fontWeight: FontWeight.w700,
+                    color: p.textDark,
                   ),
                 ),
-                if (yaInvitado)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
+              ),
+            if (paginas > 1) ...[
+              const SizedBox(height: 8),
+              SizedBox(
+                height: context.medida(54),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    FlechaPagina(
+                      icono: Icons.chevron_left,
+                      etiqueta: 'Amigos anteriores',
+                      onTap: pagina > 0 ? () => _irA(pagina - 1) : null,
                     ),
-                    decoration: BoxDecoration(
-                      color: p.greenSoft,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Text(
-                      'Ya invitado',
-                      style: TextStyle(
-                        fontSize: context.letra(Letra.detalle),
-                        fontWeight: FontWeight.w700,
-                        color: p.greenDark,
+                    Expanded(
+                      child: PuntosPagina(
+                        total: paginas,
+                        actual: pagina,
+                        onTap: _irA,
                       ),
                     ),
-                  )
-                else
-                  Icon(
-                    seleccionado
-                        ? Icons.check_circle
-                        : Icons.radio_button_unchecked,
-                    color: seleccionado ? p.primary : p.textSoft,
-                    size: context.medida(32),
-                  ),
-              ],
+                    FlechaPagina(
+                      icono: Icons.chevron_right,
+                      etiqueta: 'Amigos siguientes',
+                      onTap: pagina < paginas - 1 ? () => _irA(pagina + 1) : null,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          style: TextButton.styleFrom(minimumSize: const Size(0, 56)),
+          child: Text(
+            'Cancelar',
+            style: TextStyle(fontSize: context.letra(Letra.detalle)),
+          ),
+        ),
+        FilledButton.icon(
+          onPressed: _elegidos.isEmpty
+              ? null
+              : () => Navigator.of(context).pop(
+                  widget.amigos.where((a) => _elegidos.contains(a.id)).toList(),
+                ),
+          icon: const Icon(Icons.send_rounded),
+          style: FilledButton.styleFrom(
+            minimumSize: const Size(0, 56),
+            padding: const EdgeInsets.symmetric(horizontal: 22),
+          ),
+          label: Text(
+            _elegidos.isEmpty ? 'Invitar' : 'Invitar (${_elegidos.length})',
+            style: TextStyle(
+              fontSize: context.letra(Letra.detalle),
+              fontWeight: FontWeight.w800,
             ),
           ),
         ),
-      ),
+      ],
     );
   }
 }

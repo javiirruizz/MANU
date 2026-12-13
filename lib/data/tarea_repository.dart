@@ -210,8 +210,6 @@ class TareaRepository {
     final data = doc.data()!;
     final alumnoIds = List<String>.from(data['alumnoIds'] ?? const []);
     if (alumnoIds.contains(alumnoId)) return true;
-    final invitadosIds = List<String>.from(data['invitadosIds'] ?? const []);
-    if (!invitadosIds.contains(alumnoId)) return false;
     await ref.update({
       'alumnoIds': FieldValue.arrayUnion([alumnoId]),
     });

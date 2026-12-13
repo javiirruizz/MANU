@@ -12,6 +12,7 @@ import '../widgets/perfil_dialog.dart';
 import 'agenda_familiar_page.dart';
 import 'buzon_familiar_page.dart';
 import 'conversaciones_page.dart';
+import 'privacidad_familiar_page.dart';
 import 'progreso_familiar_page.dart';
 import 'supervision_ocio_page.dart';
 
@@ -52,6 +53,14 @@ class FamiliarHomePage extends StatelessWidget {
         fondo: p.cardTint,
         color: p.primary,
         onTap: () => abrir(const SupervisionOcioPage()),
+      ),
+      AccesoPanel(
+        icono: Icons.privacy_tip_outlined,
+        titulo: 'Privacidad y permisos',
+        detalle: 'Consentimientos LOPDGDD del alumno',
+        fondo: p.badge,
+        color: p.primary,
+        onTap: () => abrir(const PrivacidadFamiliarPage()),
       ),
       AccesoPanel(
         icono: Icons.chat_bubble_outline,

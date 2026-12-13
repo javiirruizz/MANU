@@ -3,6 +3,7 @@ import 'package:manu/data/agenda_repository.dart';
 import 'package:manu/data/notification_service.dart';
 import 'package:manu/data/tarea_repository.dart';
 import 'package:manu/data/usuario_repository.dart';
+import 'package:manu/models/pictograma_clave.dart';
 import 'package:manu/models/tarea.dart';
 import 'package:manu/models/usuario.dart';
 import 'package:manu/viewmodels/agenda_view_model.dart';
@@ -59,6 +60,13 @@ class _FakeAuthViewModel extends ChangeNotifier implements AuthViewModel {
 
   @override
   String? get error => null;
+
+  @override
+  ModoLogin get modoLoginDetectado => ModoLogin.texto;
+
+  @override
+  Future<ModoLogin> comprobarModoUsuario(String nombreUsuario) async =>
+      ModoLogin.texto;
 
   @override
   Future<bool> iniciarSesion(String nombreUsuario, String password) async =>

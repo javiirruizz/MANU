@@ -3,9 +3,11 @@ import 'package:manu/core/app_theme.dart';
 import 'package:manu/data/tarea_repository.dart';
 import 'package:manu/data/usuario_repository.dart';
 import 'package:manu/main.dart';
+import 'package:manu/models/pictograma_clave.dart';
 import 'package:manu/models/usuario.dart';
 import 'package:manu/viewmodels/auth_view_model.dart';
 import 'package:manu/viewmodels/gestor_tareas_view_model.dart';
+import 'package:manu/viewmodels/theme_view_model.dart';
 import 'package:manu/views/admin_home_page.dart';
 import 'package:manu/views/agenda_page.dart';
 import 'package:manu/views/profesor/gestor_tareas_page.dart';
@@ -29,6 +31,13 @@ class _FakeAuthViewModel extends ChangeNotifier implements AuthViewModel {
 
   @override
   String? get error => null;
+
+  @override
+  ModoLogin get modoLoginDetectado => ModoLogin.texto;
+
+  @override
+  Future<ModoLogin> comprobarModoUsuario(String nombreUsuario) async =>
+      ModoLogin.texto;
 
   @override
   Future<bool> iniciarSesion(String nombreUsuario, String password) async =>
@@ -57,6 +66,10 @@ void main() {
     nombreUsuario: 'profe1',
     nombre: 'Usuario Profesor 1',
     rol: RolUsuario.profesor,
+    permisos: {
+      PermisoUsuario.gestionarTareas,
+      PermisoUsuario.gestionarMenu,
+    },
   );
 
   const familiar = Usuario(
@@ -74,8 +87,15 @@ void main() {
   );
 
   Widget envuelveApp(Widget child, {required Usuario? usuario}) {
-    return ChangeNotifierProvider<AuthViewModel>.value(
-      value: _FakeAuthViewModel(usuario),
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider<AuthViewModel>.value(
+          value: _FakeAuthViewModel(usuario),
+        ),
+        ChangeNotifierProvider<ThemeViewModel>(
+          create: (_) => ThemeViewModel(),
+        ),
+      ],
       child: MaterialApp(
         theme: AppTheme.build(tema: TemaColor.azul),
         home: child,
@@ -84,7 +104,7 @@ void main() {
   }
 
   void configurarPantalla(WidgetTester tester) {
-    tester.view.physicalSize = const Size(1600, 1000);
+    tester.view.physicalSize = const Size(1600, 1400);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
   }
@@ -98,7 +118,7 @@ void main() {
         await tester.pump();
         await tester.pump();
 
-        expect(find.text('Mi Agenda'), findsOneWidget);
+        expect(find.byType(AgendaPage), findsOneWidget);
         expect(find.text('Hoy'), findsOneWidget);
         expect(find.text('Menú del comedor'), findsOneWidget);
 
@@ -107,7 +127,7 @@ void main() {
         expect(find.text('Planificar tareas'), findsNothing);
         expect(find.text('Gestión de usuarios'), findsNothing);
         expect(find.text('Roles y permisos'), findsNothing);
-        expect(find.text('Gestión de menú semanal'), findsNothing);
+        expect(find.text('Menú semanal'), findsNothing);
         expect(find.text('Biblioteca de pictogramas'), findsNothing);
         expect(find.text('Enviar aviso urgente'), findsNothing);
         expect(find.text('Panel de seguimiento'), findsNothing);
@@ -135,11 +155,11 @@ void main() {
 
         expect(find.text('Panel del profesor'), findsOneWidget);
         expect(find.text('Planificar tareas'), findsOneWidget);
-        expect(find.text('Gestión de menú semanal'), findsOneWidget);
+        expect(find.text('Menú semanal'), findsOneWidget);
         expect(find.text('Enviar aviso urgente'), findsOneWidget);
         expect(find.text('Vista previa de la agenda'), findsOneWidget);
 
-        expect(find.text('Mi horario'), findsNothing);
+        expect(find.byType(AgendaPage), findsNothing);
         expect(find.text('Gestión de usuarios'), findsNothing);
         expect(find.text('Roles y permisos'), findsNothing);
       },
@@ -272,7 +292,7 @@ void main() {
         expect(find.text('Biblioteca de pictogramas'), findsOneWidget);
         expect(find.text('Gestión de usuarios'), findsOneWidget);
         expect(find.text('Roles y permisos'), findsOneWidget);
-        expect(find.text('Gestión de menú semanal'), findsOneWidget);
+        expect(find.text('Menú semanal'), findsOneWidget);
         expect(find.text('Enviar aviso urgente'), findsOneWidget);
         expect(find.text('Planificar tareas'), findsOneWidget);
         expect(find.text('Vista previa de la agenda'), findsOneWidget);
@@ -292,7 +312,7 @@ void main() {
 
         expect(find.text('Planificar tareas'), findsOneWidget);
         expect(find.text('Enviar aviso urgente'), findsOneWidget);
-        expect(find.text('Gestión de menú semanal'), findsNothing);
+        expect(find.text('Menú semanal'), findsNothing);
       },
     );
   });

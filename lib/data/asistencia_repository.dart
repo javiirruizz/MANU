@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_core/firebase_core.dart';
 
 import '../models/asistencia.dart';
 import '../models/tarea.dart';
@@ -72,9 +73,11 @@ List<GrupoAula> agruparPorAula(List<Tarea> tareas, List<Usuario> alumnos) {
 
 class AsistenciaRepository {
   AsistenciaRepository({FirebaseFirestore? firestore})
-    : _db = firestore ?? FirebaseFirestore.instance;
+    : _db =
+          firestore ??
+          (Firebase.apps.isNotEmpty ? FirebaseFirestore.instance : null);
 
-  final FirebaseFirestore _db;
+  final FirebaseFirestore? _db;
 
   static bool puedeRegistrar(Usuario u) =>
       u.rol == RolUsuario.profesor ||
@@ -82,18 +85,22 @@ class AsistenciaRepository {
       (u.rol == RolUsuario.alumno && u.tienePermiso(PermisoUsuario.pasarLista));
 
   /// Registros del día en tiempo real, por id de alumno.
-  Stream<Map<String, RegistroAsistencia>> streamDia(DateTime dia) => _db
-      .collection('asistencia')
-      .where('dia', isEqualTo: claveDia(dia))
-      .snapshots()
-      .map((snap) {
-        final m = <String, RegistroAsistencia>{};
-        for (final d in snap.docs) {
-          final r = RegistroAsistencia.fromMap(d.data());
-          m[r.alumnoId] = r;
-        }
-        return m;
-      });
+  Stream<Map<String, RegistroAsistencia>> streamDia(DateTime dia) {
+    final db = _db;
+    if (db == null) return Stream.value(const {});
+    return db
+        .collection('asistencia')
+        .where('dia', isEqualTo: claveDia(dia))
+        .snapshots()
+        .map((snap) {
+          final m = <String, RegistroAsistencia>{};
+          for (final d in snap.docs) {
+            final r = RegistroAsistencia.fromMap(d.data());
+            m[r.alumnoId] = r;
+          }
+          return m;
+        });
+  }
 
   Stream<int> streamAusentes(DateTime dia) => streamDia(dia).map(
     (m) => m.values.where((r) => r.estado == EstadoAsistencia.ausente).length,
@@ -112,9 +119,11 @@ class AsistenciaRepository {
         'No tienes permiso para registrar la asistencia.',
       );
     }
+    final db = _db;
+    if (db == null) return;
     final d = dia ?? DateTime.now();
     final clave = claveDia(d);
-    await _db
+    await db
         .collection('asistencia')
         .doc(RegistroAsistencia.idDoc(clave, alumno.id))
         .set({
@@ -134,7 +143,7 @@ class AsistenciaRepository {
     // El menú elegido pasa a ser el de siempre: un alumno sin gluten lo
     // será todos los días y así no hay que elegirlo cada vez
     if (tipoComida != null) {
-      await _db.collection('menuHabitual').doc(alumno.id).set({
+      await db.collection('menuHabitual').doc(alumno.id).set({
         'alumnoId': alumno.id,
         'tipoComida': tipoComida.name,
         'actualizadoPor': autor.id,
@@ -143,22 +152,28 @@ class AsistenciaRepository {
   }
 
   /// Menú de siempre de cada alumno (id de alumno → tipo), en tiempo real.
-  Stream<Map<String, TipoComida>> streamMenusHabituales() => _db
-      .collection('menuHabitual')
-      .snapshots()
-      .map(
-        (snap) => {
-          for (final d in snap.docs) d.id: TipoComida.desde(d['tipoComida']),
-        },
-      );
+  Stream<Map<String, TipoComida>> streamMenusHabituales() {
+    final db = _db;
+    if (db == null) return Stream.value(const {});
+    return db
+        .collection('menuHabitual')
+        .snapshots()
+        .map(
+          (snap) => {
+            for (final d in snap.docs) d.id: TipoComida.desde(d['tipoComida']),
+          },
+        );
+  }
 
   /// Aulas del día con sus alumnos, deducidas de las tareas.
   Future<List<GrupoAula>> gruposDelDia(DateTime dia) async {
+    final db = _db;
+    if (db == null) return const [];
     final alumnos = (await UsuarioRepository().getAlumnos())
         .where((a) => a.estado == EstadoCuenta.activa)
         .toList();
     final ini = DateTime(dia.year, dia.month, dia.day);
-    final snap = await _db
+    final snap = await db
         .collection('tareas')
         .where('fecha', isGreaterThanOrEqualTo: Timestamp.fromDate(ini))
         .where(

@@ -5,12 +5,16 @@ import '../../viewmodels/agenda_view_model.dart';
 import '../../viewmodels/auth_view_model.dart';
 import 'menu_perfil.dart';
 import 'boton_avisos.dart';
+import 'boton_tiempo_libre.dart';
 import '../../core/app_theme.dart'; // Importante para context.palette
 import '../../core/tamanos.dart';
+import '../../data/tarea_repository.dart';
 
 /// Barra superior: pestañas Hoy / Semana, el botón de avisos y el de "Mi espacio".
 class TopBar extends StatelessWidget {
-  const TopBar({super.key});
+  const TopBar({super.key, this.tareaRepository});
+
+  final TareaRepository? tareaRepository;
 
   @override
   Widget build(BuildContext context) {
@@ -53,15 +57,6 @@ class TopBar extends StatelessWidget {
                         onTap: () => agenda.setVista(VistaAgenda.semanal),
                       ),
                     ),
-                  // HU 37.1 y HU 45: módulo "Mi tiempo libre"
-                  if (agenda.tiempoLibreHabilitado)
-                    Expanded(
-                      child: _TabItem(
-                        label: 'Mi tiempo libre',
-                        selected: agenda.vista == VistaAgenda.tiempoLibre,
-                        onTap: () => agenda.setVista(VistaAgenda.tiempoLibre),
-                      ),
-                    ),
                 ],
               ),
             ),
@@ -71,6 +66,17 @@ class TopBar extends StatelessWidget {
           // Avisos del alumno (HU 35 y 36): parpadean al llegar, sin ventana emergente
           if (usuario != null && usuario.tieneAgenda) ...[
             BotonAvisos(usuario: usuario),
+            const SizedBox(width: 12),
+          ],
+
+          // Amigos e invitaciones de Mi tiempo libre (HU 37.2): solo con acceso a la red
+          if (usuario != null &&
+              usuario.tieneAgenda &&
+              agenda.tiempoLibreHabilitado) ...[
+            BotonTiempoLibre(
+              usuario: usuario,
+              tareaRepository: tareaRepository,
+            ),
             const SizedBox(width: 12),
           ],
 

@@ -1,14 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/app_theme.dart';
+import '../data/amistad_repository.dart';
 import '../data/audio_service.dart';
 import '../data/notificacion_repository.dart';
-import '../data/tarea_repository.dart';
 import '../data/usuario_repository.dart';
 import '../models/notificacion.dart';
 import '../models/usuario.dart';
 import 'widgets/avatar_usuario.dart';
 import 'widgets/pictograma_imagen.dart';
+import 'widgets/responder_aviso_dialog.dart';
 
 /// HU 36: bandeja de entrada del alumno.
 class NotificacionesPage extends StatefulWidget {
@@ -17,14 +18,14 @@ class NotificacionesPage extends StatefulWidget {
     required this.alumno,
     this.servicio,
     this.usuarioRepository,
-    this.tareaRepository,
+    this.amistades,
     this.audio,
   });
 
   final Usuario alumno;
   final NotificacionService? servicio;
   final UsuarioRepository? usuarioRepository;
-  final TareaRepository? tareaRepository;
+  final AmistadRepository? amistades;
   final AudioService? audio;
 
   @override
@@ -36,8 +37,8 @@ class _NotificacionesPageState extends State<NotificacionesPage> {
       widget.servicio ?? NotificacionService();
   late final UsuarioRepository _usuarioRepo =
       widget.usuarioRepository ?? UsuarioRepository();
-  late final TareaRepository _tareaRepo =
-      widget.tareaRepository ?? TareaRepository();
+  late final AmistadRepository _amistades =
+      widget.amistades ?? AmistadRepository(notificaciones: _servicio);
   late final AudioService _audio = widget.audio ?? AudioService();
   final _emisores = <String, Future<Usuario?>>{};
 
@@ -54,16 +55,25 @@ class _NotificacionesPageState extends State<NotificacionesPage> {
     _servicio.marcarComoLeida(n.idNotificacion, widget.alumno.id);
     final emisor = await _emisor(n.emisorId);
     if (!mounted) return;
+    // HU 37.2 / HU 38: peticiones de amistad e invitaciones se contestan aquí mismo
+    if (n.requiereRespuestaDelAlumno) {
+      final messenger = ScaffoldMessenger.of(context);
+      final resultado = await mostrarRespuestaAviso(
+        context,
+        noti: n,
+        yo: widget.alumno,
+        emisor: emisor,
+        repositorio: _amistades,
+        audio: _audio,
+      );
+      if (resultado != null) {
+        messenger.showSnackBar(SnackBar(content: Text(resultado)));
+      }
+      return;
+    }
     await showDialog<void>(
       context: context,
-      builder: (_) => _DetalleAviso(
-        noti: n,
-        alumno: widget.alumno,
-        emisor: emisor,
-        servicio: _servicio,
-        tareaRepo: _tareaRepo,
-        audio: _audio,
-      ),
+      builder: (_) => _DetalleAviso(noti: n, emisor: emisor, audio: _audio),
     );
   }
 
@@ -182,39 +192,20 @@ class _FilaAviso extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (noti.esInvitacionOcio) ...[
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 4,
-                        children: [
-                          _ChipTipoAviso(
-                            icono: Icons.celebration_outlined,
-                            texto: 'Invitación',
-                            fondo: p.greenSoft,
-                            colorTexto: p.greenDark,
-                          ),
-                          if (noti.estaPendienteInvitacion)
-                            _ChipTipoAviso(
-                              icono: Icons.hourglass_top_rounded,
-                              texto: 'Por responder',
-                              fondo: p.orangeSoft,
-                              colorTexto: p.orange,
-                            )
-                          else if (noti.estaAceptadaInvitacion)
-                            _ChipTipoAviso(
-                              icono: Icons.thumb_up_rounded,
-                              texto: 'Aceptada',
-                              fondo: p.greenSoft,
-                              colorTexto: p.greenDark,
-                            )
-                          else if (noti.estaRechazadaInvitacion)
-                            _ChipTipoAviso(
-                              icono: Icons.thumb_down_rounded,
-                              texto: 'Rechazada',
-                              fondo: Colors.red.shade50,
-                              colorTexto: Colors.red.shade700,
-                            ),
-                        ],
+                    if (noti.esInvitacionPlan) ...[
+                      _ChipTipoAviso(
+                        icono: Icons.celebration_outlined,
+                        texto: 'Invitación',
+                        fondo: p.greenSoft,
+                        colorTexto: p.greenDark,
+                      ),
+                      const SizedBox(height: 6),
+                    ] else if (noti.esSolicitudAmistad) ...[
+                      _ChipTipoAviso(
+                        icono: Icons.groups_rounded,
+                        texto: 'Amistad',
+                        fondo: p.orangeSoft,
+                        colorTexto: p.orange,
                       ),
                       const SizedBox(height: 6),
                     ] else if (noti.esRespuestaInvitacionOcio) ...[
@@ -337,97 +328,20 @@ class _ChipTipoAviso extends StatelessWidget {
   }
 }
 
-class _DetalleAviso extends StatefulWidget {
+class _DetalleAviso extends StatelessWidget {
   const _DetalleAviso({
     required this.noti,
-    required this.alumno,
     required this.emisor,
-    required this.servicio,
-    required this.tareaRepo,
     required this.audio,
   });
 
   final Notificacion noti;
-  final Usuario alumno;
   final Usuario? emisor;
-  final NotificacionService servicio;
-  final TareaRepository tareaRepo;
   final AudioService audio;
-
-  @override
-  State<_DetalleAviso> createState() => _DetalleAvisoState();
-}
-
-class _DetalleAvisoState extends State<_DetalleAviso> {
-  late String? _estadoInvitacion = widget.noti.estadoInvitacion;
-  bool _procesando = false;
-
-  bool get _esPendiente =>
-      widget.noti.esInvitacionOcio &&
-      (_estadoInvitacion == null ||
-          _estadoInvitacion == Notificacion.estadoInvitacionPendiente);
-
-  bool get _estaAceptada =>
-      widget.noti.esInvitacionOcio &&
-      _estadoInvitacion == Notificacion.estadoInvitacionAceptada;
-
-  bool get _estaRechazada =>
-      widget.noti.esInvitacionOcio &&
-      _estadoInvitacion == Notificacion.estadoInvitacionRechazada;
-
-  Future<void> _responder(bool aceptar) async {
-    if (_procesando) return;
-    setState(() => _procesando = true);
-
-    final error = await widget.servicio.responderInvitacionOcio(
-      invitacion: widget.noti,
-      receptor: widget.alumno,
-      aceptar: aceptar,
-      tareaRepository: widget.tareaRepo,
-    );
-    if (!mounted) return;
-
-    if (error != null) {
-      setState(() => _procesando = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(error, style: const TextStyle(fontSize: 16)),
-          backgroundColor: Colors.red.shade700,
-        ),
-      );
-      return;
-    }
-
-    final nuevoEstado = aceptar
-        ? Notificacion.estadoInvitacionAceptada
-        : Notificacion.estadoInvitacionRechazada;
-    setState(() {
-      _estadoInvitacion = nuevoEstado;
-      _procesando = false;
-    });
-
-    final amigo = widget.noti.emisorNombre ?? 'tu amigo';
-    final locucion = aceptar
-        ? '¡Genial! Hemos añadido el plan a tu agenda personal.'
-        : 'De acuerdo. Hemos enviado un aviso respetuoso a $amigo.';
-    widget.audio.leerTexto(locucion).then((_) {}, onError: (_) {});
-
-    final p = context.palette;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(locucion, style: const TextStyle(fontSize: 16)),
-        backgroundColor: aceptar ? p.greenDark : Colors.red.shade700,
-      ),
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    final noti = widget.noti;
-    final emisor = widget.emisor;
-    final amigo = noti.emisorNombre ?? 'tu amigo';
-
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       child: ConstrainedBox(
@@ -444,23 +358,6 @@ class _DetalleAvisoState extends State<_DetalleAviso> {
                 size: 190,
                 iconoReserva: Icons.notifications_outlined,
               ),
-              if (noti.esInvitacionOcio) ...[
-                const SizedBox(height: 12),
-                _ChipTipoAviso(
-                  icono: Icons.celebration_outlined,
-                  texto: 'Invitación',
-                  fondo: p.greenSoft,
-                  colorTexto: p.greenDark,
-                ),
-              ] else if (noti.esRespuestaInvitacionOcio) ...[
-                const SizedBox(height: 12),
-                _ChipTipoAviso(
-                  icono: Icons.mark_chat_read_outlined,
-                  texto: 'Respuesta',
-                  fondo: p.badge,
-                  colorTexto: p.primary,
-                ),
-              ],
               const SizedBox(height: 16),
               Text(
                 _textoAviso(noti),
@@ -487,71 +384,12 @@ class _DetalleAvisoState extends State<_DetalleAviso> {
                   ),
                 ],
               ),
-              if (noti.esInvitacionOcio) ...[
-                const SizedBox(height: 20),
-                if (_esPendiente) ...[
-                  Text(
-                    '¿Quieres ir a este plan?',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w800,
-                      color: p.textDark,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _BotonSemaforoInvitacion(
-                          icono: Icons.thumb_up_rounded,
-                          titulo: 'ACEPTAR',
-                          subtitulo: 'Añadir a mi agenda',
-                          color: p.greenDark,
-                          etiquetaSemantica:
-                              'Aceptar invitación y añadir a mi agenda',
-                          habilitado: !_procesando,
-                          onTap: () => _responder(true),
-                        ),
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: _BotonSemaforoInvitacion(
-                          icono: Icons.thumb_down_rounded,
-                          titulo: 'RECHAZAR',
-                          subtitulo: 'Ahora no',
-                          color: Colors.red.shade700,
-                          etiquetaSemantica: 'Rechazar invitación',
-                          habilitado: !_procesando,
-                          onTap: () => _responder(false),
-                        ),
-                      ),
-                    ],
-                  ),
-                ] else if (_estaAceptada)
-                  _BannerEstadoInvitacion(
-                    icono: Icons.thumb_up_rounded,
-                    texto: '¡Plan aceptado! Ya está en tu agenda personal.',
-                    fondo: p.greenSoft,
-                    borde: p.green,
-                    colorTexto: p.greenDark,
-                  )
-                else if (_estaRechazada)
-                  _BannerEstadoInvitacion(
-                    icono: Icons.thumb_down_rounded,
-                    texto:
-                        'Has rechazado este plan. Hemos avisado a $amigo con respeto.',
-                    fondo: Colors.red.shade50,
-                    borde: Colors.red.shade200,
-                    colorTexto: Colors.red.shade700,
-                  ),
-              ],
               const SizedBox(height: 20),
               Row(
                 children: [
                   Expanded(
                     child: OutlinedButton.icon(
-                      onPressed: () => widget.audio.leerTexto(
+                      onPressed: () => audio.leerTexto(
                         '${_textoAviso(noti)}. Te lo envía ${noti.emisorNombre ?? 'tu profesor'}.',
                       ),
                       icon: const Icon(Icons.volume_up_outlined, size: 28),
@@ -586,127 +424,6 @@ class _DetalleAvisoState extends State<_DetalleAviso> {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _BotonSemaforoInvitacion extends StatelessWidget {
-  const _BotonSemaforoInvitacion({
-    required this.icono,
-    required this.titulo,
-    required this.subtitulo,
-    required this.color,
-    required this.etiquetaSemantica,
-    required this.habilitado,
-    required this.onTap,
-  });
-
-  final IconData icono;
-  final String titulo;
-  final String subtitulo;
-  final Color color;
-  final String etiquetaSemantica;
-  final bool habilitado;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      enabled: habilitado,
-      label: etiquetaSemantica,
-      child: Material(
-        color: habilitado ? color : color.withValues(alpha: 0.6),
-        borderRadius: BorderRadius.circular(18),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(18),
-          onTap: habilitado ? onTap : null,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 96),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: const BoxDecoration(
-                      color: Colors.white,
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(icono, color: color, size: 34),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    titulo,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w900,
-                      color: Colors.white,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitulo,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _BannerEstadoInvitacion extends StatelessWidget {
-  const _BannerEstadoInvitacion({
-    required this.icono,
-    required this.texto,
-    required this.fondo,
-    required this.borde,
-    required this.colorTexto,
-  });
-
-  final IconData icono;
-  final String texto;
-  final Color fondo;
-  final Color borde;
-  final Color colorTexto;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      decoration: BoxDecoration(
-        color: fondo,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: borde, width: 2),
-      ),
-      child: Row(
-        children: [
-          Icon(icono, color: colorTexto, size: 30),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              texto,
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
-                color: colorTexto,
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }

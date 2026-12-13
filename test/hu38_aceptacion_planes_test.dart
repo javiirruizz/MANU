@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:manu/core/app_theme.dart';
 import 'package:manu/data/agenda_repository.dart';
+import 'package:manu/data/amistad_repository.dart';
 import 'package:manu/data/audio_service.dart';
 import 'package:manu/data/notificacion_repository.dart';
 import 'package:manu/data/notification_service.dart';
@@ -56,12 +57,10 @@ class _FakeTareaRepository extends TareaRepository {
     final idx = tareas.indexWhere((t) => t.id == tareaId);
     if (idx == -1) return false;
     final actual = tareas[idx];
-    if (actual.alumnoIds.contains(alumnoId)) return true;
-    if (!actual.invitadosIds.contains(alumnoId)) return false;
-    tareas[idx] = actual.copyWith(
-      alumnoIds: [...actual.alumnoIds, alumnoId],
-    );
-    _notificar();
+    if (!actual.alumnoIds.contains(alumnoId)) {
+      tareas[idx] = actual.copyWith(alumnoIds: [...actual.alumnoIds, alumnoId]);
+      _notificar();
+    }
     return true;
   }
 
@@ -85,10 +84,6 @@ class _FakeUsuarioRepository extends UsuarioRepository {
 }
 
 class _FakeNotificacionService extends NotificacionService {
-  _FakeNotificacionService([List<Notificacion>? iniciales]) {
-    if (iniciales != null) notificaciones.addAll(iniciales);
-  }
-
   final List<Notificacion> notificaciones = [];
   final _cambios = StreamController<void>.broadcast();
   int _seq = 0;
@@ -101,15 +96,10 @@ class _FakeNotificacionService extends NotificacionService {
       notificaciones.where((n) => n.idAlumnos.contains(idAlumno)).toList()
         ..sort((a, b) => b.fecha.compareTo(a.fecha));
 
-  void emitirNueva(Notificacion n) {
-    notificaciones.add(n);
-    _emitir();
-  }
-
   @override
   Future<void> guardarNotificacionEnBD(Notificacion notificacion) async {
     if (notificacion.idNotificacion.isEmpty) {
-      notificacion.idNotificacion = 'resp_${++_seq}';
+      notificacion.idNotificacion = 'noti_${++_seq}';
     }
     notificaciones.add(notificacion);
     _emitir();
@@ -134,23 +124,6 @@ class _FakeNotificacionService extends NotificacionService {
       if (n.idNotificacion == idNotificacion &&
           !n.leidaPor.contains(usuarioId)) {
         n.leidaPor = [...n.leidaPor, usuarioId];
-      }
-    }
-    _emitir();
-  }
-
-  @override
-  Future<void> actualizarEstadoInvitacion({
-    required String idNotificacion,
-    required String alumnoId,
-    required String estadoInvitacion,
-  }) async {
-    for (final n in notificaciones) {
-      if (n.idNotificacion == idNotificacion) {
-        n.estadoInvitacion = estadoInvitacion;
-        if (!n.leidaPor.contains(alumnoId)) {
-          n.leidaPor = [...n.leidaPor, alumnoId];
-        }
       }
     }
     _emitir();
@@ -183,8 +156,15 @@ class _FakeAudioService extends AudioService {
 }
 
 void main() {
-  final jueves = DateTime(2026, 12, 10);
-  final ahoraTarde = DateTime(2026, 12, 10, 16, 0);
+  final futuro = DateTime.now().add(const Duration(days: 1));
+  final diaPlan = DateTime(futuro.year, futuro.month, futuro.day);
+  final hoy = DateTime(
+    DateTime.now().year,
+    DateTime.now().month,
+    DateTime.now().day,
+    16,
+    0,
+  );
 
   const emisor = Usuario(
     id: 'alum_1',
@@ -211,45 +191,31 @@ void main() {
       id: 'ocio_1',
       nombre: 'Ir al parque',
       descripcion: 'Llevar el balón',
-      fecha: jueves,
+      fecha: diaPlan,
       horario: 'tarde',
-      horaInicio: DateTime(2026, 12, 10, 18, 0),
-      horaFinal: DateTime(2026, 12, 10, 19, 0),
+      horaInicio: diaPlan.add(const Duration(hours: 18)),
+      horaFinal: diaPlan.add(const Duration(hours: 19)),
       aulaId: Tarea.aulaTiempoLibre,
       creadaPor: emisor.id,
       alumnoIds: [emisor.id],
-      invitadosIds: [receptor.id],
-      pictogramas: const [
-        Pictograma(
-          idPictograma: '2869',
-          nombre: 'parque',
-        ),
-      ],
+      pictogramas: const [Pictograma(idPictograma: '2869', nombre: 'parque')],
     );
   }
 
-  Notificacion crearInvitacion({
-    String id = 'inv_1',
-    String idTarea = 'ocio_1',
-    String? estado = Notificacion.estadoInvitacionPendiente,
-  }) {
-    return Notificacion(
-      idNotificacion: id,
-      idTarea: idTarea,
-      idAlumnos: [receptor.id],
-      idFamiliares: const [],
-      fecha: DateTime(2026, 12, 10, 15, 30),
-      hora: DateTime(2026, 12, 10, 18, 0),
-      titulo: 'Invitación a Ir al parque',
-      mensaje: 'Lucía te invita a «Ir al parque» el 10/12 de 18:00 a 19:00.',
-      pictogramaId: '2869',
-      pictogramaUrl: 'https://static.arasaac.org/pictograms/2869/2869_500.png',
-      emisorId: emisor.id,
-      emisorNombre: emisor.nombre,
-      urgente: false,
-      tipo: Notificacion.tipoInvitacionOcio,
-      estadoInvitacion: estado,
+  Future<AmistadRepository> crearEntornoConInvitacion({
+    required _FakeTareaRepository tareaRepo,
+    required _FakeNotificacionService notiService,
+    required Tarea plan,
+  }) async {
+    final repo = AmistadRepository(
+      notificaciones: notiService,
+      tareas: tareaRepo,
+      ahora: () => diaPlan.add(const Duration(hours: 15)),
     );
+    final sol = await repo.enviarSolicitud(de: emisor, para: receptor);
+    await repo.responderSolicitud(solicitud: sol, yo: receptor, aceptar: true);
+    await repo.invitarAmigos(anfitrion: emisor, plan: plan, amigos: [receptor]);
+    return repo;
   }
 
   void configurarPantalla(WidgetTester tester) {
@@ -266,8 +232,23 @@ void main() {
       'el alumno receptor recibe notificación visual y sonora accesible al llegar una invitación',
       (tester) async {
         configurarPantalla(tester);
-        final servicio = _FakeNotificacionService();
+        final plan = crearPlanOcio();
+        final tareaRepo = _FakeTareaRepository([plan]);
+        final notiService = _FakeNotificacionService();
+        final amistades = AmistadRepository(
+          notificaciones: notiService,
+          tareas: tareaRepo,
+          ahora: () => diaPlan.add(const Duration(hours: 15)),
+        );
         final audio = _FakeAudioService();
+
+        final sol = await amistades.enviarSolicitud(de: emisor, para: receptor);
+        await amistades.responderSolicitud(
+          solicitud: sol,
+          yo: receptor,
+          aceptar: true,
+        );
+        notiService.notificaciones.clear();
 
         await tester.pumpWidget(
           MaterialApp(
@@ -275,15 +256,20 @@ void main() {
             home: Scaffold(
               body: BotonAvisos(
                 usuario: receptor,
-                servicio: servicio,
+                servicio: notiService,
                 audio: audio,
+                amistades: amistades,
               ),
             ),
           ),
         );
         await tester.pump();
 
-        servicio.emitirNueva(crearInvitacion());
+        await amistades.invitarAmigos(
+          anfitrion: emisor,
+          plan: plan,
+          amigos: [receptor],
+        );
         await tester.pump();
         await tester.pump();
         await tester.pump();
@@ -306,11 +292,12 @@ void main() {
 
         // Aviso sonoro accesible nombrando al amigo que invita
         expect(audio.leidos, [
-          'Tienes una invitación nueva de Lucía: Invitación a Ir al parque',
+          'Tienes una invitación nueva de Lucía: Lucía te invita',
         ]);
 
         await tester.pumpWidget(const SizedBox());
-        await servicio.dispose();
+        await tareaRepo.dispose();
+        await notiService.dispose();
       },
     );
 
@@ -319,10 +306,14 @@ void main() {
       (tester) async {
         configurarPantalla(tester);
         final plan = crearPlanOcio();
-        final invitacion = crearInvitacion();
         final tareaRepo = _FakeTareaRepository([plan]);
         final usuarioRepo = _FakeUsuarioRepository(roster);
-        final notiService = _FakeNotificacionService([invitacion]);
+        final notiService = _FakeNotificacionService();
+        final amistades = await crearEntornoConInvitacion(
+          tareaRepo: tareaRepo,
+          notiService: notiService,
+          plan: plan,
+        );
         final audio = _FakeAudioService();
 
         final vmReceptor = AgendaViewModel(
@@ -331,14 +322,12 @@ void main() {
           tareaRepository: tareaRepo,
           notificaciones: _FakeNotificationService(),
           usuarioRepository: usuarioRepo,
-          notificacionService: notiService,
           audioService: audio,
           tiempoLibreHabilitado: true,
-          today: ahoraTarde,
+          today: hoy,
         );
         await tester.pump();
-        expect(vmReceptor.tasks, isEmpty);
-        expect(vmReceptor.tareasOcioDe(jueves), isEmpty);
+        expect(vmReceptor.tareasOcioDe(diaPlan), isEmpty);
 
         await tester.pumpWidget(
           MaterialApp(
@@ -347,7 +336,7 @@ void main() {
               alumno: receptor,
               servicio: notiService,
               usuarioRepository: usuarioRepo,
-              tareaRepository: tareaRepo,
+              amistades: amistades,
               audio: audio,
             ),
           ),
@@ -356,13 +345,14 @@ void main() {
         await tester.pump();
 
         expect(find.text('Invitación'), findsOneWidget);
-        expect(find.text('Por responder'), findsOneWidget);
 
         await tester.tap(find.textContaining('Ir al parque'));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));
+        await tester.pump();
 
-        // Botones claros con pictogramas pulgar arriba/abajo y colores semáforo
+        // Diálogo sin scroll y con botones semáforo pulgar arriba/abajo
+        expect(find.byType(SingleChildScrollView), findsNothing);
         expect(find.text('ACEPTAR'), findsOneWidget);
         expect(find.text('RECHAZAR'), findsOneWidget);
         expect(find.byIcon(Icons.thumb_up_rounded), findsOneWidget);
@@ -390,19 +380,12 @@ void main() {
 
         // Sincronización automática en el repositorio y en la agenda personal
         expect(tareaRepo.tareas.single.alumnoIds, contains(receptor.id));
-        expect(vmReceptor.tasks.map((t) => t.id), ['ocio_1']);
-        expect(vmReceptor.tareasOcioDe(jueves).map((t) => t.id), ['ocio_1']);
+        expect(vmReceptor.tareasOcioDe(diaPlan).map((t) => t.id), ['ocio_1']);
 
-        // Estado visual actualizado en la invitación
-        expect(invitacion.estaAceptadaInvitacion, isTrue);
-        expect(
-          find.text('¡Plan aceptado! Ya está en tu agenda personal.'),
-          findsOneWidget,
-        );
-        expect(find.text('ACEPTAR'), findsNothing);
-        expect(find.text('RECHAZAR'), findsNothing);
+        // Estado actualizado y confirmación enviada al emisor
+        final inv = (await amistades.streamInvitacionesRecibidas(receptor.id).first).single;
+        expect(inv.estaAceptada, isTrue);
 
-        // El emisor también recibe confirmación amable
         final respEmisor = notiService.notificaciones
             .where((n) => n.esRespuestaInvitacionOcio)
             .toList();
@@ -422,10 +405,14 @@ void main() {
       (tester) async {
         configurarPantalla(tester);
         final plan = crearPlanOcio();
-        final invitacion = crearInvitacion();
         final tareaRepo = _FakeTareaRepository([plan]);
         final usuarioRepo = _FakeUsuarioRepository(roster);
-        final notiService = _FakeNotificacionService([invitacion]);
+        final notiService = _FakeNotificacionService();
+        final amistades = await crearEntornoConInvitacion(
+          tareaRepo: tareaRepo,
+          notiService: notiService,
+          plan: plan,
+        );
         final audio = _FakeAudioService();
 
         await tester.pumpWidget(
@@ -435,7 +422,7 @@ void main() {
               alumno: receptor,
               servicio: notiService,
               usuarioRepository: usuarioRepo,
-              tareaRepository: tareaRepo,
+              amistades: amistades,
               audio: audio,
             ),
           ),
@@ -446,6 +433,7 @@ void main() {
         await tester.tap(find.textContaining('Ir al parque'));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));
+        await tester.pump();
 
         await tester.tap(find.text('RECHAZAR'));
         await tester.pump();
@@ -453,11 +441,8 @@ void main() {
 
         // No se añade a la agenda del receptor
         expect(tareaRepo.tareas.single.alumnoIds, [emisor.id]);
-        expect(invitacion.estaRechazadaInvitacion, isTrue);
-        expect(
-          find.textContaining('Has rechazado este plan. Hemos avisado a Lucía'),
-          findsOneWidget,
-        );
+        final inv = (await amistades.streamInvitacionesRecibidas(receptor.id).first).single;
+        expect(inv.estaRechazada, isTrue);
 
         // El emisor recibe un aviso respetuoso en su bandeja
         final respuestas = notiService.notificaciones
@@ -466,7 +451,6 @@ void main() {
         expect(respuestas, hasLength(1));
         expect(respuestas.single.idAlumnos, [emisor.id]);
         expect(respuestas.single.emisorId, receptor.id);
-        expect(respuestas.single.estadoInvitacion, 'rechazada');
         expect(respuestas.single.mensaje, contains('agradece la invitación'));
         expect(respuestas.single.mensaje, contains('no podrá asistir'));
 
@@ -477,7 +461,7 @@ void main() {
               alumno: emisor,
               servicio: notiService,
               usuarioRepository: usuarioRepo,
-              tareaRepository: tareaRepo,
+              amistades: amistades,
               audio: audio,
             ),
           ),
@@ -495,33 +479,57 @@ void main() {
     );
 
     test(
-      'devuelve mensajes claros si la actividad no existe o la invitación ya fue respondida',
+      'impide aceptar planes caducados o responder dos veces sin duplicar avisos',
       () async {
-        final tareaRepo = _FakeTareaRepository();
+        final plan = crearPlanOcio();
+        final tareaRepo = _FakeTareaRepository([plan]);
         final notiService = _FakeNotificacionService();
+        final repoNormal = await crearEntornoConInvitacion(
+          tareaRepo: tareaRepo,
+          notiService: notiService,
+          plan: plan,
+        );
+        final inv =
+            (await repoNormal.streamInvitacionesRecibidas(receptor.id).first).single;
 
-        final sinActividad = crearInvitacion(idTarea: 'no_existe');
-        final errFalta = await notiService.responderInvitacionOcio(
-          invitacion: sinActividad,
-          receptor: receptor,
-          aceptar: true,
-          tareaRepository: tareaRepo,
-        );
-        expect(errFalta, 'Esta actividad ya no está disponible.');
-        expect(sinActividad.estaPendienteInvitacion, isTrue);
-        expect(notiService.notificaciones, isEmpty);
+        final cantidadInicial = notiService.notificaciones.length;
 
-        final yaRespondida = crearInvitacion(
-          estado: Notificacion.estadoInvitacionRechazada,
+        // Plan ya pasado
+        final repoCaducado = AmistadRepository(
+          notificaciones: notiService,
+          tareas: tareaRepo,
+          ahora: () => diaPlan.add(const Duration(hours: 20)),
         );
-        final errDuplicada = await notiService.responderInvitacionOcio(
-          invitacion: yaRespondida,
-          receptor: receptor,
-          aceptar: true,
-          tareaRepository: tareaRepo,
+        expect(
+          () => repoCaducado.responderInvitacion(
+            invitacion: inv,
+            yo: receptor,
+            aceptar: true,
+          ),
+          throwsA(isA<AmistadException>()),
         );
-        expect(errDuplicada, 'Esta invitación ya ha sido respondida.');
-        expect(notiService.notificaciones, isEmpty);
+        expect(notiService.notificaciones.length, cantidadInicial);
+
+        // Responder dos veces
+        final contestada = await repoNormal.responderInvitacion(
+          invitacion: inv,
+          yo: receptor,
+          aceptar: false,
+        );
+        expect(
+          () => repoNormal.responderInvitacion(
+            invitacion: contestada,
+            yo: receptor,
+            aceptar: true,
+          ),
+          throwsA(isA<AmistadException>()),
+        );
+        expect(
+          notiService.notificaciones
+              .where((n) => n.esRespuestaInvitacionOcio)
+              .length,
+          1,
+        );
 
         await tareaRepo.dispose();
         await notiService.dispose();

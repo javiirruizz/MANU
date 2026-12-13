@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:manu/core/app_theme.dart';
 import 'package:manu/data/agenda_repository.dart';
+import 'package:manu/data/amistad_repository.dart';
 import 'package:manu/data/audio_service.dart';
 import 'package:manu/data/notification_service.dart';
 import 'package:manu/data/tarea_repository.dart';
@@ -13,7 +16,8 @@ import 'package:manu/models/usuario.dart';
 import 'package:manu/viewmodels/agenda_view_model.dart';
 import 'package:manu/viewmodels/auth_view_model.dart';
 import 'package:manu/views/agenda_page.dart';
-import 'package:manu/views/widgets/mi_tiempo_libre_section.dart';
+import 'package:manu/views/alumno/mi_tiempo_libre_page.dart';
+import 'package:manu/views/widgets/boton_tiempo_libre.dart';
 import 'package:manu/views/widgets/routine_section.dart';
 import 'package:manu/views/widgets/tarea_ocio_dialog.dart';
 import 'package:material_ui/material_ui.dart';
@@ -24,17 +28,31 @@ class _FakeTareaRepository extends TareaRepository {
     : tareas = List<Tarea>.from(iniciales ?? const []);
 
   final List<Tarea> tareas;
+  final _cambios = StreamController<void>.broadcast();
   int _seq = 0;
+
+  void _notificar() {
+    if (!_cambios.isClosed) _cambios.add(null);
+  }
 
   @override
   Stream<List<Tarea>> streamTareasAlumnoDesde(String alumnoId, DateTime desde) {
-    return Stream.value(List<Tarea>.unmodifiable(tareas));
+    return Stream<List<Tarea>>.multi((controller) {
+      controller.add(List<Tarea>.unmodifiable(tareas));
+      final sub = _cambios.stream.listen((_) {
+        if (!controller.isClosed) {
+          controller.add(List<Tarea>.unmodifiable(tareas));
+        }
+      });
+      controller.onCancel = sub.cancel;
+    });
   }
 
   @override
   Future<String> guardarTarea(Tarea tarea) async {
     final id = tarea.id.isNotEmpty ? tarea.id : 'ocio_${++_seq}';
     tareas.add(tarea.copyWith(id: id));
+    _notificar();
     return id;
   }
 
@@ -43,13 +61,31 @@ class _FakeTareaRepository extends TareaRepository {
     final idx = tareas.indexWhere((t) => t.id == tarea.id);
     if (idx != -1) {
       tareas[idx] = tarea;
+      _notificar();
     }
   }
 
   @override
   Future<void> eliminarTarea(String id) async {
     tareas.removeWhere((t) => t.id == id);
+    _notificar();
   }
+
+  Future<void> dispose() => _cambios.close();
+}
+
+class _FakeUsuarioRepository extends UsuarioRepository {
+  _FakeUsuarioRepository(this.usuarios);
+
+  final List<Usuario> usuarios;
+
+  @override
+  Stream<Usuario?> streamUsuario(String id) =>
+      Stream.value(usuarios.where((u) => u.id == id).firstOrNull);
+
+  @override
+  Stream<List<Usuario>> streamUsuariosConAgenda() =>
+      Stream.value(List<Usuario>.unmodifiable(usuarios));
 }
 
 class _FakeNotificationService extends NotificationService {
@@ -358,13 +394,12 @@ void main() {
     );
 
     test(
-      'un alumno sin acceso aprobado no puede entrar en Mi tiempo libre ni crear ocio',
+      'un alumno sin acceso aprobado no puede habilitar Mi tiempo libre ni crear ocio',
       () async {
         final vm = await crearVm(accesoHabilitado: false);
         addTearDown(vm.dispose);
 
-        vm.setVista(VistaAgenda.tiempoLibre);
-        expect(vm.vista, VistaAgenda.diaria);
+        expect(vm.tiempoLibreHabilitado, isFalse);
 
         final error = await vm.crearTareaOcio(
           nombre: 'Ir al parque',
@@ -406,6 +441,7 @@ void main() {
             alumnoIds: const [alumnoId],
           ),
         ]);
+        addTearDown(repo.dispose);
 
         await tester.pumpWidget(
           ChangeNotifierProvider<AuthViewModel>.value(
@@ -419,12 +455,13 @@ void main() {
         await tester.pump();
         await tester.pump();
 
-        expect(find.text('Mi tiempo libre'), findsOneWidget);
+        expect(find.byType(BotonTiempoLibre), findsOneWidget);
 
-        await tester.tap(find.text('Mi tiempo libre'));
+        await tester.tap(find.byType(BotonTiempoLibre));
         await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
 
-        expect(find.byType(MiTiempoLibreSection), findsOneWidget);
+        expect(find.byType(MiTiempoLibrePage), findsOneWidget);
         await tester.tap(find.text('Nueva actividad'));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));
@@ -446,13 +483,21 @@ void main() {
           isTrue,
         );
 
-        // Pasar a la agenda del alumno (franja tarde): la tarea aparece fuera del horario escolar
-        await tester.tap(find.text('Ver en agenda'));
+        // Volver a la agenda del alumno (franja tarde): la tarea aparece fuera del horario escolar
+        Navigator.of(tester.element(find.byType(MiTiempoLibrePage))).pop();
         await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pump();
+        if (DateTime.now().hour < FranjaDia.horaInicioTarde) {
+          await tester.tap(find.text('Tarde'));
+          await tester.pump();
+        }
 
-        expect(find.byType(MiTiempoLibreSection), findsNothing);
+        expect(find.byType(MiTiempoLibrePage), findsNothing);
         expect(find.text('Ir al parque'), findsOneWidget);
         expect(find.text('Asamblea escolar'), findsNothing);
+
+        await tester.pumpWidget(const SizedBox());
       },
     );
 
@@ -553,7 +598,7 @@ void main() {
     );
 
     testWidgets(
-      'permite editar y borrar una actividad desde MiTiempoLibreSection',
+      'permite editar y borrar una actividad desde MiTiempoLibrePage',
       (tester) async {
         configurarPantalla(tester);
         final actividad = Tarea(
@@ -569,14 +614,18 @@ void main() {
           alumnoIds: const [alumnoId],
         );
         final repo = _FakeTareaRepository([actividad]);
-        final vm = construirVm(repo: repo, today: ahoraTarde);
+        final userRepo = _FakeUsuarioRepository([alumnoConAcceso]);
+        addTearDown(repo.dispose);
 
         await tester.pumpWidget(
-          ChangeNotifierProvider<AgendaViewModel>.value(
-            value: vm,
-            child: MaterialApp(
-              theme: AppTheme.build(tema: TemaColor.azul),
-              home: const Scaffold(body: MiTiempoLibreSection()),
+          MaterialApp(
+            theme: AppTheme.build(tema: TemaColor.azul),
+            home: MiTiempoLibrePage(
+              yo: alumnoConAcceso,
+              amistades: AmistadRepository(),
+              usuarios: userRepo,
+              tareas: repo,
+              ahora: () => ahoraTarde,
             ),
           ),
         );
@@ -611,18 +660,17 @@ void main() {
 
         expect(find.text('Ir al cine'), findsNothing);
         expect(
-          find.text('No tienes actividades de tiempo libre para este día.'),
+          find.text('No tienes actividades de tiempo libre todavía.'),
           findsOneWidget,
         );
         expect(repo.tareas, isEmpty);
 
         await tester.pumpWidget(const SizedBox());
-        vm.dispose();
       },
     );
 
     testWidgets(
-      'MiTiempoLibreSection pagina sin scroll y TareaOcioDialog cabe sin SingleChildScrollView',
+      'MiTiempoLibrePage pagina planes sin scroll y TareaOcioDialog cabe sin SingleChildScrollView',
       (tester) async {
         configurarPantalla(tester);
         final actividades = [
@@ -641,14 +689,18 @@ void main() {
             ),
         ];
         final repo = _FakeTareaRepository(actividades);
-        final vm = construirVm(repo: repo, today: ahoraTarde);
+        final userRepo = _FakeUsuarioRepository([alumnoConAcceso]);
+        addTearDown(repo.dispose);
 
         await tester.pumpWidget(
-          ChangeNotifierProvider<AgendaViewModel>.value(
-            value: vm,
-            child: MaterialApp(
-              theme: AppTheme.build(tema: TemaColor.azul),
-              home: const Scaffold(body: MiTiempoLibreSection()),
+          MaterialApp(
+            theme: AppTheme.build(tema: TemaColor.azul),
+            home: MiTiempoLibrePage(
+              yo: alumnoConAcceso,
+              amistades: AmistadRepository(),
+              usuarios: userRepo,
+              tareas: repo,
+              ahora: () => ahoraTarde,
             ),
           ),
         );
@@ -672,7 +724,6 @@ void main() {
         expect(find.byType(SingleChildScrollView), findsNothing);
 
         await tester.pumpWidget(const SizedBox());
-        vm.dispose();
       },
     );
   });

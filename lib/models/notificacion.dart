@@ -4,12 +4,9 @@ class Notificacion {
   static const String tipoAviso = 'aviso';
   static const String tipoAutorizacionActividad = 'autorizacion_actividad';
   static const String tipoAutorizacionPermitida = 'autorizacion_permitida';
-  static const String tipoInvitacionOcio = 'invitacion_ocio';
+  static const String tipoSolicitudAmistad = 'solicitud_amistad';
+  static const String tipoInvitacionPlan = 'invitacion_plan';
   static const String tipoRespuestaInvitacionOcio = 'respuesta_invitacion_ocio';
-
-  static const String estadoInvitacionPendiente = 'pendiente';
-  static const String estadoInvitacionAceptada = 'aceptada';
-  static const String estadoInvitacionRechazada = 'rechazada';
 
   String idNotificacion;
   String idTarea;
@@ -38,8 +35,7 @@ class Notificacion {
   String? autorizadoPorId;
   DateTime? fechaAutorizacion;
 
-  // Estado de invitaciones a actividades de ocio (HU 37.2 / HU 38)
-  String? estadoInvitacion; // 'pendiente', 'aceptada', 'rechazada'
+  String? referenciaId;
 
   Notificacion({
     required this.idNotificacion,
@@ -64,27 +60,21 @@ class Notificacion {
     this.estadoAutorizacion,
     this.autorizadoPorId,
     this.fechaAutorizacion,
-    this.estadoInvitacion,
+    this.referenciaId,
   }) : hora = hora ?? fecha;
 
   bool estaLeidaPor(String usuarioId) => leidaPor.contains(usuarioId);
 
   bool get esSolicitudAutorizacion => tipo == tipoAutorizacionActividad;
+  bool get esSolicitudAmistad => tipo == tipoSolicitudAmistad;
+  bool get esInvitacionPlan => tipo == tipoInvitacionPlan;
+  bool get esRespuestaInvitacionOcio => tipo == tipoRespuestaInvitacionOcio;
+
+  bool get requiereRespuestaDelAlumno => esSolicitudAmistad || esInvitacionPlan;
   bool get estaPermitida => estadoAutorizacion == 'permitido';
   bool get estaDenegada => estadoAutorizacion == 'denegado';
   bool get estaPendienteAutorizacion =>
       esSolicitudAutorizacion && !estaPermitida && !estaDenegada;
-
-  bool get esInvitacionOcio => tipo == tipoInvitacionOcio;
-  bool get esRespuestaInvitacionOcio => tipo == tipoRespuestaInvitacionOcio;
-  bool get estaPendienteInvitacion =>
-      esInvitacionOcio &&
-      (estadoInvitacion == null ||
-          estadoInvitacion == estadoInvitacionPendiente);
-  bool get estaAceptadaInvitacion =>
-      esInvitacionOcio && estadoInvitacion == estadoInvitacionAceptada;
-  bool get estaRechazadaInvitacion =>
-      esInvitacionOcio && estadoInvitacion == estadoInvitacionRechazada;
 
   static DateTime _parseFecha(dynamic val) {
     if (val is Timestamp) return val.toDate();
@@ -123,7 +113,7 @@ class Notificacion {
       estadoAutorizacion: json['estadoAutorizacion'] as String?,
       autorizadoPorId: json['autorizadoPorId'] as String?,
       fechaAutorizacion: _parseFechaOpcional(json['fechaAutorizacion']),
-      estadoInvitacion: json['estadoInvitacion'] as String?,
+      referenciaId: json['referenciaId'] as String?,
     );
   }
 
@@ -156,7 +146,7 @@ class Notificacion {
       if (autorizadoPorId != null) 'autorizadoPorId': autorizadoPorId,
       if (fechaAutorizacion != null)
         'fechaAutorizacion': Timestamp.fromDate(fechaAutorizacion!),
-      if (estadoInvitacion != null) 'estadoInvitacion': estadoInvitacion,
+      if (referenciaId != null) 'referenciaId': referenciaId,
     };
   }
 
