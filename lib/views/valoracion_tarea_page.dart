@@ -7,6 +7,7 @@ import '../core/tamanos.dart';
 import '../models/mood_option.dart';
 import '../models/tarea.dart';
 import '../viewmodels/agenda_view_model.dart';
+import 'alumno/subir_foto_page.dart';
 import 'widgets/pictograma_imagen.dart';
 
 /// HU 40 / HU 22: al pulsar \"hecha\" en una actividad de ocio se abre esta
@@ -26,6 +27,10 @@ Future<bool> abrirValoracionTarea(
       builder: (_) => ValoracionTareaPage(vm: vm, tarea: tarea),
     ),
   );
+  // HU 41: ya valorada la tarea, se ofrece (opcional) guardar una foto
+  if (hecha == true && context.mounted) {
+    await ofrecerFotoTrasTarea(context, tarea: tarea);
+  }
   return hecha ?? false;
 }
 

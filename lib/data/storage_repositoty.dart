@@ -4,6 +4,9 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 
+import '../models/foto_galeria.dart';
+import 'galeria_repository.dart';
+
 class StorageRepository {
   final ImagePicker _picker = ImagePicker();
 
@@ -110,5 +113,32 @@ class StorageRepository {
       fileName: fileName,
       folder: 'tareas/audios',
     );
+  }
+
+  /// HU 41: abre la galería del dispositivo y devuelve la foto elegida
+  /// (null si se cancela). Aún no se sube ni se valida.
+  Future<ArchivoFoto?> elegirFotoGaleria() async {
+    final XFile? image = await _picker.pickImage(
+      source: ImageSource.gallery,
+      maxWidth: 2048,
+      imageQuality: 85,
+    );
+    if (image == null) return null;
+    return ArchivoFoto(nombre: image.name, bytes: await image.readAsBytes());
+  }
+
+  /// HU 41: valida la foto (tipo y tamaño) y la sube. Lanza
+  /// [GaleriaException] si el archivo no se admite o no se ha podido subir.
+  Future<String> subirFotoGaleria(ArchivoFoto foto, {required String alumnoId}) async {
+    GaleriaRepository.validarArchivo(nombre: foto.nombre, bytes: foto.bytes);
+    final url = await _subirACloudinary(
+      bytes: foto.bytes,
+      fileName: '${DateTime.now().millisecondsSinceEpoch}_${foto.nombre}',
+      folder: 'galeria/$alumnoId',
+    );
+    if (url == null) {
+      throw const GaleriaException('No se ha podido subir la foto. Inténtalo otra vez.');
+    }
+    return url;
   }
 }

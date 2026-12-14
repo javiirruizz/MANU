@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/app_theme.dart';
 import '../../core/tamanos.dart';
 import '../../data/amistad_repository.dart';
+import '../../data/galeria_repository.dart';
 import '../../data/tarea_repository.dart';
 import '../../data/usuario_repository.dart';
 import '../../models/invitacion_plan.dart';
@@ -19,6 +20,7 @@ import '../widgets/lista_paginada.dart';
 import '../widgets/pictograma_imagen.dart';
 import '../widgets/routine_section.dart';
 import '../widgets/tarea_ocio_dialog.dart';
+import 'galeria_page.dart';
 
 /// HU 37.2: espacio de "Mi tiempo libre" para los alumnos con acceso a la red.
 /// - "Mis planes": las tareas de la tarde que se ha creado el propio alumno,
@@ -33,6 +35,7 @@ class MiTiempoLibrePage extends StatefulWidget {
     this.amistades,
     this.usuarios,
     this.tareas,
+    this.galeria,
     this.ahora,
   });
 
@@ -42,6 +45,7 @@ class MiTiempoLibrePage extends StatefulWidget {
   final AmistadRepository? amistades;
   final UsuarioRepository? usuarios;
   final TareaRepository? tareas;
+  final GaleriaRepository? galeria;
   final DateTime Function()? ahora;
 
   @override
@@ -56,6 +60,8 @@ class _MiTiempoLibrePageState extends State<MiTiempoLibrePage> {
   late final UsuarioRepository _usuariosRepo =
       widget.usuarios ?? UsuarioRepository();
   late final TareaRepository _tareasRepo = widget.tareas ?? TareaRepository();
+  late final GaleriaRepository _galeria =
+      widget.galeria ?? GaleriaRepository();
   late final DateTime Function() _ahora = widget.ahora ?? DateTime.now;
 
   final List<StreamSubscription<dynamic>> _subs = [];
@@ -195,6 +201,30 @@ class _MiTiempoLibrePageState extends State<MiTiempoLibrePage> {
             ? '¡Plan cambiado! Lo veréis ${i.invitadoNombre} y tú en la agenda.'
             : 'Hecho.';
       }, errorGenerico: 'No se ha podido guardar. Inténtalo otra vez.');
+
+  /// HU 41: mi galería (fotos privadas y compartidas) y las fotos en las que
+  /// estoy etiquetado.
+  void _abrirMiGaleria() {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => GaleriaPage(yo: _yo, galeria: _galeria),
+      ),
+    );
+  }
+
+  /// HU 41: las fotos de un amigo en las que yo salgo etiquetado.
+  void _abrirFotosDeAmigo(String id, String nombre) {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => GaleriaPage(
+          yo: _yo,
+          amigoId: id,
+          amigoNombre: nombre,
+          galeria: _galeria,
+        ),
+      ),
+    );
+  }
 
   Future<void> _invitar(Tarea plan) async {
     final amigosIds = AmistadRepository.amigosDe(_solicitudes, _yo.id);
@@ -559,6 +589,27 @@ class _MiTiempoLibrePageState extends State<MiTiempoLibrePage> {
             ),
           ),
       ],
+      fila(
+        _FilaPersona(
+          nombre: 'Mi galería',
+          icono: Icons.photo_library_rounded,
+          etiqueta: 'Mis fotos privadas y compartidas',
+          acciones: [
+            FilledButton.icon(
+              onPressed: _abrirMiGaleria,
+              icon: const Icon(Icons.photo_library_rounded),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(0, 56),
+                textStyle: const TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              label: const Text('Ver'),
+            ),
+          ],
+        ),
+      ),
       titulo('Mis amigos (${amigos.length})'),
       if (amigos.isEmpty)
         nota('Todavía no tienes amigos. Pide la amistad a alguien.')
@@ -569,6 +620,23 @@ class _MiTiempoLibrePageState extends State<MiTiempoLibrePage> {
               nombre: s.nombreDelOtro(_yo.id),
               fotoUrl: _enRed(s.otroMiembro(_yo.id))?.fotoUrl,
               etiqueta: 'Amigo',
+              acciones: [
+                OutlinedButton.icon(
+                  onPressed: () => _abrirFotosDeAmigo(
+                    s.otroMiembro(_yo.id),
+                    s.nombreDelOtro(_yo.id),
+                  ),
+                  icon: const Icon(Icons.photo_library_rounded),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 56),
+                    textStyle: const TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  label: const Text('Sus fotos'),
+                ),
+              ],
             ),
           ),
       titulo('Pedir amistad'),
@@ -695,9 +763,11 @@ class _FilaPersona extends StatelessWidget {
     required this.nombre,
     this.fotoUrl,
     this.etiqueta,
+    this.icono,
     this.acciones = const [],
   });
 
+  final IconData? icono;
   final String nombre;
   final String? fotoUrl;
   final String? etiqueta;
@@ -716,11 +786,18 @@ class _FilaPersona extends StatelessWidget {
       ),
       child: Row(
         children: [
-          AvatarUsuario(
-            nombre: nombre,
-            fotoUrl: fotoUrl,
-            size: context.medida(60),
-          ),
+          if (icono != null)
+            SizedBox(
+              width: context.medida(60),
+              height: context.medida(60),
+              child: Icon(icono, size: context.medida(44), color: p.primary),
+            )
+          else
+            AvatarUsuario(
+              nombre: nombre,
+              fotoUrl: fotoUrl,
+              size: context.medida(60),
+            ),
           const SizedBox(width: 14),
           Expanded(
             flex: 2,
