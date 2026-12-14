@@ -170,18 +170,16 @@ class _ValoracionDialogState extends State<_ValoracionDialog> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   for (var i = 1; i <= 5; i++)
-                    Semantics(
-                      button: true,
-                      label: '$i estrellas',
-                      child: IconButton(
-                        iconSize: 54,
-                        onPressed: () => setState(
-                          () => _estrellas = _estrellas == i ? 0 : i,
-                        ),
-                        icon: Icon(
-                          i <= _estrellas ? Icons.star : Icons.star_border,
-                          color: p.amber,
-                        ),
+                    // El nombre va en el propio botón: si no, el lector
+                    // anuncia un botón sin nombre dentro de otro
+                    IconButton(
+                      tooltip: i == 1 ? '1 estrella' : '$i estrellas',
+                      iconSize: 54,
+                      onPressed: () =>
+                          setState(() => _estrellas = _estrellas == i ? 0 : i),
+                      icon: Icon(
+                        i <= _estrellas ? Icons.star : Icons.star_border,
+                        color: p.amber,
                       ),
                     ),
                 ],
@@ -255,6 +253,8 @@ class _Emocion extends StatelessWidget {
       ),
     );
     return Semantics(
+      container: true,
+      onTap: onTap,
       button: true,
       selected: seleccionada,
       label: mood.label,

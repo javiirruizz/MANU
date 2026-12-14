@@ -185,6 +185,7 @@ class _FilaAviso extends StatelessWidget {
           child: Row(
             children: [
               PictogramaImagen(
+                decorativa: true,
                 url: noti.pictogramaUrl,
                 id: noti.pictogramaId,
                 consulta: noti.mensaje.isEmpty ? noti.titulo : noti.mensaje,
@@ -382,6 +383,7 @@ class _DetalleAvisoPage extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         PictogramaImagen(
+                          decorativa: true,
                           url: noti.pictogramaUrl,
                           id: noti.pictogramaId,
                           consulta: noti.mensaje.isEmpty

@@ -345,7 +345,9 @@ class _Cabecera extends StatelessWidget {
                 child: InkWell(
                   borderRadius: BorderRadius.circular(16),
                   onTap: onVolver,
-                  child: Padding(
+                  // Alto de sobra: aunque se encoja, no baja de 48 px
+                  child: Container(
+                    constraints: const BoxConstraints(minHeight: 72),
                     padding: const EdgeInsets.symmetric(
                       horizontal: 16,
                       vertical: 10,
@@ -356,7 +358,7 @@ class _Cabecera extends StatelessWidget {
                         Icon(
                           Icons.arrow_back_rounded,
                           size: context.medida(34),
-                          color: p.primary,
+                          color: AppTheme.colorLegible(p.primary, [p.tabTrack]),
                         ),
                         const SizedBox(width: 8),
                         Text(
@@ -364,7 +366,9 @@ class _Cabecera extends StatelessWidget {
                           style: TextStyle(
                             fontSize: context.letra(Letra.normal),
                             fontWeight: FontWeight.w800,
-                            color: p.primary,
+                            color: AppTheme.colorLegible(p.primary, [
+                              p.tabTrack,
+                            ]),
                           ),
                         ),
                       ],
@@ -541,6 +545,7 @@ class _PasoCard extends StatelessWidget {
     final p = context.palette;
     final onTap = hecho ? onDesmarcar : (toca ? onMarcar : null);
     return Semantics(
+      onTap: onTap,
       container: true,
       button: true,
       enabled: onTap != null,
@@ -647,6 +652,7 @@ class _FinalCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 Semantics(
+                  onTap: toca ? onTerminar : null,
                   container: true,
                   button: true,
                   enabled: toca,
@@ -691,6 +697,8 @@ class _BotonEscuchar extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     return Semantics(
+      container: true,
+      onTap: onTap,
       button: true,
       label: 'Escuchar el paso que toca',
       excludeSemantics: true,

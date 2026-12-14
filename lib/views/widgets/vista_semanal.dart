@@ -141,6 +141,8 @@ class _BotonDia extends StatelessWidget {
     final texto = seleccionado ? Colors.white : p.textDark;
 
     return Semantics(
+      container: true,
+      onTap: onTap,
       button: true,
       selected: seleccionado,
       label: '$nombre ${dia.day}, $numTareas tareas',

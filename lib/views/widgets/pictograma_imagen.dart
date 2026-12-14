@@ -21,6 +21,7 @@ class PictogramaImagen extends StatefulWidget {
     this.size = 80,
     this.iconoReserva = Icons.image_outlined,
     this.opacidad = 1,
+    this.decorativa = false,
   });
 
   final String? url;
@@ -29,6 +30,10 @@ class PictogramaImagen extends StatefulWidget {
   final double size;
   final IconData iconoReserva;
   final double opacidad;
+
+  /// Sin nombre para el lector de pantalla: para cuando el mismo texto ya va
+  /// escrito al lado y no queremos que lo lea dos veces.
+  final bool decorativa;
 
   @override
   State<PictogramaImagen> createState() => _PictogramaImagenState();
@@ -82,9 +87,10 @@ class _PictogramaImagenState extends State<PictogramaImagen> {
       size: widget.size * 0.5,
     );
 
-    return Semantics(
-      image: true,
-      label: widget.consulta,
+    final nombre = widget.consulta?.trim() ?? '';
+    // Una sola imagen con nombre para el lector de pantalla. Lo de dentro se
+    // excluye: en la web la foto puede ir como <img> aparte y sin texto.
+    final contenido = ExcludeSemantics(
       child: Opacity(
         opacity: widget.opacidad,
         child: Container(
@@ -119,6 +125,13 @@ class _PictogramaImagenState extends State<PictogramaImagen> {
           ),
         ),
       ),
+    );
+    if (nombre.isEmpty || widget.decorativa) return contenido;
+    return Semantics(
+      container: true,
+      image: true,
+      label: nombre,
+      child: contenido,
     );
   }
 }

@@ -181,6 +181,8 @@ class _OpcionAnimal extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     return Semantics(
+      container: true,
+      onTap: onTap,
       button: true,
       selected: elegido,
       label: animal.nombre,

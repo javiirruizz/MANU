@@ -1,12 +1,12 @@
 {
-    "name": "manu",
-    "short_name": "manu",
+    "name": "Mi Agenda",
+    "short_name": "Mi Agenda",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
-    "orientation": "portrait-primary",
+    "description": "Agenda visual accesible para el alumnado del Colegio Purísima Concepción",
+    "orientation": "landscape",
     "prefer_related_applications": false,
     "icons": [
         {

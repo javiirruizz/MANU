@@ -124,11 +124,19 @@ class _ConsentimientosPageState extends State<ConsentimientosPage> {
               selected: _soloSinImagen,
               onSelected: (v) => setState(() => _soloSinImagen = v),
             ),
-            DropdownButton<TipoConsentimiento>(
-              value: _tipoARevocar,
-              items: [for (final t in TipoConsentimiento.values) DropdownMenuItem(value: t, child: Text(t.nombre))],
-              onChanged: (t) => setState(() => _tipoARevocar = t ?? _tipoARevocar),
-            ),
+            // Las 4 opciones a la vista en lugar de un desplegable: se ven
+            // todas de un vistazo y el lector de pantalla las anuncia bien
+            Text('Qué revocar:', style: TextStyle(color: context.palette.textSoft)),
+            for (final t in TipoConsentimiento.values)
+              ChoiceChip(
+                label: Text(t.nombre),
+                tooltip: t.descripcion,
+                selected: _tipoARevocar == t,
+                selectedColor: AppTheme.colorLegible(context.palette.primary, [Colors.white]),
+                labelStyle: TextStyle(color: _tipoARevocar == t ? Colors.white : context.palette.textDark),
+                checkmarkColor: Colors.white,
+                onSelected: (_) => setState(() => _tipoARevocar = t),
+              ),
             FilledButton.icon(
               onPressed: seleccionados.isEmpty ? null : () => _revocar(seleccionados, _tipoARevocar),
               icon: const Icon(Icons.block),
@@ -140,8 +148,22 @@ class _ConsentimientosPageState extends State<ConsentimientosPage> {
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: DataTable(
-            showCheckboxColumn: true,
+            // Casillas propias para que cada una diga a quién selecciona
+            showCheckboxColumn: false,
             columns: [
+              DataColumn(
+                label: Checkbox(
+                  semanticLabel: 'Seleccionar a todos',
+                  value: visibles.isNotEmpty && seleccionados.length == visibles.length,
+                  onChanged: (v) => setState(() {
+                    if (v == true) {
+                      _seleccionados.addAll(visibles.map((u) => u.id));
+                    } else {
+                      _seleccionados.removeAll(visibles.map((u) => u.id));
+                    }
+                  }),
+                ),
+              ),
               const DataColumn(label: Text('Alumno')),
               for (final t in TipoConsentimiento.values) DataColumn(label: Tooltip(message: t.descripcion, child: Text(t.nombre))),
             ],
@@ -149,8 +171,14 @@ class _ConsentimientosPageState extends State<ConsentimientosPage> {
               for (final u in visibles)
                 DataRow(
                   selected: _seleccionados.contains(u.id),
-                  onSelectChanged: (v) => setState(() => v == true ? _seleccionados.add(u.id) : _seleccionados.remove(u.id)),
                   cells: [
+                    DataCell(
+                      Checkbox(
+                        semanticLabel: 'Seleccionar a ${u.nombre}',
+                        value: _seleccionados.contains(u.id),
+                        onChanged: (v) => setState(() => v == true ? _seleccionados.add(u.id) : _seleccionados.remove(u.id)),
+                      ),
+                    ),
                     DataCell(Text(u.nombre)),
                     for (final t in TipoConsentimiento.values) DataCell(_celda(context, u, t, de(u).concedido(t))),
                   ],

@@ -1,5 +1,7 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
@@ -18,8 +20,16 @@ import 'views/familiar/familiar_home_page.dart';
 import 'views/login_page.dart';
 import 'models/usuario.dart';
 
+/// Se guarda para que la semántica siga activa mientras dure la app.
+// ignore: unused_element
+SemanticsHandle? _semantica;
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // En la web, Flutter dibuja la pantalla como una imagen: sin esto, los
+  // lectores de pantalla y los validadores de accesibilidad no ven nada
+  if (kIsWeb) _semantica = SemanticsBinding.instance.ensureSemantics();
 
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
@@ -55,6 +65,11 @@ class MiAgendaApp extends StatelessWidget {
         builder: (context, themeVM, child) {
           return MaterialApp(
             title: 'Mi Agenda',
+            // En español: el lector de pantalla y los calendarios lo usan,
+            // y en la web se declara como idioma de la página
+            locale: const Locale('es', 'ES'),
+            supportedLocales: const [Locale('es', 'ES')],
+            localizationsDelegates: GlobalMaterialLocalizations.delegates,
             debugShowCheckedModeBanner: false, //[cite: 13]
             // Conectamos el constructor dinámico en lugar de AppTheme.light
             theme: AppTheme.build(

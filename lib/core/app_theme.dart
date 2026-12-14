@@ -386,6 +386,33 @@ class AppTheme {
   /// Mantiene compatibilidad con main.dart hasta que conectemos el ViewModel
   static ThemeData get light => build(tema: TemaColor.azul);
 
+  /// Relación de contraste entre dos colores (WCAG): de 1 a 21.
+  static double contraste(Color a, Color b) {
+    final la = a.computeLuminance();
+    final lb = b.computeLuminance();
+    final claro = la > lb ? la : lb;
+    final oscuro = la > lb ? lb : la;
+    return (claro + 0.05) / (oscuro + 0.05);
+  }
+
+  /// [color] oscurecido lo justo para leerse sobre todos los [fondos] con
+  /// el contraste pedido (4,5:1 es el mínimo AA para texto normal). Así los
+  /// colores pastel de los estilos sirven también como color de texto.
+  static Color colorLegible(
+    Color color,
+    List<Color> fondos, {
+    double minimo = 4.5,
+  }) {
+    var hsl = HSLColor.fromColor(color);
+    var c = color;
+    bool basta() => fondos.every((f) => contraste(c, f) >= minimo);
+    while (!basta() && hsl.lightness > 0) {
+      hsl = hsl.withLightness((hsl.lightness - 0.02).clamp(0.0, 1.0));
+      c = hsl.toColor();
+    }
+    return c;
+  }
+
   static ThemeData build({
     required TemaColor tema,
     bool altoContraste = false,
@@ -394,6 +421,18 @@ class AppTheme {
     final AppPalette palette = altoContraste
         ? AppPalette.altoContraste
         : AppPalette.paraTema(tema);
+
+    // Color de los botones de texto y de borde: el principal, pero legible
+    // sobre todos los fondos claros de la app
+    final colorTextoAccion = colorLegible(palette.primary, [
+      palette.surface,
+      palette.background,
+      palette.cardTint,
+      palette.tabTrack,
+      palette.badge,
+    ]);
+    // Altura mínima de los botones: 48 px (Android) y 44 px (iOS)
+    const minimoPulsable = Size(48, 48);
 
     final colorScheme = ColorScheme.light(
       primary: palette.primary,
@@ -413,6 +452,11 @@ class AppTheme {
       fontFamily: familiaLetra,
       colorScheme: colorScheme,
       scaffoldBackgroundColor: palette.background,
+      // Foco del teclado bien visible: tiñe el botón con el color principal
+      // en lugar del gris clarito de serie
+      focusColor: altoContraste
+          ? Colors.black.withValues(alpha: 0.30)
+          : palette.primary.withValues(alpha: 0.5),
       dividerColor: palette.divider,
       extensions: [palette],
 
@@ -442,6 +486,32 @@ class AppTheme {
           side: altoContraste
               ? const BorderSide(color: Colors.black, width: 2)
               : BorderSide.none,
+        ),
+      ),
+
+      // Botones de texto y de borde: contraste AA y tamaño mínimo
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: colorTextoAccion,
+          minimumSize: minimoPulsable,
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: colorTextoAccion,
+          minimumSize: minimoPulsable,
+          side: BorderSide(
+            color: altoContraste ? Colors.black : colorTextoAccion,
+            width: altoContraste ? 2 : 1,
+          ),
+        ),
+      ),
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: SegmentedButton.styleFrom(
+          foregroundColor: colorTextoAccion,
+          selectedForegroundColor: Colors.white,
+          selectedBackgroundColor: colorTextoAccion,
+          minimumSize: minimoPulsable,
         ),
       ),
 

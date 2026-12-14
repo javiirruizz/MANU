@@ -130,6 +130,7 @@ class _PropuestaPlanBDialogState extends State<_PropuestaPlanBDialog> {
                       ),
                       // Botón grande para volver a escuchar la explicación
                       Semantics(
+                        container: true,
                         button: true,
                         label: 'Escuchar explicación del cambio',
                         child: Material(
@@ -137,8 +138,9 @@ class _PropuestaPlanBDialogState extends State<_PropuestaPlanBDialog> {
                           shape: const CircleBorder(),
                           child: InkWell(
                             customBorder: const CircleBorder(),
-                            onTap: () =>
-                                widget.vm.escucharExplicacionPlanB(widget.tarea),
+                            onTap: () => widget.vm.escucharExplicacionPlanB(
+                              widget.tarea,
+                            ),
                             child: const SizedBox(
                               width: 64,
                               height: 64,

@@ -56,10 +56,13 @@ class AvatarUsuario extends StatelessWidget {
         shape: BoxShape.circle,
         border: Border.all(color: context.palette.divider, width: 1.5),
       ),
-      child: Image.network(
-        url,
-        fit: BoxFit.cover,
-        errorBuilder: (_, _, _) => letra,
+      // Decorativa: el nombre de la persona siempre va al lado
+      child: ExcludeSemantics(
+        child: Image.network(
+          url,
+          fit: BoxFit.cover,
+          errorBuilder: (_, _, _) => letra,
+        ),
       ),
     );
   }

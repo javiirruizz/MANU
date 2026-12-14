@@ -151,8 +151,10 @@ class _PictogramaSelectorDialogState extends State<PictogramaSelectorDialog> {
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
                                       Expanded(
+                                        // Su nombre va escrito debajo
                                         child: Image.network(
                                           p.urlResuelta,
+                                          excludeFromSemantics: true,
                                           errorBuilder:
                                               (context, error, stackTrace) =>
                                                   const Icon(

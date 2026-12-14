@@ -312,6 +312,8 @@ class _Miniatura extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     return Semantics(
+      container: true,
+      onTap: alPulsar,
       button: true,
       label: foto.esCompartida
           ? 'Foto compartida de ${foto.propietarioNombre}'
@@ -325,15 +327,22 @@ class _Miniatura extends StatelessWidget {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                Image.network(
-                  foto.url,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) => ColoredBox(
-                    color: p.surface,
-                    child: Icon(
-                      Icons.broken_image_rounded,
-                      color: p.textSoft,
-                      size: 48,
+                Semantics(
+                  container: true,
+                  image: true,
+                  label: 'Foto',
+                  child: ExcludeSemantics(
+                    child: Image.network(
+                      foto.url,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => ColoredBox(
+                        color: p.surface,
+                        child: Icon(
+                          Icons.broken_image_rounded,
+                          color: p.textSoft,
+                          size: 48,
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -539,13 +548,20 @@ class _VisorFotoPageState extends State<VisorFotoPage> {
               Expanded(
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(18),
-                  child: Image.network(
-                    foto.url,
-                    fit: BoxFit.contain,
-                    errorBuilder: (_, _, _) => Icon(
-                      Icons.broken_image_rounded,
-                      color: p.textSoft,
-                      size: 80,
+                  child: Semantics(
+                    container: true,
+                    image: true,
+                    label: 'Foto ampliada',
+                    child: ExcludeSemantics(
+                      child: Image.network(
+                        foto.url,
+                        fit: BoxFit.contain,
+                        errorBuilder: (_, _, _) => Icon(
+                          Icons.broken_image_rounded,
+                          color: p.textSoft,
+                          size: 80,
+                        ),
+                      ),
                     ),
                   ),
                 ),

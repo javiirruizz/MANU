@@ -8,7 +8,12 @@ import 'pictograma_imagen.dart';
 /// HU 21.1: las favoritas del alumno en "Nueva tarea". Al tocar una, la
 /// tarea se rellena sola y solo hay que elegir la hora.
 class FavoritasParaCrear extends StatelessWidget {
-  const FavoritasParaCrear({super.key, required this.favoritas, required this.elegida, required this.onElegir});
+  const FavoritasParaCrear({
+    super.key,
+    required this.favoritas,
+    required this.elegida,
+    required this.onElegir,
+  });
 
   final List<TareaFavorita> favoritas;
   final TareaFavorita? elegida;
@@ -25,7 +30,14 @@ class FavoritasParaCrear extends StatelessWidget {
           children: [
             Icon(Icons.favorite, color: p.primary, size: context.medida(28)),
             const SizedBox(width: 8),
-            Text('Mis favoritas', style: TextStyle(fontSize: context.letra(Letra.normal), fontWeight: FontWeight.w800, color: p.textDark)),
+            Text(
+              'Mis favoritas',
+              style: TextStyle(
+                fontSize: context.letra(Letra.normal),
+                fontWeight: FontWeight.w800,
+                color: p.textDark,
+              ),
+            ),
           ],
         ),
         const SizedBox(height: 8),
@@ -47,6 +59,8 @@ class FavoritasParaCrear extends StatelessWidget {
     final alPulsar = onElegir;
 
     return Semantics(
+      container: true,
+      onTap: alPulsar == null ? null : () => alPulsar(favorita),
       button: true,
       selected: seleccionada,
       label: 'Favorita: ${favorita.nombre}',
@@ -54,7 +68,10 @@ class FavoritasParaCrear extends StatelessWidget {
         color: seleccionada ? p.selectedBg : p.cardTint,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: seleccionada ? p.primary : Colors.transparent, width: 3),
+          side: BorderSide(
+            color: seleccionada ? p.primary : Colors.transparent,
+            width: 3,
+          ),
         ),
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
@@ -63,14 +80,23 @@ class FavoritasParaCrear extends StatelessWidget {
             padding: const EdgeInsets.all(10),
             child: Column(
               children: [
-                PictogramaImagen(id: favorita.pictogramaId, consulta: favorita.nombre, size: context.medida(56), iconoReserva: Icons.event_note_outlined),
+                PictogramaImagen(
+                  id: favorita.pictogramaId,
+                  consulta: favorita.nombre,
+                  size: context.medida(56),
+                  iconoReserva: Icons.event_note_outlined,
+                ),
                 const SizedBox(height: 6),
                 Text(
                   favorita.nombre,
                   maxLines: 2,
                   textAlign: TextAlign.center,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: context.letra(Letra.detalle), fontWeight: FontWeight.w700, color: p.textDark),
+                  style: TextStyle(
+                    fontSize: context.letra(Letra.detalle),
+                    fontWeight: FontWeight.w700,
+                    color: p.textDark,
+                  ),
                 ),
               ],
             ),

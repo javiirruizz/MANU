@@ -177,6 +177,8 @@ class _FilaAmigo extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Semantics(
+        container: true,
+        onTap: () => onCambio(!elegido),
         button: true,
         selected: elegido,
         label: amigo.nombre,

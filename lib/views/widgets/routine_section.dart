@@ -414,6 +414,8 @@ class _BotonLateral extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     return Semantics(
+      container: true,
+      onTap: onTap,
       button: true,
       label: texto,
       excludeSemantics: true,
@@ -487,6 +489,8 @@ class _BotonEscuchar extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     return Semantics(
+      container: true,
+      onTap: onTap,
       button: true,
       label: 'Escuchar mis tareas',
       excludeSemantics: true,
@@ -531,6 +535,8 @@ class FlechaPagina extends StatelessWidget {
     final p = context.palette;
     final activa = onTap != null;
     return Semantics(
+      container: true,
+      onTap: onTap,
       button: true,
       enabled: activa,
       label: etiqueta,
@@ -571,24 +577,47 @@ class PuntosPagina extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final lado = context.medida(16);
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        for (var i = 0; i < total; i++)
-          GestureDetector(
-            onTap: () => onTap(i),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              margin: const EdgeInsets.symmetric(horizontal: 5),
-              width: i == actual ? lado * 2.2 : lado,
-              height: lado,
-              decoration: BoxDecoration(
-                color: i == actual ? p.primary : p.divider,
-                borderRadius: BorderRadius.circular(lado),
+    // Los puntos sin elegir también se distinguen del fondo (3:1)
+    final inactivo = AppTheme.colorLegible(p.divider, [p.surface], minimo: 3);
+    // Si hay muchas páginas, la fila se encoge en vez de salirse
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var i = 0; i < total; i++)
+            Semantics(
+              onTap: () => onTap(i),
+              container: true,
+              button: true,
+              selected: i == actual,
+              label: 'Página ${i + 1} de $total',
+              excludeSemantics: true,
+              child: GestureDetector(
+                onTap: () => onTap(i),
+                behavior: HitTestBehavior.opaque,
+                // Zona pulsable de 48 px aunque el punto se vea pequeño
+                child: SizedBox(
+                  width: (i == actual ? lado * 2.2 : lado) < 38
+                      ? 48
+                      : (i == actual ? lado * 2.2 : lado) + 10,
+                  height: 48,
+                  child: Center(
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      width: i == actual ? lado * 2.2 : lado,
+                      height: lado,
+                      decoration: BoxDecoration(
+                        color: i == actual ? p.primary : inactivo,
+                        borderRadius: BorderRadius.circular(lado),
+                      ),
+                    ),
+                  ),
+                ),
               ),
             ),
-          ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -801,6 +830,8 @@ class TareaCard extends StatelessWidget {
   Widget _botonHecha(BuildContext context, double alto) {
     final p = context.palette;
     return Semantics(
+      container: true,
+      onTap: onToggle,
       button: true,
       label: onToggle == null
           ? 'Tarea terminada'

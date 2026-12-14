@@ -110,6 +110,8 @@ class _TarjetaTema extends StatelessWidget {
     final ancho = context.medida(150);
 
     return Semantics(
+      container: true,
+      onTap: onTap,
       button: true,
       selected: elegido,
       label: 'Estilo ${tema.nombre}',

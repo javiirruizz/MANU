@@ -46,7 +46,8 @@ class _LoginPageState extends State<LoginPage> {
   PerfilAcceso? _perfilSeleccionado;
   bool _modoManual = false;
 
-  AudioService get _audioService => _audio ??= widget.audioService ?? AudioService();
+  AudioService get _audioService =>
+      _audio ??= widget.audioService ?? AudioService();
 
   @override
   void initState() {
@@ -451,11 +452,7 @@ class _LoginPageState extends State<LoginPage> {
                       for (var col = 0; col < cols; col++) ...[
                         if (col > 0) SizedBox(width: separacion),
                         Expanded(
-                          child: _celdaAlumno(
-                            visibles,
-                            r * cols + col,
-                            inicio,
-                          ),
+                          child: _celdaAlumno(visibles, r * cols + col, inicio),
                         ),
                       ],
                     ],
@@ -584,7 +581,10 @@ class _LoginPageState extends State<LoginPage> {
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(28),
                       side: p.borderWidth > 0
-                          ? BorderSide(color: p.borderColor, width: p.borderWidth)
+                          ? BorderSide(
+                              color: p.borderColor,
+                              width: p.borderWidth,
+                            )
                           : BorderSide.none,
                     ),
                     child: Padding(
@@ -642,9 +642,8 @@ class _LoginPageState extends State<LoginPage> {
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
                                             style: TextStyle(
-                                              fontSize: context.letra(
-                                                Letra.detalle,
-                                              ) *
+                                              fontSize:
+                                                  context.letra(Letra.detalle) *
                                                   0.82,
                                               color: p.textSoft,
                                             ),
@@ -787,7 +786,10 @@ class _LoginPageState extends State<LoginPage> {
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(28),
                       side: p.borderWidth > 0
-                          ? BorderSide(color: p.borderColor, width: p.borderWidth)
+                          ? BorderSide(
+                              color: p.borderColor,
+                              width: p.borderWidth,
+                            )
                           : BorderSide.none,
                     ),
                     child: Padding(
@@ -1026,10 +1028,7 @@ class _CabeceraSeleccion extends StatelessWidget {
               ],
             ),
           ),
-          _BotonAudioLogin(
-            tooltip: 'Escuchar ayuda',
-            onTap: onEscuchar,
-          ),
+          _BotonAudioLogin(tooltip: 'Escuchar ayuda', onTap: onEscuchar),
           const SizedBox(width: 10),
           OutlinedButton.icon(
             key: const Key('login_boton_manual'),
@@ -1075,6 +1074,8 @@ class _TarjetaAvatarAlumno extends StatelessWidget {
     final fondo = p.acento(indice);
 
     return Semantics(
+      container: true,
+      onTap: onTap,
       button: true,
       label: 'Entrar como ${perfil.nombre}',
       excludeSemantics: true,
@@ -1097,10 +1098,9 @@ class _TarjetaAvatarAlumno extends StatelessWidget {
             ),
             child: LayoutBuilder(
               builder: (context, c) {
-                final sizeAvatar = math.min(
-                  c.maxWidth * 0.72,
-                  c.maxHeight * 0.65,
-                ).clamp(56.0, 160.0);
+                final sizeAvatar = math
+                    .min(c.maxWidth * 0.72, c.maxHeight * 0.65)
+                    .clamp(56.0, 160.0);
 
                 return Column(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -1151,6 +1151,8 @@ class _BotonVolver extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     return Semantics(
+      container: true,
+      onTap: onTap,
       button: true,
       label: etiqueta,
       excludeSemantics: true,
@@ -1195,6 +1197,8 @@ class _BotonAudioLogin extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     return Semantics(
+      container: true,
+      onTap: onTap,
       button: true,
       label: tooltip,
       excludeSemantics: true,

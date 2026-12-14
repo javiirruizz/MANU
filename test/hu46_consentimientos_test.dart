@@ -119,7 +119,7 @@ void main() {
 
       await tester.tap(find.text('Solo sin consentimiento de imagen'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Usuario Alumno 1'));
+      await tester.tap(find.bySemanticsLabel('Seleccionar a Usuario Alumno 1'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Revocar a 1 seleccionado(s)'));
       await tester.pumpAndSettle();

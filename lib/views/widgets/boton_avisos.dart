@@ -165,6 +165,8 @@ class _BotonAvisosState extends State<BotonAvisos>
     final quietas = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
 
     return Semantics(
+      container: true,
+      onTap: _abrirBandeja,
       button: true,
       label: sinLeer > 0 ? 'Avisos. Tienes $sinLeer sin leer' : 'Avisos',
       excludeSemantics: true,

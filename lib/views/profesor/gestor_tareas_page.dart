@@ -878,7 +878,8 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
                   child: InkWell(
                     onTap: _seleccionarFecha,
                     borderRadius: BorderRadius.circular(12),
-                    child: Padding(
+                    child: Container(
+                      constraints: const BoxConstraints(minHeight: 48),
                       padding: const EdgeInsets.symmetric(vertical: 8),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
@@ -1332,7 +1333,10 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
               etiqueta('Modalidad de Asignación:'),
               SegmentedButton<TipoAsignacion>(
                 style: SegmentedButton.styleFrom(
-                  selectedBackgroundColor: p.primary,
+                  // Oscurecido lo justo para que el texto blanco se lea (AA)
+                  selectedBackgroundColor: AppTheme.colorLegible(p.primary, [
+                    Colors.white,
+                  ]),
                   selectedForegroundColor: Colors.white,
                 ),
                 segments: const [

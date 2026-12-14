@@ -17,7 +17,10 @@ class SelectorFranja extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(color: context.palette.tabTrack, borderRadius: BorderRadius.circular(14)),
+      decoration: BoxDecoration(
+        color: context.palette.tabTrack,
+        borderRadius: BorderRadius.circular(14),
+      ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -33,9 +36,13 @@ class SelectorFranja extends StatelessWidget {
     final colorTexto = elegida ? Colors.white : p.textDark;
 
     return Semantics(
+      container: true,
+      onTap: () => vm.setFranja(franja),
       button: true,
       selected: elegida,
-      label: franja == FranjaDia.tarde ? 'Tarde, mi tiempo libre' : franja.nombre,
+      label: franja == FranjaDia.tarde
+          ? 'Tarde, mi tiempo libre'
+          : franja.nombre,
       excludeSemantics: true,
       child: Material(
         color: elegida ? p.primary : Colors.transparent,
@@ -47,9 +54,22 @@ class SelectorFranja extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
             child: Row(
               children: [
-                PictogramaImagen(consulta: franja.pictograma, size: context.medida(44), iconoReserva: franja == FranjaDia.manana ? Icons.wb_sunny_outlined : Icons.nights_stay_outlined),
+                PictogramaImagen(
+                  consulta: franja.pictograma,
+                  size: context.medida(44),
+                  iconoReserva: franja == FranjaDia.manana
+                      ? Icons.wb_sunny_outlined
+                      : Icons.nights_stay_outlined,
+                ),
                 const SizedBox(width: 10),
-                Text(franja.nombre, style: TextStyle(fontSize: context.letra(Letra.destacado), fontWeight: FontWeight.w800, color: colorTexto)),
+                Text(
+                  franja.nombre,
+                  style: TextStyle(
+                    fontSize: context.letra(Letra.destacado),
+                    fontWeight: FontWeight.w800,
+                    color: colorTexto,
+                  ),
+                ),
               ],
             ),
           ),

@@ -86,6 +86,8 @@ class _BotonTiempoLibreState extends State<BotonTiempoLibre> {
   Widget _dibujar(BuildContext context, int pendientes) {
     final p = context.palette;
     return Semantics(
+      container: true,
+      onTap: _abrir,
       button: true,
       label: pendientes > 0
           ? 'Mi tiempo libre. Tienes $pendientes pendientes de contestar'

@@ -42,7 +42,7 @@ class ProgresoFamiliarPage extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
-                        color: p.primary,
+                        color: AppTheme.colorLegible(p.primary, [p.cardTint]),
                       ),
                     ),
                   ),

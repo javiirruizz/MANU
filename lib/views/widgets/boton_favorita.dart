@@ -30,7 +30,13 @@ class BotonFavorita extends StatelessWidget {
               Icon(Icons.favorite, color: Colors.white, size: letra * 1.6),
               const SizedBox(width: 12),
               Expanded(
-                child: Text(AgendaViewModel.textoLimiteFavoritas, style: TextStyle(fontSize: letra, fontWeight: FontWeight.w700)),
+                child: Text(
+                  AgendaViewModel.textoLimiteFavoritas,
+                  style: TextStyle(
+                    fontSize: letra,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ),
             ],
           ),
@@ -44,16 +50,13 @@ class BotonFavorita extends StatelessWidget {
     final favorita = vm.esFavorita(tarea);
     final etiqueta = favorita ? 'Quitar de favoritas' : 'Añadir a favoritas';
 
-    return Semantics(
-      button: true,
-      label: etiqueta,
-      child: IconButton(
-        tooltip: etiqueta,
-        onPressed: () => _pulsar(context),
-        iconSize: context.medida(40),
-        color: context.palette.primary,
-        icon: Icon(favorita ? Icons.favorite : Icons.favorite_border),
-      ),
+    // El tooltip ya le da nombre al botón para el lector de pantalla
+    return IconButton(
+      tooltip: etiqueta,
+      onPressed: () => _pulsar(context),
+      iconSize: context.medida(40),
+      color: context.palette.primary,
+      icon: Icon(favorita ? Icons.favorite : Icons.favorite_border),
     );
   }
 }

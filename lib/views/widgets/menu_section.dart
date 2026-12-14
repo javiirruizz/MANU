@@ -144,15 +144,18 @@ class _MealTile extends StatelessWidget {
             final picto = tieneUrlManual
                 ? ClipRRect(
                     borderRadius: BorderRadius.circular(10),
-                    child: Image.network(
-                      plato.pictogramaUrl!,
-                      width: lado,
-                      height: lado,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => PictogramaImagen(
-                        consulta: plato.nombre,
-                        size: lado,
-                        iconoReserva: iconoReserva,
+                    // El nombre del plato ya va escrito al lado
+                    child: ExcludeSemantics(
+                      child: Image.network(
+                        plato.pictogramaUrl!,
+                        width: lado,
+                        height: lado,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => PictogramaImagen(
+                          consulta: plato.nombre,
+                          size: lado,
+                          iconoReserva: iconoReserva,
+                        ),
                       ),
                     ),
                   )

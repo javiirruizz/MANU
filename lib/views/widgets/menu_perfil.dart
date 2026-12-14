@@ -28,6 +28,8 @@ class BotonPerfil extends StatelessWidget {
     final nombre = usuario.nombre.trim().split(' ').first;
 
     return Semantics(
+      container: true,
+      onTap: () => mostrarMenuPerfil(context),
       button: true,
       label: 'Mi espacio',
       excludeSemantics: true,
@@ -272,6 +274,8 @@ class _BotonOpcion extends StatelessWidget {
     final p = context.palette;
     final lado = context.medida(150);
     return Semantics(
+      container: true,
+      onTap: opcion.onTap,
       button: true,
       label: opcion.texto,
       excludeSemantics: true,

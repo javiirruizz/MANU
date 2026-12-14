@@ -477,6 +477,8 @@ class _BotonSemaforoRespuesta extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
+      container: true,
+      onTap: habilitado ? onTap : null,
       button: true,
       enabled: habilitado,
       label: etiquetaSemantica,

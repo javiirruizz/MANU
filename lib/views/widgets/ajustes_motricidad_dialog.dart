@@ -214,6 +214,7 @@ class _OpcionAjuste extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     return Semantics(
+      onTap: onTap,
       container: true,
       button: true,
       selected: elegida,
