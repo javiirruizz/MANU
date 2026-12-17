@@ -279,9 +279,8 @@ class _LoginPageState extends State<LoginPage> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _CabeceraSeleccion(
-          subtitulo: _eligiendoClase
-              ? '¿De qué clase eres? Pulsa tu animal'
-              : '¿Quién eres? Pulsa tu avatar',
+          // Al elegir clase la pregunta va grande encima de los animales
+          subtitulo: _eligiendoClase ? null : '¿Quién eres? Pulsa tu avatar',
           onEscuchar: () => _audioService.leerTexto(
             _eligiendoClase
                 ? '¿De qué clase eres? Pulsa el animal de tu clase.'
@@ -1038,7 +1037,7 @@ class _LoginPageState extends State<LoginPage> {
 
 class _CabeceraSeleccion extends StatelessWidget {
   const _CabeceraSeleccion({
-    required this.subtitulo,
+    this.subtitulo,
     required this.onEscuchar,
     required this.onAccesoManual,
     this.claseActual,
@@ -1046,7 +1045,7 @@ class _CabeceraSeleccion extends StatelessWidget {
     this.onCambiarClase,
   });
 
-  final String subtitulo;
+  final String? subtitulo;
   final Clase? claseActual;
   final bool sinClase;
   final VoidCallback? onCambiarClase;
@@ -1090,16 +1089,17 @@ class _CabeceraSeleccion extends StatelessWidget {
                     height: 1.1,
                   ),
                 ),
-                Text(
-                  subtitulo,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: context.letra(Letra.detalle) * 0.9,
-                    fontWeight: FontWeight.w600,
-                    color: p.textSoft,
+                if (subtitulo != null)
+                  Text(
+                    subtitulo!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: context.letra(Letra.detalle) * 0.9,
+                      fontWeight: FontWeight.w600,
+                      color: p.textSoft,
+                    ),
                   ),
-                ),
               ],
             ),
           ),
@@ -1347,27 +1347,51 @@ class _GridClases extends StatelessWidget {
       builder: (context, c) {
         const sep = 18.0;
         final n = tarjetas.length;
-        // Todas a la vista si caben: hasta 4 por fila
+        // Hasta 4 por fila; con muchas clases se pasa a otra fila (y si no
+        // caben, se baja con el dedo)
         final cols = math.min(n, 4);
-        final filas = (n / cols).ceil();
-        final ancho = (c.maxWidth - sep * (cols - 1)) / cols;
-        final alto = math.max(
-          context.medida(160),
-          (c.maxHeight - sep * (filas - 1)) / filas,
+        final ancho = math.min(
+          (c.maxWidth - sep * (cols - 1)) / cols,
+          context.medida(250),
         );
+        final alto = math.min(ancho * 1.05, context.medida(260));
         return SingleChildScrollView(
-          child: Wrap(
-            spacing: sep,
-            runSpacing: sep,
-            alignment: WrapAlignment.center,
-            children: [
-              for (final t in tarjetas)
-                SizedBox(
-                  width: ancho,
-                  height: math.min(alto, ancho * 1.1),
-                  child: t,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: c.maxHeight),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  '¿De qué clase eres?',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: context.letra(Letra.titulo) * 1.15,
+                    fontWeight: FontWeight.w800,
+                    color: p.textDark,
+                  ),
                 ),
-            ],
+                const SizedBox(height: 4),
+                Text(
+                  'Pulsa el animal de tu clase',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: context.letra(Letra.normal),
+                    fontWeight: FontWeight.w600,
+                    color: p.textSoft,
+                  ),
+                ),
+                const SizedBox(height: 28),
+                Wrap(
+                  spacing: sep,
+                  runSpacing: sep,
+                  alignment: WrapAlignment.center,
+                  children: [
+                    for (final t in tarjetas)
+                      SizedBox(width: ancho, height: alto, child: t),
+                  ],
+                ),
+              ],
+            ),
           ),
         );
       },

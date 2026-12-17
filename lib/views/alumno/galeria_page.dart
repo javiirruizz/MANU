@@ -194,7 +194,7 @@ class _GaleriaPageState extends State<GaleriaPage> {
                       alAbrir: _abrir,
                       mostrarCandado: true,
                       vacio:
-                          'Todavía no tienes fotos.\nSúbelas al terminar un plan de tiempo libre.',
+                          'Todavía no tienes fotos.\nPulsa «Subir una foto» o súbelas desde un plan de la tarde.',
                     ),
                     _RejillaFotos(
                       fotos: _etiquetado,

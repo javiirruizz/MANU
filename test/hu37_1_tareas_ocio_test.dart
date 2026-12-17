@@ -505,12 +505,16 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 400));
         expect(find.text('Ya lo he hecho'), findsOneWidget);
+        expect(find.text('Subir fotos'), findsOneWidget);
         expect(find.text('Cambiar'), findsOneWidget);
         expect(find.text('Borrar'), findsOneWidget);
         await tester.tap(find.text('Ya lo he hecho'));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 400));
         expect(find.text('¿Cómo te has sentido?'), findsNothing);
+        expect(find.text('Todavía no lo he hecho'), findsOneWidget);
+        await tester.tap(find.byKey(const Key('plan_volver')));
+        await tester.pump();
 
         // Mis amigos se abre en la caja
         await tester.tap(find.text('Mis amigos'));
@@ -665,7 +669,8 @@ void main() {
         await tester.tap(find.text('Editar'));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));
-        expect(find.byType(Dialog), findsNothing);
+        // Sale como ventana encima (igual que Nueva tarea), sin scroll
+        expect(find.byType(Dialog), findsOneWidget);
         expect(find.byType(SingleChildScrollView), findsNothing);
 
         await tester.enterText(find.byType(TextField).first, 'Ir al cine');
@@ -754,7 +759,8 @@ void main() {
         await tester.tap(find.text('Nueva actividad'));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));
-        expect(find.byType(Dialog), findsNothing);
+        // Sale como ventana encima (igual que Nueva tarea), sin scroll
+        expect(find.byType(Dialog), findsOneWidget);
         expect(find.byType(SingleChildScrollView), findsNothing);
 
         // Selector horario inline sin popups (saltos de 15 min)
@@ -762,7 +768,8 @@ void main() {
         await tester.pump();
         expect(find.text('16:15'), findsOneWidget);
         expect(find.text('17:15'), findsOneWidget);
-        expect(find.byType(Dialog), findsNothing);
+        // Sin otra ventana encima: solo la de la actividad
+        expect(find.byType(Dialog), findsOneWidget);
 
         await tester.pumpWidget(const SizedBox());
       },

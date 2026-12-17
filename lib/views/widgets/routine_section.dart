@@ -50,6 +50,9 @@ class _RoutineSectionState extends State<RoutineSection> {
   /// Por la tarde: se están viendo los amigos en vez de las actividades.
   bool _verAmigos = false;
 
+  /// Por la tarde: plan de tiempo libre abierto en la caja (con sus opciones).
+  String? _planAbierto;
+
   /// Filtro y franja (mañana o tarde) para los que ya se ha saltado a la
   /// página de la tarea actual.
   String? _filtroColocado;
@@ -129,6 +132,9 @@ class _RoutineSectionState extends State<RoutineSection> {
         vm.tiempoLibreHabilitado &&
         vm.franja == FranjaDia.tarde;
     final verAmigos = tardeLibre && _verAmigos && _abierta == null;
+    final planAbierto = tardeLibre && _planAbierto != null
+        ? vm.tareaPorId(_planAbierto!)
+        : null;
 
     final puedeCrear =
         usuario != null &&
@@ -136,7 +142,18 @@ class _RoutineSectionState extends State<RoutineSection> {
         usuario.tienePermiso(PermisoUsuario.crearTareasPropias);
 
     final principal = Expanded(
-      child: verAmigos
+      child: planAbierto != null && !verAmigos
+          ? PlanAbierto(
+              key: ValueKey('plan-${planAbierto.id}'),
+              yo: usuario!,
+              plan: planAbierto,
+              tareas: vm.tareaRepository,
+              tareasDelDia: vm.tasks,
+              hecha: vm.esCompletada(planAbierto),
+              onCambiarHecha: () => vm.toggleTask(planAbierto.id),
+              onCerrar: () => setState(() => _planAbierto = null),
+            )
+          : verAmigos
           ? MiTiempoLibrePage(
               key: ValueKey('amigos-${usuario.id}'),
               yo: usuario,
@@ -192,6 +209,7 @@ class _RoutineSectionState extends State<RoutineSection> {
                     seleccionado: _verAmigos,
                     onTap: () => setState(() {
                       _verAmigos = !_verAmigos;
+                      _planAbierto = null;
                       _abierta = null;
                     }),
                   )
@@ -423,15 +441,10 @@ class _RoutineSectionState extends State<RoutineSection> {
           : () => _alPulsarHecha(vm, t),
       pasosHechos: esPlan ? 0 : t.numPasosHechos(vm.alumnoId),
       onAbrir: esPlan
-          ? () => mostrarOpcionesPlan(
-              context,
-              yo: yo,
-              plan: t,
-              tareas: vm.tareaRepository,
-              tareasDelDia: vm.tasks,
-              hecha: vm.esCompletada(t),
-              onCambiarHecha: () => vm.toggleTask(t.id),
-            )
+          ? () => setState(() {
+              _planAbierto = t.id;
+              _verAmigos = false;
+            })
           : tienePropuestaPendiente
           ? () => mostrarPropuestaPlanBDialog(
               context,

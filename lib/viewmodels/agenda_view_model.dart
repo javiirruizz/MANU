@@ -140,8 +140,11 @@ class AgendaViewModel extends ChangeNotifier {
   String get reminder => _reminder;
   String? get error => _error;
 
-  int get totalCount => _tareas.length;
-  int get completedCount => _tareas.where(esCompletada).length;
+  // Con Mi tiempo libre se cuentan solo las de la parte del día que se ve
+  // (por la tarde, sus actividades; no las del cole)
+  int get totalCount => _tareas.where(_esDeLaFranja).length;
+  int get completedCount =>
+      _tareas.where(_esDeLaFranja).where(esCompletada).length;
 
   FiltroTareas get filtro => _filtro;
   bool get dayCompleted => _dayCompleted;

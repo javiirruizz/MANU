@@ -29,15 +29,24 @@ Future<bool?> mostrarTareaOcio(
     vm != null || (alumno != null && tareaRepository != null),
     'Indica vm o alumno + tareaRepository para guardar la actividad.',
   );
-  return Navigator.of(context).push<bool>(
-    MaterialPageRoute(
-      builder: (_) => TareaOcioPage(
-        vm: vm,
-        alumno: alumno,
-        tareaRepository: tareaRepository,
-        tareasExistentes: tareasExistentes,
-        diaInicial: diaInicial,
-        tareaExistente: tareaExistente,
+  // Sale encima de la agenda, como Nueva tarea, sin abrir otra pantalla
+  final pantalla = MediaQuery.sizeOf(context);
+  return showDialog<bool>(
+    context: context,
+    builder: (ctx) => Dialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
+      clipBehavior: Clip.antiAlias,
+      child: SizedBox(
+        width: math.min(pantalla.width * 0.92, ctx.medida(720)),
+        height: math.min(pantalla.height * 0.9, ctx.medida(820)),
+        child: TareaOcioPage(
+          vm: vm,
+          alumno: alumno,
+          tareaRepository: tareaRepository,
+          tareasExistentes: tareasExistentes,
+          diaInicial: diaInicial,
+          tareaExistente: tareaExistente,
+        ),
       ),
     ),
   );
@@ -176,13 +185,19 @@ class _TareaOcioPageState extends State<TareaOcioPage> {
     setState(() {
       if (inicio) {
         final duracion = math.max(30, _minutos(_fin) - _minutos(_inicio));
-        final nuevoInicio = (_minutos(_inicio) + deltaMinutos).clamp(0, 23 * 60 + 30);
+        final nuevoInicio = (_minutos(_inicio) + deltaMinutos).clamp(
+          0,
+          23 * 60 + 30,
+        );
         _inicio = _deMinutos(nuevoInicio);
         _fin = _deMinutos(math.min(23 * 60 + 45, nuevoInicio + duracion));
         _errorFormulario = null;
       } else {
         final minFin = _minutos(_inicio) + 15;
-        final nuevoFin = (_minutos(_fin) + deltaMinutos).clamp(minFin, 23 * 60 + 45);
+        final nuevoFin = (_minutos(_fin) + deltaMinutos).clamp(
+          minFin,
+          23 * 60 + 45,
+        );
         _fin = _deMinutos(nuevoFin);
         _errorFormulario = null;
       }
@@ -209,12 +224,7 @@ class _TareaOcioPageState extends State<TareaOcioPage> {
       } catch (_) {}
     }
     return [
-      Paso(
-        id: '1',
-        descripcion: nombre,
-        orden: 1,
-        pictogramaId: pictoId,
-      ),
+      Paso(id: '1', descripcion: nombre, orden: 1, pictogramaId: pictoId),
     ];
   }
 
@@ -307,8 +317,9 @@ class _TareaOcioPageState extends State<TareaOcioPage> {
       return 'No tienes acceso al módulo Mi tiempo libre.';
     }
     try {
-      final horario =
-          inicioDt.hour < FranjaDia.horaInicioTarde ? 'mañana' : 'tarde';
+      final horario = inicioDt.hour < FranjaDia.horaInicioTarde
+          ? 'mañana'
+          : 'tarde';
       if (_esEdicion) {
         final actualizada = widget.tareaExistente!.copyWith(
           nombre: nombre,
@@ -421,6 +432,8 @@ class _TareaOcioPageState extends State<TareaOcioPage> {
     return Scaffold(
       backgroundColor: p.background,
       appBar: AppBar(
+        // Es una ventana: se cierra con Cancelar
+        automaticallyImplyLeading: false,
         title: Text(
           _esEdicion
               ? 'Editar actividad de ocio'
@@ -609,7 +622,9 @@ class _TareaOcioPageState extends State<TareaOcioPage> {
                                     onPressed: _guardando
                                         ? null
                                         : _ponerTardeSegura,
-                                    icon: const Icon(Icons.nights_stay_outlined),
+                                    icon: const Icon(
+                                      Icons.nights_stay_outlined,
+                                    ),
                                     label: Text(
                                       'Poner a las 16:00',
                                       style: TextStyle(
@@ -648,8 +663,7 @@ class _TareaOcioPageState extends State<TareaOcioPage> {
                             Expanded(
                               flex: 2,
                               child: FilledButton.icon(
-                                onPressed:
-                                    (_guardando || errorHorario != null)
+                                onPressed: (_guardando || errorHorario != null)
                                     ? null
                                     : _guardar,
                                 icon: _guardando

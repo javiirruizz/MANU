@@ -21,6 +21,7 @@ import '../widgets/pictograma_imagen.dart';
 import '../widgets/routine_section.dart';
 import '../widgets/tarea_ocio_dialog.dart';
 import 'galeria_page.dart';
+import 'subir_foto_page.dart';
 
 /// HU 37.2: espacio de "Mi tiempo libre" para los alumnos con acceso a la red.
 /// - "Mis planes": las tareas de la tarde que se ha creado el propio alumno,
@@ -1341,151 +1342,336 @@ class _ConfirmarBorradoOcioPage extends StatelessWidget {
   }
 }
 
-// ------------------------------------------------- opciones de un plan
+// ------------------------------------------------- un plan abierto
 
-/// Lo que se puede hacer con un plan de la tarde al pulsarlo: marcarlo,
-/// invitar a amigos, cambiarlo o borrarlo. Sin pasos ni valoración.
-Future<void> mostrarOpcionesPlan(
-  BuildContext context, {
-  required Usuario yo,
-  required Tarea plan,
-  required TareaRepository tareas,
-  required List<Tarea> tareasDelDia,
-  required bool hecha,
-  required VoidCallback onCambiarHecha,
-  AmistadRepository? amistades,
-  UsuarioRepository? usuarios,
-  DateTime Function()? ahora,
-}) async {
-  final reloj = ahora ?? DateTime.now;
-  final invitable = AmistadRepository.esPlanInvitable(plan, yo.id, reloj());
-  final propia = plan.esPropiaDeOcio(yo.id);
+/// Un plan de la tarde abierto dentro de la caja de la agenda (como se abren
+/// los pasos de una tarea), con lo que se puede hacer con él. Sin pasos ni
+/// valoración.
+class PlanAbierto extends StatelessWidget {
+  const PlanAbierto({
+    super.key,
+    required this.yo,
+    required this.plan,
+    required this.tareas,
+    required this.tareasDelDia,
+    required this.hecha,
+    required this.onCambiarHecha,
+    required this.onCerrar,
+    this.ahora,
+  });
 
-  final eleccion = await showModalBottomSheet<String>(
-    context: context,
-    showDragHandle: true,
-    builder: (ctx) {
-      final p = ctx.palette;
-      Widget opcion(String valor, IconData icono, String texto, Color color) =>
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 5),
-            child: FilledButton.icon(
-              key: Key('plan_$valor'),
-              onPressed: () => Navigator.of(ctx).pop(valor),
-              icon: Icon(icono, size: 30),
-              style: FilledButton.styleFrom(
-                backgroundColor: color,
-                minimumSize: const Size.fromHeight(64),
-                textStyle: const TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w800,
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
-              ),
-              label: Text(texto),
+  final Usuario yo;
+  final Tarea plan;
+  final TareaRepository tareas;
+  final List<Tarea> tareasDelDia;
+  final bool hecha;
+  final VoidCallback onCambiarHecha;
+  final VoidCallback onCerrar;
+  final DateTime Function()? ahora;
+
+  Future<void> _hacer(BuildContext context, String opcion) async {
+    final avisos = ScaffoldMessenger.of(context);
+    void mensaje(String texto) => avisos.showSnackBar(
+      SnackBar(
+        content: Text(texto, style: const TextStyle(fontSize: 18)),
+        duration: const Duration(seconds: 4),
+      ),
+    );
+
+    switch (opcion) {
+      case 'hecha':
+        onCambiarHecha();
+      case 'fotos':
+        final galeria = GaleriaRepository();
+        bool puede = false;
+        try {
+          puede = await galeria.puedeUsarGaleria(yo);
+        } catch (e) {
+          debugPrint('Galería: $e');
+        }
+        if (!puede) {
+          mensaje('Tu familia aún no ha dado permiso para subir fotos.');
+          return;
+        }
+        if (!context.mounted) return;
+        await Navigator.of(context).push<bool>(
+          MaterialPageRoute(
+            builder: (_) => SubirFotoPage(
+              yo: yo,
+              tareaId: plan.id,
+              tareaNombre: plan.nombre,
+              galeria: galeria,
             ),
-          );
-      return SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+          ),
+        );
+      case 'editar':
+        await mostrarTareaOcio(
+          context,
+          alumno: yo,
+          tareaRepository: tareas,
+          tareasExistentes: tareasDelDia,
+          diaInicial: plan.horaInicio,
+          tareaExistente: plan,
+        );
+      case 'borrar':
+        final seguro = await Navigator.of(context).push<bool>(
+          MaterialPageRoute(
+            builder: (_) => _ConfirmarBorradoOcioPage(plan: plan),
+          ),
+        );
+        if (seguro != true) return;
+        try {
+          await tareas.eliminarTarea(plan.id);
+          mensaje('Actividad borrada.');
+          onCerrar();
+        } catch (e) {
+          debugPrint('No se ha podido borrar el plan: $e');
+          mensaje('No se ha podido borrar la actividad.');
+        }
+      case 'invitar':
+        await _invitarAPlan(
+          context,
+          yo: yo,
+          plan: plan,
+          amistades: AmistadRepository(),
+          usuarios: UsuarioRepository(),
+          mensaje: mensaje,
+        );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final reloj = ahora ?? DateTime.now;
+    final invitable = AmistadRepository.esPlanInvitable(plan, yo.id, reloj());
+    final propia = plan.esPropiaDeOcio(yo.id);
+    final url = plan.pictogramas.isNotEmpty
+        ? plan.pictogramas.first.urlResuelta
+        : null;
+
+    // Colores pastel y pictogramas (no iconos), como el resto de la agenda
+    final opciones = <_OpcionPlan>[
+      _OpcionPlan(
+        'hecha',
+        hecha ? 'repetir' : 'terminado',
+        hecha ? Icons.undo_rounded : Icons.check_rounded,
+        hecha ? 'Todavía no lo he hecho' : 'Ya lo he hecho',
+        const Color(0xFFC8E6C9),
+      ),
+      if (invitable)
+        const _OpcionPlan(
+          'invitar',
+          'invitar',
+          Icons.send_rounded,
+          'Invitar a amigos',
+          Color(0xFFF8BBD0),
+        ),
+      const _OpcionPlan(
+        'fotos',
+        'hacer fotos',
+        Icons.add_photo_alternate_rounded,
+        'Subir fotos',
+        Color(0xFFBBDEFB),
+      ),
+      if (propia)
+        const _OpcionPlan(
+          'editar',
+          'cambiar',
+          Icons.edit_rounded,
+          'Cambiar',
+          Color(0xFFFFE0B2),
+        ),
+      if (propia)
+        const _OpcionPlan(
+          'borrar',
+          'borrar',
+          Icons.delete_rounded,
+          'Borrar',
+          Color(0xFFFFCDD2),
+        ),
+    ];
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: p.surface,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
             children: [
-              Text(
-                plan.nombre,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: ctx.letra(Letra.destacado),
-                  fontWeight: FontWeight.w800,
-                  color: p.textDark,
+              FilledButton.tonalIcon(
+                key: const Key('plan_volver'),
+                onPressed: onCerrar,
+                icon: const Icon(Icons.arrow_back_rounded, size: 28),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(0, 60),
+                  textStyle: const TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                label: const Text('Volver'),
+              ),
+              const SizedBox(width: 16),
+              if (url != null) ...[
+                PictogramaImagen(
+                  url: url,
+                  size: context.medida(64),
+                  iconoReserva: Icons.event_available_rounded,
+                ),
+                const SizedBox(width: 12),
+              ],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      plan.nombre,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: context.letra(Letra.destacado),
+                        fontWeight: FontWeight.w800,
+                        color: p.textDark,
+                      ),
+                    ),
+                    Text(
+                      [
+                        plan.tramoHorario,
+                        if (plan.lugar.isNotEmpty &&
+                            plan.lugar != Tarea.aulaTiempoLibre)
+                          plan.lugar,
+                      ].join(' · '),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: context.letra(Letra.detalle),
+                        color: p.textSoft,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              Text(
-                plan.tramoHorario,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: ctx.letra(Letra.detalle),
-                  color: p.textSoft,
-                ),
-              ),
-              const SizedBox(height: 12),
-              opcion(
-                'hecha',
-                hecha ? Icons.undo_rounded : Icons.check_rounded,
-                hecha ? 'Todavía no lo he hecho' : 'Ya lo he hecho',
-                p.greenDark,
-              ),
-              if (invitable)
-                opcion(
-                  'invitar',
-                  Icons.send_rounded,
-                  'Invitar a amigos',
-                  p.primary,
-                ),
-              if (propia)
-                opcion('editar', Icons.edit_rounded, 'Cambiar', p.orange),
-              if (propia)
-                opcion(
-                  'borrar',
-                  Icons.delete_rounded,
-                  'Borrar',
-                  Colors.red.shade700,
-                ),
             ],
           ),
-        ),
-      );
-    },
-  );
-  if (eleccion == null || !context.mounted) return;
+          const SizedBox(height: 16),
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, c) {
+                const sep = 14.0;
+                final cols = opciones.length <= 3 ? opciones.length : 3;
+                final filas = (opciones.length / cols).ceil();
+                final ancho = (c.maxWidth - sep * (cols - 1)) / cols;
+                final alto = math.min(
+                  (c.maxHeight - sep * (filas - 1)) / filas,
+                  context.medida(200),
+                );
+                return Wrap(
+                  spacing: sep,
+                  runSpacing: sep,
+                  alignment: WrapAlignment.center,
+                  children: [
+                    for (final o in opciones)
+                      SizedBox(
+                        width: ancho,
+                        height: alto,
+                        child: _BotonOpcionPlan(
+                          opcion: o,
+                          onTap: () => _hacer(context, o.valor),
+                        ),
+                      ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
 
-  final avisos = ScaffoldMessenger.of(context);
-  void mensaje(String texto) => avisos.showSnackBar(
-    SnackBar(
-      content: Text(texto, style: const TextStyle(fontSize: 18)),
-      duration: const Duration(seconds: 4),
-    ),
+class _OpcionPlan {
+  const _OpcionPlan(
+    this.valor,
+    this.pictograma,
+    this.icono,
+    this.texto,
+    this.color,
   );
+  final String valor;
 
-  switch (eleccion) {
-    case 'hecha':
-      onCambiarHecha();
-    case 'editar':
-      await mostrarTareaOcio(
-        context,
-        alumno: yo,
-        tareaRepository: tareas,
-        tareasExistentes: tareasDelDia,
-        diaInicial: plan.horaInicio,
-        tareaExistente: plan,
-      );
-    case 'borrar':
-      final seguro = await Navigator.of(context).push<bool>(
-        MaterialPageRoute(
-          builder: (_) => _ConfirmarBorradoOcioPage(plan: plan),
+  /// Palabra para buscar el pictograma de ARASAAC (el icono, si no llega).
+  final String pictograma;
+  final IconData icono;
+  final String texto;
+  final Color color;
+}
+
+class _BotonOpcionPlan extends StatelessWidget {
+  const _BotonOpcionPlan({required this.opcion, required this.onTap});
+
+  final _OpcionPlan opcion;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      container: true,
+      button: true,
+      onTap: onTap,
+      label: opcion.texto,
+      excludeSemantics: true,
+      child: Material(
+        color: opcion.color,
+        borderRadius: BorderRadius.circular(20),
+        child: InkWell(
+          key: Key('plan_${opcion.valor}'),
+          borderRadius: BorderRadius.circular(20),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(10),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Flexible(
+                  child: FittedBox(
+                    child: Container(
+                      padding: const EdgeInsets.all(6),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: PictogramaImagen(
+                        consulta: opcion.pictograma,
+                        size: 84,
+                        iconoReserva: opcion.icono,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    opcion.texto,
+                    style: TextStyle(
+                      fontSize: context.letra(Letra.normal),
+                      fontWeight: FontWeight.w800,
+                      color: context.palette.textDark,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
-      );
-      if (seguro != true) return;
-      try {
-        await tareas.eliminarTarea(plan.id);
-        mensaje('Actividad borrada.');
-      } catch (e) {
-        debugPrint('No se ha podido borrar el plan: $e');
-        mensaje('No se ha podido borrar la actividad.');
-      }
-    case 'invitar':
-      if (!context.mounted) return;
-      await _invitarAPlan(
-        context,
-        yo: yo,
-        plan: plan,
-        amistades: amistades ?? AmistadRepository(),
-        usuarios: usuarios ?? UsuarioRepository(),
-        mensaje: mensaje,
-      );
+      ),
+    );
   }
 }
 
