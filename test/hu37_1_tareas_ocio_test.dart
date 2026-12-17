@@ -469,11 +469,12 @@ void main() {
           await tester.pump();
           await tester.pump(const Duration(milliseconds: 300));
         }
-        // Sin Nueva tarea, Menú ni Día completado: todo es tiempo libre
-        expect(find.text('Día completado'), findsNothing);
+        // Por la tarde: Nueva actividad, Mis amigos y Día completado
+        expect(find.text('Día completado'), findsOneWidget);
+        expect(find.text('Mis amigos'), findsOneWidget);
+        expect(find.text('Menú del comedor'), findsNothing);
         expect(find.text('Mi galería'), findsOneWidget);
 
-        expect(find.byType(MiTiempoLibrePage), findsOneWidget);
         await tester.tap(find.text('Nueva actividad'));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));
@@ -486,7 +487,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 100));
         await tester.pump(const Duration(milliseconds: 400));
 
-        // Queda guardada y visible en Mi tiempo libre
+        // Queda guardada y sale como tarjeta en la tarde
         expect(find.text('Ir al parque'), findsOneWidget);
         expect(
           repo.tareas.any(
@@ -497,9 +498,20 @@ void main() {
         );
 
         // La tarea escolar de la mañana no sale en la tarde
-        expect(find.byType(MiTiempoLibrePage), findsOneWidget);
-        expect(find.text('Ir al parque'), findsOneWidget);
         expect(find.text('Asamblea escolar'), findsNothing);
+
+        // Mis amigos se abre en la caja y se puede invitar a ese plan
+        await tester.tap(find.text('Mis amigos'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(find.byType(MiTiempoLibrePage), findsOneWidget);
+        expect(find.text('Invitar a mis planes'), findsOneWidget);
+
+        // Al pulsarlo otra vez se vuelve a las actividades
+        await tester.tap(find.text('Mis amigos'));
+        await tester.pump();
+        expect(find.byType(MiTiempoLibrePage), findsNothing);
+        expect(find.text('Ir al parque'), findsOneWidget);
 
         await tester.pumpWidget(const SizedBox());
       },

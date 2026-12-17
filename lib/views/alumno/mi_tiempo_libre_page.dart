@@ -38,6 +38,7 @@ class MiTiempoLibrePage extends StatefulWidget {
     this.galeria,
     this.ahora,
     this.incrustada = false,
+    this.soloAmigos = false,
   });
 
   final Usuario yo;
@@ -45,6 +46,10 @@ class MiTiempoLibrePage extends StatefulWidget {
   /// Dentro de la agenda (la tarde del alumno): sin barra de arriba, solo
   /// las pestañas y su contenido en una caja que ocupa todo el sitio.
   final bool incrustada;
+
+  /// Con [incrustada]: solo los amigos (la tarde de la agenda ya enseña las
+  /// actividades como tarjetas).
+  final bool soloAmigos;
 
   /// Solo para pruebas: repositorios y reloj alternativos.
   final AmistadRepository? amistades;
@@ -65,8 +70,7 @@ class _MiTiempoLibrePageState extends State<MiTiempoLibrePage> {
   late final UsuarioRepository _usuariosRepo =
       widget.usuarios ?? UsuarioRepository();
   late final TareaRepository _tareasRepo = widget.tareas ?? TareaRepository();
-  late final GaleriaRepository _galeria =
-      widget.galeria ?? GaleriaRepository();
+  late final GaleriaRepository _galeria = widget.galeria ?? GaleriaRepository();
   late final DateTime Function() _ahora = widget.ahora ?? DateTime.now;
 
   final List<StreamSubscription<dynamic>> _subs = [];
@@ -331,6 +335,17 @@ class _MiTiempoLibrePageState extends State<MiTiempoLibrePage> {
     );
 
     // En la tarde de la agenda: una caja con las pestañas, sin barra
+    if (widget.incrustada && widget.soloAmigos) {
+      return Container(
+        decoration: BoxDecoration(
+          color: p.surface,
+          borderRadius: BorderRadius.circular(20),
+        ),
+        clipBehavior: Clip.antiAlias,
+        padding: const EdgeInsets.all(16),
+        child: _pestanaAmigos(p),
+      );
+    }
     if (widget.incrustada) {
       return DefaultTabController(
         length: 2,
@@ -539,10 +554,12 @@ class _MiTiempoLibrePageState extends State<MiTiempoLibrePage> {
       propio: propio,
       invitaciones: _enviadas.where((v) => v.tareaId == plan.id).toList(),
       onInvitar: propio ? () => _invitar(plan) : null,
-      onEditar:
-          plan.esPropiaDeOcio(_yo.id) ? () => _abrirFormularioOcio(plan) : null,
-      onBorrar:
-          plan.esPropiaDeOcio(_yo.id) ? () => _confirmarBorrado(plan) : null,
+      onEditar: plan.esPropiaDeOcio(_yo.id)
+          ? () => _abrirFormularioOcio(plan)
+          : null,
+      onBorrar: plan.esPropiaDeOcio(_yo.id)
+          ? () => _confirmarBorrado(plan)
+          : null,
       onResponderAlternativa: _responderAlternativa,
     );
   }
@@ -569,6 +586,10 @@ class _MiTiempoLibrePageState extends State<MiTiempoLibrePage> {
       return s.estaRechazada && s.destinatarioId == _yo.id;
     }).toList();
 
+    final ahora = _ahora();
+    final misPlanes = _tareas
+        .where((t) => AmistadRepository.esPlanInvitable(t, _yo.id, ahora))
+        .toList();
     final altoTitulo = context.letra(Letra.destacado) * 1.5 + 18;
     final altoNota = context.letra(Letra.detalle) * 1.6 + 8;
     final altoFila = math.max(context.medida(60), 56.0) + 34;
@@ -615,27 +636,57 @@ class _MiTiempoLibrePageState extends State<MiTiempoLibrePage> {
             ),
           ),
       ],
-      fila(
-        _FilaPersona(
-          nombre: 'Mi galería',
-          icono: Icons.photo_library_rounded,
-          etiqueta: 'Mis fotos privadas y compartidas',
-          acciones: [
-            FilledButton.icon(
-              onPressed: _abrirMiGaleria,
-              icon: const Icon(Icons.photo_library_rounded),
-              style: FilledButton.styleFrom(
-                minimumSize: const Size(0, 56),
-                textStyle: const TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w800,
-                ),
+      // Invitar a amigos a mis planes (desde la agenda, aquí dentro)
+      if (widget.soloAmigos) ...[
+        titulo('Invitar a mis planes'),
+        if (misPlanes.isEmpty)
+          nota('Crea una actividad y aquí podrás invitar a tus amigos.')
+        else
+          for (final plan in misPlanes)
+            fila(
+              _FilaPersona(
+                nombre: plan.nombre,
+                icono: Icons.event_available_rounded,
+                etiqueta: plan.tramoHorario,
+                acciones: [
+                  FilledButton.icon(
+                    onPressed: () => _invitar(plan),
+                    icon: const Icon(Icons.send_rounded),
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(0, 56),
+                      textStyle: const TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    label: const Text('Invitar'),
+                  ),
+                ],
               ),
-              label: const Text('Ver'),
             ),
-          ],
+      ],
+      if (!widget.incrustada)
+        fila(
+          _FilaPersona(
+            nombre: 'Mi galería',
+            icono: Icons.photo_library_rounded,
+            etiqueta: 'Mis fotos privadas y compartidas',
+            acciones: [
+              FilledButton.icon(
+                onPressed: _abrirMiGaleria,
+                icon: const Icon(Icons.photo_library_rounded),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(0, 56),
+                  textStyle: const TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                label: const Text('Ver'),
+              ),
+            ],
+          ),
         ),
-      ),
       titulo('Mis amigos (${amigos.length})'),
       if (amigos.isEmpty)
         nota('Todavía no tienes amigos. Pide la amistad a alguien.')
@@ -734,10 +785,7 @@ class _Vacio extends StatelessWidget {
                 color: p.textSoft,
               ),
             ),
-            if (accion != null) ...[
-              const SizedBox(height: 16),
-              accion!,
-            ],
+            if (accion != null) ...[const SizedBox(height: 16), accion!],
           ],
         ),
       ),

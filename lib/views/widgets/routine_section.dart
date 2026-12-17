@@ -47,6 +47,9 @@ class _RoutineSectionState extends State<RoutineSection> {
   /// Tarea abierta (con sus pasos) dentro del recuadro, o null.
   String? _abierta;
 
+  /// Por la tarde: se están viendo los amigos en vez de las actividades.
+  bool _verAmigos = false;
+
   /// Filtro y franja (mañana o tarde) para los que ya se ha saltado a la
   /// página de la tarea actual.
   String? _filtroColocado;
@@ -119,18 +122,13 @@ class _RoutineSectionState extends State<RoutineSection> {
       });
     }
 
-    // La tarde del alumno con acceso es su tiempo libre: ocupa todo el sitio,
-    // sin Nueva tarea, Menú ni Día completado
-    if (usuario != null &&
+    // La tarde del alumno con acceso es su tiempo libre: sus actividades
+    // salen como tarjetas y a la derecha están sus botones (y sus amigos)
+    final tardeLibre =
+        usuario != null &&
         vm.tiempoLibreHabilitado &&
-        vm.franja == FranjaDia.tarde) {
-      return MiTiempoLibrePage(
-        key: ValueKey('tiempo-libre-${usuario.id}'),
-        yo: usuario,
-        tareas: vm.tareaRepository,
-        incrustada: true,
-      );
-    }
+        vm.franja == FranjaDia.tarde;
+    final verAmigos = tardeLibre && _verAmigos && _abierta == null;
 
     final puedeCrear =
         usuario != null &&
@@ -138,7 +136,15 @@ class _RoutineSectionState extends State<RoutineSection> {
         usuario.tienePermiso(PermisoUsuario.crearTareasPropias);
 
     final principal = Expanded(
-      child: _abierta != null
+      child: verAmigos
+          ? MiTiempoLibrePage(
+              key: ValueKey('amigos-${usuario.id}'),
+              yo: usuario,
+              tareas: vm.tareaRepository,
+              incrustada: true,
+              soloAmigos: true,
+            )
+          : _abierta != null
           ? TareaDetalle(
               key: ValueKey(_abierta),
               tareaId: _abierta!,
@@ -159,14 +165,13 @@ class _RoutineSectionState extends State<RoutineSection> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (puedeCrear) ...[
+          if (puedeCrear || tardeLibre) ...[
             Expanded(
               child: _BotonLateral(
                 icono: Icons.add_rounded,
-                texto: 'Nueva tarea',
+                texto: tardeLibre ? 'Nueva actividad' : 'Nueva tarea',
                 fondo: p.badge,
-                onTap: () =>
-                    vm.tiempoLibreHabilitado && vm.franja == FranjaDia.tarde
+                onTap: () => tardeLibre
                     ? mostrarTareaOcio(context, vm: vm, diaInicial: vm.hoy)
                     : mostrarCrearTarea(
                         context,
@@ -178,13 +183,25 @@ class _RoutineSectionState extends State<RoutineSection> {
             const SizedBox(height: 12),
           ],
           Expanded(
-            child: _BotonLateral(
-              icono: Icons.restaurant,
-              pictograma: 'comedor',
-              texto: 'Menú del comedor',
-              fondo: const Color(0xFFFFE9C7),
-              onTap: () => mostrarMenuComedor(context),
-            ),
+            child: tardeLibre
+                ? _BotonLateral(
+                    icono: Icons.groups_rounded,
+                    texto: 'Mis amigos',
+                    fondo: _verAmigos ? p.orangeSoft : const Color(0xFFFFE9C7),
+                    colorIcono: p.orange,
+                    seleccionado: _verAmigos,
+                    onTap: () => setState(() {
+                      _verAmigos = !_verAmigos;
+                      _abierta = null;
+                    }),
+                  )
+                : _BotonLateral(
+                    icono: Icons.restaurant,
+                    pictograma: 'comedor',
+                    texto: 'Menú del comedor',
+                    fondo: const Color(0xFFFFE9C7),
+                    onTap: () => mostrarMenuComedor(context),
+                  ),
           ),
           const SizedBox(height: 12),
           Expanded(
@@ -244,7 +261,7 @@ class _RoutineSectionState extends State<RoutineSection> {
       return Center(
         child: Text(
           esTiempoLibre
-              ? 'Esta tarde es tu tiempo libre.'
+              ? 'Esta tarde es tu tiempo libre.\nPulsa «Nueva actividad» para apuntar un plan.'
               : _vacios[vm.filtro]!,
           textAlign: TextAlign.center,
           style: TextStyle(
@@ -415,6 +432,7 @@ class _BotonLateral extends StatelessWidget {
     required this.fondo,
     required this.onTap,
     this.colorIcono,
+    this.seleccionado = false,
   });
 
   final IconData icono;
@@ -424,6 +442,9 @@ class _BotonLateral extends StatelessWidget {
   final Color? colorIcono;
   final VoidCallback onTap;
 
+  /// Marcado (más sombreado y con borde) mientras se está en esa parte.
+  final bool seleccionado;
+
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
@@ -431,11 +452,18 @@ class _BotonLateral extends StatelessWidget {
       container: true,
       onTap: onTap,
       button: true,
+      selected: seleccionado,
       label: texto,
       excludeSemantics: true,
       child: Material(
         color: fondo,
-        borderRadius: BorderRadius.circular(18),
+        elevation: seleccionado ? 6 : 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: seleccionado
+              ? BorderSide(color: p.orange, width: 4)
+              : BorderSide.none,
+        ),
         child: InkWell(
           borderRadius: BorderRadius.circular(18),
           onTap: onTap,
