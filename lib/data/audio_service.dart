@@ -1,21 +1,41 @@
-import 'package:flutter_tts/flutter_tts.dart';
 import 'package:audioplayers/audioplayers.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_tts/flutter_tts.dart';
 
 class AudioService {
   FlutterTts? _tts;
+  Future<FlutterTts>? _ttsFuture;
   AudioPlayer? _audioPlayer;
   AudioPlayer? _completed;
 
-  Future<FlutterTts> _getTts() async {
-    if (_tts == null) {
+  Future<FlutterTts> _getTts() {
+    if (_tts != null) return Future.value(_tts!);
+    return _ttsFuture ??= () async {
       final tts = FlutterTts();
-      await tts.setLanguage('es-ES'); // Español por defecto
-      await tts.setSpeechRate(
-        0.4,
-      ); // Velocidad un poco más lenta para mejor accesibilidad
+      try {
+        await tts.setLanguage('es-ES'); // Español por defecto
+      } catch (e) {
+        debugPrint('Error configurando idioma TTS: $e');
+      }
+      try {
+        await tts.setVolume(1.0);
+      } catch (e) {
+        debugPrint('Error configurando volumen TTS: $e');
+      }
+      try {
+        await tts.setPitch(1.0);
+      } catch (e) {
+        debugPrint('Error configurando tono TTS: $e');
+      }
+      try {
+        // En web `speechRate` usa otra escala (0.85 ~= velocidad clara)
+        await tts.setSpeechRate(kIsWeb ? 0.85 : 0.45);
+      } catch (e) {
+        debugPrint('Error configurando velocidad TTS: $e');
+      }
       _tts = tts;
-    }
-    return _tts!;
+      return tts;
+    }();
   }
 
   AudioPlayer _getAudioPlayer() => _audioPlayer ??= AudioPlayer();
@@ -23,9 +43,19 @@ class AudioService {
   AudioPlayer _getCompletedPlayer() => _completed ??= AudioPlayer();
 
   Future<void> leerTexto(String texto) async {
-    await _audioPlayer?.stop(); // Detiene cualquier audio previo
-    final tts = await _getTts();
-    await tts.speak(texto);
+    if (texto.trim().isEmpty) return;
+    try {
+      await _audioPlayer?.stop(); // Detiene cualquier audio previo
+    } catch (_) {}
+    try {
+      final tts = await _getTts();
+      try {
+        await tts.stop();
+      } catch (_) {}
+      await tts.speak(texto);
+    } catch (e) {
+      debugPrint('Error al leer texto con TTS: $e');
+    }
   }
 
   Future<void> reproducirAudio(String url) async {
