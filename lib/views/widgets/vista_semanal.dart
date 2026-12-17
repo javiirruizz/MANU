@@ -7,6 +7,7 @@ import '../../core/app_theme.dart';
 import '../../core/tamanos.dart';
 import '../../viewmodels/agenda_view_model.dart';
 import 'date_bar.dart';
+import 'hora_pictograma.dart';
 import 'pictograma_imagen.dart';
 import 'routine_section.dart';
 
@@ -424,8 +425,9 @@ class _ListaDiaState extends State<_ListaDia> {
                                   indice: inicio + i,
                                   actual: vm.esActual(visibles[i]),
                                   completada: vm.esCompletada(visibles[i]),
-                                  onEscuchar: () =>
-                                      vm.readAloud(visibles[i].nombre),
+                                  onEscuchar: () => vm.readAloud(
+                                    '${visibles[i].nombre}, ${TramoHorarioPictograma.textoHablado(visibles[i].horaInicio, visibles[i].horaFinal)}',
+                                  ),
                                   onToggle: null,
                                   mostrarBotonHecha: false,
                                 )

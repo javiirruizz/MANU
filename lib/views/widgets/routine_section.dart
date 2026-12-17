@@ -16,6 +16,7 @@ import '../alumno/mi_tiempo_libre_page.dart';
 import '../tarea_detalle_page.dart';
 import '../valoracion_tarea_page.dart';
 import 'crear_tarea_dialog.dart';
+import 'hora_pictograma.dart';
 import 'menu_section.dart';
 import 'pictograma_imagen.dart';
 import 'propuesta_plan_b_dialog.dart';
@@ -458,7 +459,9 @@ class _RoutineSectionState extends State<RoutineSection> {
       esPlanBActivo: esPlanBAceptado,
       // El lugar solo se enseña en las actividades de ocio (HU 39)
       lugar: t.esDeOcioPara(vm.alumnoId) ? t.lugar : null,
-      onEscuchar: () => vm.readAloud(t.nombre),
+      onEscuchar: () => vm.readAloud(
+        '${t.nombre}, ${TramoHorarioPictograma.textoHablado(t.horaInicio, t.horaFinal)}',
+      ),
       onToggle: vm.esCerradaAutomaticamente(t)
           ? null
           : esPlan
@@ -843,7 +846,7 @@ class TareaCard extends StatelessWidget {
           builder: (context, c) {
             final altoBoton = context.medida(76);
             if (soloPicto) {
-              final picto = math.min(c.maxWidth * 0.80, c.maxHeight * 0.50);
+              final picto = math.min(c.maxWidth * 0.80, c.maxHeight * 0.44);
               final mostrarAltavoz = !tieneAudio && onEscuchar != null;
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -873,16 +876,21 @@ class TareaCard extends StatelessWidget {
                     ),
                   Expanded(
                     child: Center(
-                      child: PictogramaImagen(
-                        url: url,
-                        id: tarea.pictogramaId,
-                        consulta: tarea.nombre,
-                        size: picto,
-                        iconoReserva: Icons.event_note_outlined,
-                        opacidad: completada ? 0.5 : 1,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: PictogramaImagen(
+                          url: url,
+                          id: tarea.pictogramaId,
+                          consulta: tarea.nombre,
+                          size: picto,
+                          iconoReserva: Icons.event_note_outlined,
+                          opacidad: completada ? 0.5 : 1,
+                        ),
                       ),
                     ),
                   ),
+                  const SizedBox(height: 6),
+                  _horaSoloPicto(context),
                   if (mostrarAltavoz || hayExtras) ...[
                     const SizedBox(height: 6),
                     Wrap(
@@ -1053,6 +1061,51 @@ class TareaCard extends StatelessWidget {
           onTap: onAbrir,
           child: tarjeta,
         ),
+      ),
+    );
+  }
+
+  Widget _horaSoloPicto(BuildContext context) {
+    final p = context.palette;
+    final tramo = TramoHorarioPictograma(
+      horaInicio: tarea.horaInicio,
+      horaFinal: tarea.horaFinal,
+      tamano: context.medida(42),
+    );
+
+    if (actual && !completada) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+        decoration: BoxDecoration(
+          color: p.badge,
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(child: tramo),
+            if (!(context
+                    .watch<AuthViewModel?>()
+                    ?.usuario
+                    ?.ocultarBarraTiempo ??
+                false)) ...[
+              const SizedBox(height: 6),
+              BarraProgresoTarea(tarea: tarea),
+            ],
+          ],
+        ),
+      );
+    }
+
+    return Center(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        decoration: BoxDecoration(
+          color: p.surface.withValues(alpha: 0.75),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: tramo,
       ),
     );
   }

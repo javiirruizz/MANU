@@ -10,6 +10,7 @@ import '../models/tarea.dart';
 import '../viewmodels/agenda_view_model.dart';
 import 'valoracion_tarea_page.dart';
 import 'widgets/boton_favorita.dart';
+import 'widgets/hora_pictograma.dart';
 import 'widgets/pictograma_imagen.dart';
 import 'widgets/routine_section.dart';
 
@@ -133,7 +134,9 @@ class _TareaDetalleState extends State<TareaDetalle> {
                   indice: 0,
                   actual: vm.esActual(tarea),
                   completada: hecha,
-                  onEscuchar: () => vm.readAloud(tarea.nombre),
+                  onEscuchar: () => vm.readAloud(
+                    '${tarea.nombre}, ${TramoHorarioPictograma.textoHablado(tarea.horaInicio, tarea.horaFinal)}',
+                  ),
                   onToggle: terminada
                       ? null
                       : () => hecha
@@ -410,8 +413,29 @@ class _Cabecera extends StatelessWidget {
           ),
           if (soloPicto) ...[
             const SizedBox(width: 12),
-            _BotonEscuchar(onTap: () => vm.readAloud(tarea.nombre)),
-            const Spacer(),
+            _BotonEscuchar(
+              onTap: () => vm.readAloud(
+                '${tarea.nombre}, ${TramoHorarioPictograma.textoHablado(tarea.horaInicio, tarea.horaFinal)}',
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: TramoHorarioPictograma(
+                  horaInicio: tarea.horaInicio,
+                  horaFinal: tarea.horaFinal,
+                  tamano: context.medida(48),
+                  onTap: () => vm.readAloud(
+                    TramoHorarioPictograma.textoHablado(
+                      tarea.horaInicio,
+                      tarea.horaFinal,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
           ] else ...[
             const SizedBox(width: 14),
             Expanded(
