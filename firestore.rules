@@ -187,23 +187,31 @@ service cloud.firestore {
         && request.resource.data.creadaPor == request.auth.uid
         && request.resource.data.alumnoIds == [request.auth.uid];
 
+      // HU 28: familiar valora la efectividad del Plan B solo en su entrada (autorId == uid)
+      allow update: if esFamiliar()
+        && soloCambia(['valoracionesPlanB'])
+        && soloSuEntrada('valoracionesPlanB');
+
       // HU 37.1: alumno o exalumno gestiona sus tareas de ocio en Mi tiempo libre
+      function esPlanOcio(datos) {
+        return datos.aulaId == 'Mi tiempo libre' || datos.get('esTiempoLibre', false) == true;
+      }
       allow create: if puedeUsarTiempoLibre()
         && request.resource.data.creadaPor == request.auth.uid
         && request.resource.data.aulaId == 'Mi tiempo libre'
         && request.resource.data.alumnoIds == [request.auth.uid];
       allow update: if puedeUsarTiempoLibre()
         && resource.data.creadaPor == request.auth.uid
-        && resource.data.aulaId == 'Mi tiempo libre'
+        && esPlanOcio(resource.data)
         && request.resource.data.creadaPor == request.auth.uid
-        && request.resource.data.aulaId == 'Mi tiempo libre'
+        && esPlanOcio(request.resource.data)
         && request.auth.uid in request.resource.data.alumnoIds
         && request.resource.data.alumnoIds == resource.data.alumnoIds;
       // HU 39: el anfitrión acepta una contrapropuesta y adapta su plan añadiendo al amigo
       allow update: if puedeUsarTiempoLibre()
         && resource.data.creadaPor == request.auth.uid
         && request.resource.data.creadaPor == request.auth.uid
-        && soloCambia(['nombre', 'aulaId', 'pasos', 'alumnoIds'])
+        && soloCambia(['nombre', 'aulaId', 'esTiempoLibre', 'pasos', 'alumnoIds'])
         && request.auth.uid in request.resource.data.alumnoIds
         && request.resource.data.get('alumnoIds', []).toSet()
              .difference(resource.data.get('alumnoIds', []).toSet())
@@ -226,7 +234,7 @@ service cloud.firestore {
              .size() == 0;
       allow delete: if puedeUsarTiempoLibre()
         && resource.data.creadaPor == request.auth.uid
-        && resource.data.aulaId == 'Mi tiempo libre';
+        && esPlanOcio(resource.data);
     }
 
     // HU 37.2 / HU 38: solicitudes de amistad e invitaciones a planes en Mi tiempo libre
@@ -271,7 +279,11 @@ service cloud.firestore {
     // Valoración del día completo (botón "¡Día completado!")
     match /valoracionesDia/{id} {
       allow read: if activo()
-        && (esProfesorOAdmin() || resource.data.alumnoId == request.auth.uid);
+        && (
+          esProfesorOAdmin()
+          || resource.data.alumnoId == request.auth.uid
+          || esSuHijo(resource.data.alumnoId)
+        );
       allow create, update: if activo()
         && request.resource.data.alumnoId == request.auth.uid
         && id.matches(request.auth.uid + '_.*');
