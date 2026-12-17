@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_core/firebase_core.dart';
 
 import '../models/pictograma.dart';
 import '../models/tarea.dart';
@@ -12,7 +13,10 @@ class FormatoNoAdmitidoException implements Exception {
 }
 
 class PictogramaRepository {
-  PictogramaRepository({FirebaseFirestore? firestore}) : _db = firestore;
+  PictogramaRepository({FirebaseFirestore? firestore})
+    : _db =
+          firestore ??
+          (Firebase.apps.isNotEmpty ? FirebaseFirestore.instance : null);
 
   final FirebaseFirestore? _db;
 
@@ -134,7 +138,13 @@ class PictogramaRepository {
       await db
           .collection('tareas')
           .doc(tarea.id)
-          .set(tareaActualizada.toMap(includePictogramas: true));
+          .set(
+            {
+              'pictogramas':
+                  tareaActualizada.pictogramas.map((p) => p.toMap()).toList(),
+            },
+            SetOptions(merge: true),
+          );
     }
 
     return tareaActualizada;

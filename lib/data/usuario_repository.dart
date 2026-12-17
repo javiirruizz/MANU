@@ -597,6 +597,7 @@ class UsuarioRepository {
     }
 
     final nu = nombreUsuario.trim().toLowerCase();
+    final oldNu = actual.nombreUsuario.trim().toLowerCase();
     if (!RegExp(r'^[a-z0-9._-]{3,30}$').hasMatch(nu)) {
       throw ArgumentError(
         'El nombre de usuario debe tener entre 3 y 30 caracteres: '
@@ -604,7 +605,7 @@ class UsuarioRepository {
       );
     }
 
-    if (nu != actual.nombreUsuario.toLowerCase()) {
+    if (nu != oldNu) {
       final todos = await listarUsuarios();
       final duplicado = todos.any(
         (u) => u.id != usuarioId && u.nombreUsuario.toLowerCase() == nu,
@@ -659,10 +660,29 @@ class UsuarioRepository {
       _usuariosLocales.add(actualizado);
     }
 
-    await _db
+    final db = _db;
+    await db
         ?.collection('usuarios')
         .doc(usuarioId)
         .update(actualizado.toMap());
+    if (db != null && nu != oldNu) {
+      final docAntiguo = oldNu.isNotEmpty
+          ? await db.collection('nombresUsuario').doc(oldNu).get()
+          : null;
+      final emailAuth =
+          (docAntiguo?.data()?['email'] as String?) ??
+          (actual.email != null && actual.email!.isNotEmpty
+              ? actual.email!
+              : AuthRepository.emailDe(oldNu.isNotEmpty ? oldNu : nu));
+      await db.collection('nombresUsuario').doc(nu).set({
+        'email': emailAuth,
+        'uid': actual.id,
+        'modoLogin': actual.modoLogin.name,
+      });
+      if (oldNu.isNotEmpty) {
+        await db.collection('nombresUsuario').doc(oldNu).delete();
+      }
+    }
     await _sincronizarPerfilLogin(actualizado);
 
     return actualizado;

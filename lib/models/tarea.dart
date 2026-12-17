@@ -104,7 +104,8 @@ class Tarea {
     this.valoracionesPlanB = const {},
     this.requiereAutorizacion = false,
     this.autorizaciones = const {},
-  });
+    bool esTiempoLibre = false,
+  }) : _esTiempoLibre = esTiempoLibre;
 
   /// Horario escolar lectivo de referencia: lunes a viernes, de 08:30 a 14:00.
   static const int horaInicioEscolarMin = 8 * 60 + 30;
@@ -198,11 +199,13 @@ class Tarea {
   requiereAutorizacion; // Actividad colectiva fuera del horario (HU 42)
   final Map<String, AutorizacionAlumno>
   autorizaciones; // idAlumno -> consentimiento familiar (HU 42)
+  final bool _esTiempoLibre;
 
   bool get esFueraDeHorarioEscolar =>
       esFueraHorarioEscolar(horaInicio, horaFinal);
 
   bool get esDeTiempoLibre =>
+      _esTiempoLibre ||
       aulaId.trim().toLowerCase() == aulaTiempoLibre.toLowerCase();
 
   bool esPropiaDeOcio(String alumnoId) =>
@@ -348,6 +351,7 @@ class Tarea {
     Map<String, Map<String, ValoracionPlanB>>? valoracionesPlanB,
     bool? requiereAutorizacion,
     Map<String, AutorizacionAlumno>? autorizaciones,
+    bool? esTiempoLibre,
   }) {
     return Tarea(
       id: id ?? this.id,
@@ -376,6 +380,7 @@ class Tarea {
       valoracionesPlanB: valoracionesPlanB ?? this.valoracionesPlanB,
       requiereAutorizacion: requiereAutorizacion ?? this.requiereAutorizacion,
       autorizaciones: autorizaciones ?? this.autorizaciones,
+      esTiempoLibre: esTiempoLibre ?? _esTiempoLibre,
     );
   }
 
@@ -515,6 +520,7 @@ class Tarea {
       valoracionesPlanB: valoracionesPlanB,
       requiereAutorizacion: m['requiereAutorizacion'] as bool? ?? false,
       autorizaciones: autorizaciones,
+      esTiempoLibre: m['esTiempoLibre'] == true,
     );
   }
 
@@ -648,16 +654,17 @@ class Tarea {
     'horaInicio': Timestamp.fromDate(horaInicio),
     'horaFinal': Timestamp.fromDate(horaFinal),
     'aulaId': aulaId,
+    'esTiempoLibre': esDeTiempoLibre,
     'creadaPor': creadaPor,
     'pasos': pasos.map((p) => p.toMap()).toList(),
     'alumnoIds': alumnoIds,
     'contingenciaIds': contingenciaIds,
     if (includePictogramas)
       'pictogramas': pictogramas.map((p) => p.toMap()).toList(),
-    if (imagenAdjuntaUrl != null) 'imagenAdjuntaUrl': imagenAdjuntaUrl,
-    if (audioUrl != null) 'audioUrl': audioUrl,
-    if (videoUrl != null) 'videoUrl': videoUrl,
-    if (enlaceWeb != null) 'enlaceWeb': enlaceWeb,
+    'imagenAdjuntaUrl': imagenAdjuntaUrl,
+    'audioUrl': audioUrl,
+    'videoUrl': videoUrl,
+    'enlaceWeb': enlaceWeb,
     'cierreAutomatico': cierreAutomatico,
     // Null lo borra: así el profesor puede quitar el Plan B al editar (HU 25)
     'planB': planB?.toMap(),
@@ -666,9 +673,8 @@ class Tarea {
         for (final e in planesBPropuestos.entries) e.key: e.value.toMap(),
       },
     'requiereAutorizacion': requiereAutorizacion,
-    if (autorizaciones.isNotEmpty)
-      'autorizaciones': {
-        for (final e in autorizaciones.entries) e.key: e.value.toMap(),
-      },
+    'autorizaciones': {
+      for (final e in autorizaciones.entries) e.key: e.value.toMap(),
+    },
   };
 }

@@ -483,6 +483,7 @@ class AmistadRepository {
     return plan.copyWith(
       nombre: invitacion.cambiaActividad ? invitacion.actividadFinal : null,
       aulaId: invitacion.cambiaLugar ? invitacion.lugarFinal : null,
+      esTiempoLibre: plan.esDeTiempoLibre || invitacion.cambiaLugar ? true : null,
       pasos: invitacion.cambiaActividad
           ? [
               Paso(
@@ -635,6 +636,7 @@ class AmistadRepository {
           if (invitacion.cambiaActividad)
             'pasos': [for (final p in cambiado.pasos) p.toMap()],
           if (invitacion.cambiaLugar) 'aulaId': cambiado.aulaId,
+          if (invitacion.cambiaLugar) 'esTiempoLibre': true,
           'alumnoIds': FieldValue.arrayUnion([invitacion.invitadoId]),
         });
         otros = plan.alumnoIds
