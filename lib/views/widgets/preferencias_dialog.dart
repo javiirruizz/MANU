@@ -29,6 +29,7 @@ Future<void> mostrarPreferencias(
   Future<bool> Function(bool visible)? onBarra,
   bool? alumnoPuedeCambiar,
   Future<bool> Function(bool puede)? onPermiso,
+  bool? usaLoginPictogramas,
 }) {
   return showDialog<void>(
     context: context,
@@ -45,6 +46,7 @@ Future<void> mostrarPreferencias(
       onBarra: onBarra,
       alumnoPuedeCambiar: alumnoPuedeCambiar,
       onPermiso: onPermiso,
+      usaLoginPictogramas: usaLoginPictogramas,
     ),
   );
 }
@@ -63,6 +65,7 @@ class _PreferenciasDialog extends StatefulWidget {
     this.onBarra,
     this.alumnoPuedeCambiar,
     this.onPermiso,
+    this.usaLoginPictogramas,
   });
 
   final String titulo;
@@ -77,6 +80,7 @@ class _PreferenciasDialog extends StatefulWidget {
   final Future<bool> Function(bool)? onBarra;
   final bool? alumnoPuedeCambiar;
   final Future<bool> Function(bool)? onPermiso;
+  final bool? usaLoginPictogramas;
 
   @override
   State<_PreferenciasDialog> createState() => _PreferenciasDialogState();
@@ -164,6 +168,38 @@ class _PreferenciasDialogState extends State<_PreferenciasDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              const _Seccion('Modo visual'),
+              _Interruptor(
+                titulo: 'Solo pictogramas',
+                ayuda:
+                    'Muestra pictogramas grandes sin texto en la agenda y añade la tira de día, estación y tiempo.',
+                valor: _letra.soloPictogramas,
+                onCambiar: (v) =>
+                    _cambiarLetra(_letra.copyWith(soloPictogramas: v)),
+              ),
+              if (_letra.soloPictogramas &&
+                  widget.usaLoginPictogramas == false)
+                Container(
+                  margin: const EdgeInsets.only(top: 6, bottom: 8),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: p.badge,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: p.primary),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.info_outline, color: p.primary),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          'Esta cuenta sigue entrando con contraseña de texto. Para entrar con 4 pictogramas, créala con acceso por pictogramas.',
+                          style: TextStyle(color: p.textDark),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               const _Seccion('Letra'),
               _Grupo<TamanoLetra>(
                 titulo: 'Tamaño de la letra',

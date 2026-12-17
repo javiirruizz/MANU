@@ -32,6 +32,10 @@ extension LetraContext on BuildContext {
   /// y al tamaño de botones que necesita el alumno.
   double medida(double base) =>
       base * Letra.escala(this) * AjustesMotricidadScope.of(this).tamano.factor;
+
+  /// Si está activo el modo visual «Solo pictogramas» para ocultar textos en
+  /// la agenda del alumno.
+  bool get soloPictogramas => SoloPictogramasScope.of(this);
 }
 
 /// Hace llegar los ajustes de movimiento del alumno a toda la app.
@@ -53,4 +57,25 @@ class AjustesMotricidadScope extends InheritedWidget {
   @override
   bool updateShouldNotify(AjustesMotricidadScope oldWidget) =>
       ajustes != oldWidget.ajustes;
+}
+
+/// Hace llegar el modo visual «Solo pictogramas» a toda la app.
+class SoloPictogramasScope extends InheritedWidget {
+  const SoloPictogramasScope({
+    super.key,
+    required this.activo,
+    required super.child,
+  });
+
+  final bool activo;
+
+  static bool of(BuildContext context) =>
+      context
+          .dependOnInheritedWidgetOfExactType<SoloPictogramasScope>()
+          ?.activo ??
+      false;
+
+  @override
+  bool updateShouldNotify(SoloPictogramasScope oldWidget) =>
+      activo != oldWidget.activo;
 }

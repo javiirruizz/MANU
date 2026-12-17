@@ -479,6 +479,7 @@ class UsuarioRepository {
     String? passwordInicial,
     bool debeCambiarPassword = true,
     String? fotoUrl,
+    AjustesLetra ajustesLetra = const AjustesLetra(),
   }) async {
     verificarAcceso(
       usuario: solicitante,
@@ -544,6 +545,7 @@ class UsuarioRepository {
       fotoUrl: fotoUrl,
       alumnoIds: rol == RolUsuario.familiar ? alumnoIds : const [],
       modoLogin: modoLogin,
+      ajustesLetra: ajustesLetra,
     );
 
     try {

@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../core/app_colors.dart';
 import '../data/clase_repository.dart';
+import '../models/ajustes_letra.dart';
 import '../models/avatar_animal.dart';
 import '../models/clase.dart';
 import '../models/pictograma_clave.dart';
@@ -36,6 +37,7 @@ class _AltaUsuarioPageState extends State<AltaUsuarioPage> {
   ModoLogin _modoLogin = ModoLogin.texto;
   List<PictogramaClave> _secuenciaInicial = const [];
   bool _pedirCambioPrimerAcceso = true;
+  bool _soloPictogramas = false;
   String? _errorLocal;
 
   late final StreamSubscription<List<Clase>> _clasesSub;
@@ -122,6 +124,9 @@ class _AltaUsuarioPageState extends State<AltaUsuarioPage> {
           : null,
       debeCambiarPassword: pediraCambio,
       fotoUrl: Usuario.esRolConAgenda(_rol) ? _fotoUrl : null,
+      ajustesLetra: Usuario.esRolConAgenda(_rol)
+          ? AjustesLetra(soloPictogramas: _soloPictogramas)
+          : const AjustesLetra(),
     );
 
     if (creado == null || !mounted) return;
@@ -206,6 +211,7 @@ class _AltaUsuarioPageState extends State<AltaUsuarioPage> {
       _modoLogin = ModoLogin.texto;
       _secuenciaInicial = const [];
       _pedirCambioPrimerAcceso = true;
+      _soloPictogramas = false;
     });
   }
 
@@ -683,6 +689,7 @@ class _AltaUsuarioPageState extends State<AltaUsuarioPage> {
                       }
                       if (!Usuario.esRolConAgenda(_rol)) {
                         _fotoUrl = null;
+                        _soloPictogramas = false;
                       }
                     }),
                   ),
@@ -700,13 +707,37 @@ class _AltaUsuarioPageState extends State<AltaUsuarioPage> {
                     ],
                     onChanged: (m) => setState(() {
                       _modoLogin = m ?? ModoLogin.texto;
-                      if (_modoLogin == ModoLogin.pictogramas &&
-                          _secuenciaInicial.isEmpty) {
-                        _secuenciaInicial =
-                            PictogramaClave.generarSecuenciaAleatoria();
+                      if (_modoLogin == ModoLogin.pictogramas) {
+                        if (_secuenciaInicial.isEmpty) {
+                          _secuenciaInicial =
+                              PictogramaClave.generarSecuenciaAleatoria();
+                        }
+                        if (Usuario.esRolConAgenda(_rol)) {
+                          _soloPictogramas = true;
+                        }
                       }
                     }),
                   ),
+                  if (Usuario.esRolConAgenda(_rol))
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      value: _soloPictogramas,
+                      onChanged: (v) => setState(() {
+                        _soloPictogramas = v;
+                        if (v) {
+                          _modoLogin = ModoLogin.pictogramas;
+                          if (_secuenciaInicial.isEmpty) {
+                            _secuenciaInicial =
+                                PictogramaClave.generarSecuenciaAleatoria();
+                          }
+                        }
+                      }),
+                      title: const Text('Agenda solo con pictogramas'),
+                      subtitle: const Text(
+                        'Activa el modo visual sin texto y la entrada con 4 pictogramas.',
+                        style: TextStyle(fontSize: 13),
+                      ),
+                    ),
                   if (_modoLogin == ModoLogin.pictogramas) ...[
                     const SizedBox(height: 12),
                     Row(

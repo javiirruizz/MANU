@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 
 import '../data/usuario_repository.dart';
+import '../models/ajustes_letra.dart';
 import '../models/pictograma_clave.dart';
 import '../models/usuario.dart';
 
@@ -139,6 +140,7 @@ class UsuarioViewModel extends ChangeNotifier {
     String? passwordInicial,
     bool debeCambiarPassword = true,
     String? fotoUrl,
+    AjustesLetra ajustesLetra = const AjustesLetra(),
   }) async {
     _mensajeError = null;
     _mensajeExito = null;
@@ -161,6 +163,7 @@ class UsuarioViewModel extends ChangeNotifier {
         passwordInicial: passwordInicial,
         debeCambiarPassword: debeCambiarPassword,
         fotoUrl: fotoUrl,
+        ajustesLetra: ajustesLetra,
       );
       _usuarios = [..._usuarios, creado.usuario];
       _mensajeExito = 'Cuenta "${creado.usuario.nombreUsuario}" creada.';

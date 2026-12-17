@@ -9,6 +9,7 @@ import '../data/usuario_repository.dart';
 import '../models/franja_dia.dart';
 import '../models/meal_item.dart';
 import '../models/mood_option.dart';
+import '../models/orientacion_dia.dart';
 import '../models/paso.dart';
 import '../models/resultado_favorita.dart';
 import '../models/plan_b.dart';
@@ -131,6 +132,9 @@ class AgendaViewModel extends ChangeNotifier {
   // HU 45: mañana / tarde (Mi tiempo libre)
   bool _tiempoLibreHabilitado;
   late FranjaDia _franja;
+
+  // Tira visual diaria en modo «Solo pictogramas»
+  TiempoDia? _tiempoHoy;
 
   // ---- Datos para la vista ----
   List<Tarea> get tasks =>
@@ -441,9 +445,18 @@ class AgendaViewModel extends ChangeNotifier {
   // ---- Fecha ----
   String get weekdayName => _weekdays[_now.weekday - 1];
   String get weekdayInitial => weekdayName[0];
+  int get weekdayNumber => _now.weekday;
   int get dayNumber => _now.day;
   String get monthName => _months[_now.month - 1];
   int get year => _now.year;
+  EstacionAnio get estacionActual => EstacionAnio.de(_now);
+  TiempoDia? get tiempoHoy => _tiempoHoy;
+
+  void seleccionarTiempo(TiempoDia tiempo) {
+    _tiempoHoy = tiempo;
+    notifyListeners();
+    readAloud(tiempo.fraseVoz);
+  }
 
   String get dayNote {
     switch (_now.weekday) {

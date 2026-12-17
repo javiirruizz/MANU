@@ -387,6 +387,7 @@ class _SeguimientoPageState extends State<SeguimientoPage> {
       alumnoPuedeCambiar: alumno.tienePermiso(
         PermisoUsuario.personalizarAgenda,
       ),
+      usaLoginPictogramas: alumno.usaLoginPictogramas,
       onPermiso: (puede) async {
         try {
           actual = await _usuarios.permitirPersonalizar(actual, puede);

@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import 'core/app_theme.dart';
+import 'core/tamanos.dart';
 import 'data/auth_repository.dart';
 import 'firebase_options.dart';
 import 'viewmodels/auth_view_model.dart';
@@ -88,9 +89,12 @@ class MiAgendaApp extends StatelessWidget {
                       themeVM.letra.tamano.factor,
                 ),
               ),
-              child: BarridoConmutador(
-                ajustes: context.watch<MotricidadViewModel>().ajustes,
-                child: child!,
+              child: SoloPictogramasScope(
+                activo: themeVM.letra.soloPictogramas,
+                child: BarridoConmutador(
+                  ajustes: context.watch<MotricidadViewModel>().ajustes,
+                  child: child!,
+                ),
               ),
             ),
           );
