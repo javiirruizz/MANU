@@ -107,7 +107,9 @@ class _BarridoConmutadorState extends State<BarridoConmutador> {
   FocusScopeNode _ambito() {
     final f =
         FocusManager.instance.primaryFocus ?? FocusManager.instance.rootScope;
-    var s = f is FocusScopeNode ? f : f.enclosingScope!;
+    var s = f is FocusScopeNode
+        ? f
+        : (f.enclosingScope ?? FocusManager.instance.rootScope);
     while (s.focusedChild is FocusScopeNode) {
       s = s.focusedChild! as FocusScopeNode;
     }
@@ -134,7 +136,8 @@ class _BarridoConmutadorState extends State<BarridoConmutador> {
     final ordenados = ReadingOrderTraversalPolicy()
         .sortDescendants(botones, ambito)
         .toList();
-    final actual = ordenados.indexOf(FocusManager.instance.primaryFocus!);
+    final focoActual = FocusManager.instance.primaryFocus;
+    final actual = focoActual == null ? -1 : ordenados.indexOf(focoActual);
     final nuevo = ordenados[(actual + 1) % ordenados.length];
     nuevo.requestFocus();
     Scrollable.ensureVisible(nuevo.context!, alignment: 0.5);

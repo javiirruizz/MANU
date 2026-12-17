@@ -1,9 +1,10 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Al llegar un aviso: la pantalla se oscurece y la campana se queda a la
 /// vista, en un hueco transparente con su misma forma, para que el alumno se
-/// fije en ella. Se quita al tocar en cualquier sitio; si toca la campana,
-/// además abre los avisos.
+/// fije en ella. Se quita al tocar en cualquier sitio o pulsar Escape; si toca
+/// o activa la campana, además abre los avisos.
 class FocoAviso extends StatelessWidget {
   const FocoAviso({
     super.key,
@@ -30,21 +31,53 @@ class FocoAviso extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      label: 'Tienes un aviso nuevo. Toca la campana para verlo.',
-      liveRegion: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapUp: (detalles) {
-          final enLaCampana = hueco.contains(detalles.globalPosition);
-          onCerrar();
-          if (enLaCampana) {
-            onAbrir();
-          }
+    return FocusScope(
+      autofocus: true,
+      child: CallbackShortcuts(
+        bindings: {
+          const SingleActivator(LogicalKeyboardKey.escape): onCerrar,
         },
-        child: CustomPaint(
-          size: Size.infinite,
-          painter: _PintorFoco(hueco: hueco),
+        child: Stack(
+          children: [
+            Semantics(
+              label: 'Tienes un aviso nuevo. Toca la campana para verlo.',
+              liveRegion: true,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTapUp: (detalles) {
+                  final enLaCampana = hueco.contains(detalles.globalPosition);
+                  onCerrar();
+                  if (enLaCampana) {
+                    onAbrir();
+                  }
+                },
+                child: CustomPaint(
+                  size: Size.infinite,
+                  painter: _PintorFoco(hueco: hueco),
+                ),
+              ),
+            ),
+            Positioned.fromRect(
+              rect: hueco.outerRect,
+              child: Semantics(
+                button: true,
+                label: 'Abrir avisos nuevos',
+                child: Material(
+                  type: MaterialType.transparency,
+                  borderRadius: BorderRadius.circular(radioEsquinas),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    autofocus: true,
+                    borderRadius: BorderRadius.circular(radioEsquinas),
+                    onTap: () {
+                      onCerrar();
+                      onAbrir();
+                    },
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

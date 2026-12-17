@@ -99,7 +99,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     greenDark: Color(0xFF37875A),
     greenSoft: Color(0xFFEAF8EE),
     selectedBg: Color(0xFFEEF9F1),
-    orange: Color(0xFFE8A06A),
+    orange: Color(0xFFAA4700),
     orangeSoft: Color(0xFFFEF1E6),
     amber: Color(0xFFF6CF5A),
   );
@@ -122,7 +122,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     greenDark: Color(0xFF37875A),
     greenSoft: Color(0xFFEAF8EE),
     selectedBg: Color(0xFFE6F6EB),
-    orange: Color(0xFFE8A06A),
+    orange: Color(0xFFAA4700),
     orangeSoft: Color(0xFFFEF1E6),
     amber: Color(0xFFF6CF5A),
   );
@@ -145,7 +145,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     greenDark: Color(0xFF37875A),
     greenSoft: Color(0xFFEAF8EE),
     selectedBg: Color(0xFFF4EFFB),
-    orange: Color(0xFFE8A06A),
+    orange: Color(0xFFAA4700),
     orangeSoft: Color(0xFFFEF1E6),
     amber: Color(0xFFF6CF5A),
   );
@@ -168,7 +168,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     greenDark: Color(0xFF37875A),
     greenSoft: Color(0xFFEAF8EE),
     selectedBg: Color(0xFFFBF1E7),
-    orange: Color(0xFFE0955F),
+    orange: Color(0xFFAA4700),
     orangeSoft: Color(0xFFFEF1E6),
     amber: Color(0xFFF6CF5A),
   );
@@ -191,7 +191,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     greenDark: Color(0xFF37875A),
     greenSoft: Color(0xFFEAF8EE),
     selectedBg: Color(0xFFF5F2FC),
-    orange: Color(0xFFE8A06A),
+    orange: Color(0xFFAA4700),
     orangeSoft: Color(0xFFFEF1E6),
     amber: Color(0xFFF6CF5A),
     acentos: [
@@ -222,7 +222,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     greenDark: Color(0xFF37875A),
     greenSoft: Color(0xFFEAF8EE),
     selectedBg: Color(0xFFFDF3F5),
-    orange: Color(0xFFE8A06A),
+    orange: Color(0xFFAA4700),
     orangeSoft: Color(0xFFFEF1E6),
     amber: Color(0xFFF6CF5A),
     acentos: [
@@ -251,7 +251,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     greenDark: Color(0xFF37875A),
     greenSoft: Color(0xFFEAF8EE),
     selectedBg: Color(0xFFEAF8F6),
-    orange: Color(0xFFE8A06A),
+    orange: Color(0xFFAA4700),
     orangeSoft: Color(0xFFFEF1E6),
     amber: Color(0xFFF6CF5A),
     acentos: [

@@ -318,10 +318,15 @@ class _Miniatura extends StatelessWidget {
       label: foto.esCompartida
           ? 'Foto compartida de ${foto.propietarioNombre}'
           : 'Foto privada de ${foto.propietarioNombre}',
-      child: GestureDetector(
-        onTap: alPulsar,
-        child: SizedBox(
-          height: alto,
+      child: Material(
+        type: MaterialType.transparency,
+        borderRadius: BorderRadius.circular(16),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: alPulsar,
+          child: SizedBox(
+            height: alto,
           child: ClipRRect(
             borderRadius: BorderRadius.circular(16),
             child: Stack(
@@ -365,6 +370,7 @@ class _Miniatura extends StatelessWidget {
               ],
             ),
           ),
+        ),
         ),
       ),
     );

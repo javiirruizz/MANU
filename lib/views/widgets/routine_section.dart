@@ -895,10 +895,21 @@ class TareaCard extends StatelessWidget {
     );
 
     if (onAbrir == null) return tarjeta;
-    return GestureDetector(
+    return Semantics(
+      container: true,
+      button: true,
       onTap: onAbrir,
-      behavior: HitTestBehavior.opaque,
-      child: tarjeta,
+      label: 'Abrir tarea ${tarea.nombre}',
+      child: Material(
+        type: MaterialType.transparency,
+        borderRadius: BorderRadius.circular(22),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(22),
+          onTap: onAbrir,
+          child: tarjeta,
+        ),
+      ),
     );
   }
 

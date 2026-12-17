@@ -130,6 +130,7 @@ class _BotonAvisosState extends State<BotonAvisos>
   }
 
   void _abrirBandeja() {
+    _quitarFoco();
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => NotificacionesPage(
