@@ -413,7 +413,7 @@ void main() {
     );
 
     testWidgets(
-      'flujo completo en AgendaPage: acceder a Mi tiempo libre, crear actividad y verla en la agenda',
+      'flujo completo en AgendaPage: la tarde es Mi tiempo libre, se crea una actividad y se ve ahí',
       (tester) async {
         configurarPantalla(tester);
         final repo = _FakeTareaRepository([
@@ -462,11 +462,16 @@ void main() {
         await tester.pump();
         await tester.pump();
 
-        expect(find.byType(BotonTiempoLibre), findsOneWidget);
-
-        await tester.tap(find.byType(BotonTiempoLibre));
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 300));
+        // Mi tiempo libre ya no está arriba: es la tarde de la agenda
+        expect(find.byType(BotonTiempoLibre), findsNothing);
+        if (DateTime.now().hour < FranjaDia.horaInicioTarde) {
+          await tester.tap(find.text('Tarde'));
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 300));
+        }
+        // Sin Nueva tarea, Menú ni Día completado: todo es tiempo libre
+        expect(find.text('Día completado'), findsNothing);
+        expect(find.text('Mi galería'), findsOneWidget);
 
         expect(find.byType(MiTiempoLibrePage), findsOneWidget);
         await tester.tap(find.text('Nueva actividad'));
@@ -491,22 +496,8 @@ void main() {
           isTrue,
         );
 
-        // Volver a la agenda del alumno (franja tarde): la tarea aparece fuera del horario escolar
-        Navigator.of(tester.element(find.byType(MiTiempoLibrePage))).pop();
-        await tester.pump();
-        await tester.pump(const Duration(seconds: 1));
-        await tester.pump();
-        if (find.text('Ahora no').evaluate().isNotEmpty) {
-          await tester.tap(find.text('Ahora no'));
-          await tester.pump();
-          await tester.pump(const Duration(milliseconds: 300));
-        }
-        if (DateTime.now().hour < FranjaDia.horaInicioTarde) {
-          await tester.tap(find.text('Tarde'));
-          await tester.pump();
-        }
-
-        expect(find.byType(MiTiempoLibrePage), findsNothing);
+        // La tarea escolar de la mañana no sale en la tarde
+        expect(find.byType(MiTiempoLibrePage), findsOneWidget);
         expect(find.text('Ir al parque'), findsOneWidget);
         expect(find.text('Asamblea escolar'), findsNothing);
 

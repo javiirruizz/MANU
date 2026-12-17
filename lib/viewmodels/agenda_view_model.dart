@@ -86,6 +86,10 @@ class AgendaViewModel extends ChangeNotifier {
 
   final String alumnoId;
   final TareaRepository _tareaRepo;
+
+  /// Las tareas salen del mismo sitio en toda la agenda (también en la
+  /// tarde de Mi tiempo libre).
+  TareaRepository get tareaRepository => _tareaRepo;
   final UsuarioRepository? _usuarioRepo;
   final NotificationService _notificaciones;
   final AudioService _audioService;

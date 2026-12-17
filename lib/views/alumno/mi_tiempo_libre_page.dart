@@ -37,9 +37,14 @@ class MiTiempoLibrePage extends StatefulWidget {
     this.tareas,
     this.galeria,
     this.ahora,
+    this.incrustada = false,
   });
 
   final Usuario yo;
+
+  /// Dentro de la agenda (la tarde del alumno): sin barra de arriba, solo
+  /// las pestañas y su contenido en una caja que ocupa todo el sitio.
+  final bool incrustada;
 
   /// Solo para pruebas: repositorios y reloj alternativos.
   final AmistadRepository? amistades;
@@ -304,6 +309,47 @@ class _MiTiempoLibrePageState extends State<MiTiempoLibrePage> {
       fontWeight: FontWeight.w800,
     );
 
+    final pestanas = TabBar(
+      labelColor: p.primary,
+      unselectedLabelColor: p.textSoft,
+      indicatorColor: p.primary,
+      labelStyle: estiloTab,
+      unselectedLabelStyle: estiloTab,
+      tabs: [
+        const Tab(
+          icon: Icon(Icons.event_available_rounded),
+          text: 'Mis planes',
+        ),
+        Tab(
+          icon: Icon(Icons.groups_rounded),
+          text: peticiones > 0 ? 'Mis amigos ($peticiones)' : 'Mis amigos',
+        ),
+      ],
+    );
+    final contenido = TabBarView(
+      children: [_pestanaPlanes(p), _pestanaAmigos(p)],
+    );
+
+    // En la tarde de la agenda: una caja con las pestañas, sin barra
+    if (widget.incrustada) {
+      return DefaultTabController(
+        length: 2,
+        child: Container(
+          decoration: BoxDecoration(
+            color: p.surface,
+            borderRadius: BorderRadius.circular(20),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            children: [
+              pestanas,
+              Expanded(child: contenido),
+            ],
+          ),
+        ),
+      );
+    }
+
     return DefaultTabController(
       length: 2,
       child: Scaffold(
@@ -317,29 +363,9 @@ class _MiTiempoLibrePageState extends State<MiTiempoLibrePage> {
               fontSize: 26,
             ),
           ),
-          bottom: TabBar(
-            labelColor: p.primary,
-            unselectedLabelColor: p.textSoft,
-            indicatorColor: p.primary,
-            labelStyle: estiloTab,
-            unselectedLabelStyle: estiloTab,
-            tabs: [
-              const Tab(
-                icon: Icon(Icons.event_available_rounded),
-                text: 'Mis planes',
-              ),
-              Tab(
-                icon: Icon(Icons.groups_rounded),
-                text: peticiones > 0
-                    ? 'Mis amigos ($peticiones)'
-                    : 'Mis amigos',
-              ),
-            ],
-          ),
+          bottom: pestanas,
         ),
-        body: SafeArea(
-          child: TabBarView(children: [_pestanaPlanes(p), _pestanaAmigos(p)]),
-        ),
+        body: SafeArea(child: contenido),
       ),
     );
   }

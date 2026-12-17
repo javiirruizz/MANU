@@ -12,6 +12,7 @@ import '../../models/usuario.dart';
 import '../../viewmodels/agenda_view_model.dart';
 import '../../viewmodels/auth_view_model.dart';
 import 'barra_progreso_tarea.dart';
+import '../alumno/mi_tiempo_libre_page.dart';
 import '../tarea_detalle_page.dart';
 import '../valoracion_tarea_page.dart';
 import 'crear_tarea_dialog.dart';
@@ -116,6 +117,19 @@ class _RoutineSectionState extends State<RoutineSection> {
           ),
         );
       });
+    }
+
+    // La tarde del alumno con acceso es su tiempo libre: ocupa todo el sitio,
+    // sin Nueva tarea, Menú ni Día completado
+    if (usuario != null &&
+        vm.tiempoLibreHabilitado &&
+        vm.franja == FranjaDia.tarde) {
+      return MiTiempoLibrePage(
+        key: ValueKey('tiempo-libre-${usuario.id}'),
+        yo: usuario,
+        tareas: vm.tareaRepository,
+        incrustada: true,
+      );
     }
 
     final puedeCrear =

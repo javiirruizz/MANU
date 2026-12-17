@@ -5,7 +5,6 @@ import '../../viewmodels/agenda_view_model.dart';
 import '../../viewmodels/auth_view_model.dart';
 import 'menu_perfil.dart';
 import 'boton_avisos.dart';
-import 'boton_tiempo_libre.dart';
 import '../../core/app_theme.dart'; // Importante para context.palette
 import '../../core/tamanos.dart';
 import '../../data/tarea_repository.dart';
@@ -69,16 +68,8 @@ class TopBar extends StatelessWidget {
             const SizedBox(width: 12),
           ],
 
-          // Amigos e invitaciones de Mi tiempo libre (HU 37.2): solo con acceso a la red
-          if (usuario != null &&
-              usuario.tieneAgenda &&
-              agenda.tiempoLibreHabilitado) ...[
-            BotonTiempoLibre(
-              usuario: usuario,
-              tareaRepository: tareaRepository,
-            ),
-            const SizedBox(width: 12),
-          ],
+          // Mi tiempo libre (HU 37.2) ya no va aquí: ocupa la tarde de la
+          // agenda (RoutineSection)
 
           // Un único botón: avatar y nombre. Dentro están el avatar, los
           // avisos, los colores, mis datos y salir.

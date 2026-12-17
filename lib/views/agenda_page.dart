@@ -14,6 +14,8 @@ import 'widgets/date_bar.dart';
 import 'widgets/routine_section.dart';
 import 'widgets/top_bar.dart';
 import 'widgets/vista_semanal.dart';
+import '../models/franja_dia.dart';
+import 'alumno/galeria_page.dart';
 import 'alumno/pasar_lista_page.dart';
 
 /// Pantalla "Día a día" para tablet en horizontal.
@@ -51,8 +53,13 @@ class AgendaPage extends StatelessWidget {
       ),
       child: Builder(
         builder: (context) {
-          final semanal =
-              context.watch<AgendaViewModel>().vista == VistaAgenda.semanal;
+          final agenda = context.watch<AgendaViewModel>();
+          final semanal = agenda.vista == VistaAgenda.semanal;
+          // La tarde del alumno con acceso es su tiempo libre
+          final tardeLibre =
+              usuario != null &&
+              agenda.tiempoLibreHabilitado &&
+              agenda.franja == FranjaDia.tarde;
           return Scaffold(
             body: SafeArea(
               child: Padding(
@@ -115,47 +122,25 @@ class AgendaPage extends StatelessWidget {
                       Row(
                         children: [
                           const Expanded(child: DateBar()),
-                          if (esAlumnoEncargado) ...[
+                          if (tardeLibre || esAlumnoEncargado) ...[
                             // Mismo ancho y separación que la columna de
                             // botones de abajo, para que quede alineado
                             const SizedBox(width: 12),
                             SizedBox(
                               width: context.medida(190),
-                              child: FilledButton.icon(
-                                onPressed: () {
-                                  Navigator.of(context).push(
-                                    MaterialPageRoute(
-                                      builder: (_) =>
+                              // Por la tarde, en vez de Pasar lista, su galería
+                              child: tardeLibre
+                                  ? _BotonCabecera(
+                                      icono: Icons.photo_library_outlined,
+                                      texto: 'Mi galería',
+                                      destino: (_) => GaleriaPage(yo: usuario),
+                                    )
+                                  : _BotonCabecera(
+                                      icono: Icons.fact_check_outlined,
+                                      texto: 'Pasar lista',
+                                      destino: (_) =>
                                           PasarListaPage(yo: usuario),
                                     ),
-                                  );
-                                },
-                                icon: const Icon(
-                                  Icons.fact_check_outlined,
-                                  size: 25,
-                                ),
-                                label: const FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: Text(
-                                    'Pasar lista',
-                                    style: TextStyle(
-                                      fontSize: 17,
-                                      fontWeight: FontWeight.w800,
-                                    ),
-                                  ),
-                                ),
-                                style: FilledButton.styleFrom(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 12,
-                                    vertical: 18,
-                                  ),
-                                  minimumSize: const Size(0, 64),
-                                  tapTargetSize: MaterialTapTargetSize.padded,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(14),
-                                  ),
-                                ),
-                              ),
                             ),
                           ],
                         ],
@@ -169,6 +154,41 @@ class AgendaPage extends StatelessWidget {
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+/// Botón de la cabecera, a la derecha de la fecha (Pasar lista o Mi galería).
+class _BotonCabecera extends StatelessWidget {
+  const _BotonCabecera({
+    required this.icono,
+    required this.texto,
+    required this.destino,
+  });
+
+  final IconData icono;
+  final String texto;
+  final WidgetBuilder destino;
+
+  @override
+  Widget build(BuildContext context) {
+    return FilledButton.icon(
+      onPressed: () =>
+          Navigator.of(context).push(MaterialPageRoute(builder: destino)),
+      icon: Icon(icono, size: 25),
+      label: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          texto,
+          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+        ),
+      ),
+      style: FilledButton.styleFrom(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 18),
+        minimumSize: const Size(0, 64),
+        tapTargetSize: MaterialTapTargetSize.padded,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
     );
   }
