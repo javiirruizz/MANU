@@ -339,40 +339,6 @@ class TareaRepository {
         );
   }
 
-  /// Sustituye el horario de ejemplo del rango [desde, hasta) por [tareas].
-  Future<void> reemplazarHorarioEjemplo({
-    required List<Tarea> tareas,
-    required DateTime desde,
-    required DateTime hasta,
-  }) async {
-    final db = _firestore;
-    if (db == null) return;
-
-    const antiguas = {
-      'Asamblea matinal',
-      'Recreo y patio',
-      'Taller de tareas',
-      'Comedor y aseo',
-    };
-    final snap = await db
-        .collection('tareas')
-        .where('fecha', isGreaterThanOrEqualTo: Timestamp.fromDate(desde))
-        .where('fecha', isLessThan: Timestamp.fromDate(hasta))
-        .get();
-
-    final batch = db.batch();
-    for (final d in snap.docs) {
-      if (d.id.startsWith('ejemplo_') ||
-          antiguas.contains(d.data()['nombre'])) {
-        batch.delete(d.reference);
-      }
-    }
-    for (final t in tareas) {
-      batch.set(db.collection('tareas').doc(t.id), t.toMap());
-    }
-    await batch.commit();
-  }
-
   /// HU 22: guarda la emoción y las estrellas del alumno en el registro de la
   /// tarea.
   Future<void> guardarValoracion({

@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../core/app_theme.dart';
-import '../data/horario_ejemplo.dart';
 import '../data/menu_repository.dart';
 import '../data/pictograma_repository.dart';
 import '../data/tarea_repository.dart';
@@ -38,36 +37,6 @@ import 'widgets/escucha_ausencias.dart';
 
 class AdminHomePage extends StatelessWidget {
   const AdminHomePage({super.key});
-
-  Future<void> _cargarHorario(BuildContext context) async {
-    final messenger = ScaffoldMessenger.of(context);
-    messenger.showSnackBar(
-      const SnackBar(content: Text('Creando el horario de la semana...')),
-    );
-    try {
-      final alumnos = await UsuarioRepository().getAlumnos();
-      if (alumnos.isEmpty) {
-        messenger.showSnackBar(
-          const SnackBar(
-            content: Text('Primero crea algún alumno en Gestión de usuarios.'),
-          ),
-        );
-        return;
-      }
-      final n = await cargarHorarioEjemplo(
-        alumnoIds: alumnos.map((a) => a.id).toList(),
-      );
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            'Horario creado: $n tareas para ${alumnos.length} alumno(s).',
-          ),
-        ),
-      );
-    } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text('Error: $e')));
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -393,18 +362,6 @@ class AdminHomePage extends StatelessWidget {
                     ),
                     const SizedBox(height: 20),
                     CuadriculaAccesos(accesos: accesos),
-                    if (user.tienePermiso(PermisoUsuario.gestionarTareas)) ...[
-                      const SizedBox(height: 16),
-                      Center(
-                        child: TextButton.icon(
-                          onPressed: () => _cargarHorario(context),
-                          icon: const Icon(Icons.science_outlined),
-                          label: const Text(
-                            'Cargar horario de ejemplo (3 semanas)',
-                          ),
-                        ),
-                      ),
-                    ],
                   ],
                 ),
               ),
