@@ -95,6 +95,7 @@ class _ValoracionTareaPageState extends State<ValoracionTareaPage> {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    final soloPicto = context.soloPictogramas;
     final moods = widget.vm.moods;
     final ancho = MediaQuery.sizeOf(context).width;
     // En pantallas estrechas las emociones van en dos filas
@@ -107,19 +108,63 @@ class _ValoracionTareaPageState extends State<ValoracionTareaPage> {
       color: p.textDark,
     );
 
+    final urlPicto = widget.tarea.pictogramas.isNotEmpty
+        ? widget.tarea.pictogramas.first.urlResuelta
+        : null;
+    final preguntaEmocion =
+        '¿Cómo te has sentido en ${widget.tarea.nombre}?';
+
     return Scaffold(
       backgroundColor: p.background,
       appBar: AppBar(
-        title: Text(
-          widget.tarea.nombre,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            color: p.primary,
-            fontWeight: FontWeight.w800,
-            fontSize: 26,
-          ),
-        ),
+        title: soloPicto
+            ? Row(
+                children: [
+                  PictogramaImagen(
+                    url: urlPicto,
+                    id: widget.tarea.pictogramaId,
+                    consulta: widget.tarea.nombre,
+                    size: 44,
+                    iconoReserva: Icons.event_note_outlined,
+                    decorativa: true,
+                  ),
+                  const SizedBox(width: 10),
+                  Semantics(
+                    container: true,
+                    button: true,
+                    onTap: () => widget.vm.readAloud(widget.tarea.nombre),
+                    label: 'Escuchar ${widget.tarea.nombre}',
+                    excludeSemantics: true,
+                    child: Material(
+                      color: p.green,
+                      shape: const CircleBorder(),
+                      child: InkWell(
+                        customBorder: const CircleBorder(),
+                        onTap: () => widget.vm.readAloud(widget.tarea.nombre),
+                        child: const SizedBox(
+                          width: 48,
+                          height: 48,
+                          child: Icon(
+                            Icons.volume_up_rounded,
+                            color: Colors.white,
+                            size: 28,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              )
+            : Text(
+                widget.tarea.nombre,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: p.primary,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 26,
+                ),
+              ),
       ),
       body: SafeArea(
         child: Padding(
@@ -127,11 +172,39 @@ class _ValoracionTareaPageState extends State<ValoracionTareaPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                '¿Cómo te has sentido en esta actividad?',
-                textAlign: TextAlign.center,
-                style: pregunta(),
-              ),
+              if (soloPicto)
+                Center(
+                  child: Semantics(
+                    container: true,
+                    button: true,
+                    onTap: () => widget.vm.readAloud(preguntaEmocion),
+                    label: preguntaEmocion,
+                    excludeSemantics: true,
+                    child: Material(
+                      color: p.green,
+                      shape: const CircleBorder(),
+                      child: InkWell(
+                        customBorder: const CircleBorder(),
+                        onTap: () => widget.vm.readAloud(preguntaEmocion),
+                        child: const SizedBox(
+                          width: 56,
+                          height: 56,
+                          child: Icon(
+                            Icons.volume_up_rounded,
+                            color: Colors.white,
+                            size: 32,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                )
+              else
+                Text(
+                  '¿Cómo te has sentido en esta actividad?',
+                  textAlign: TextAlign.center,
+                  style: pregunta(),
+                ),
               const SizedBox(height: 10),
               Expanded(
                 flex: 5,
@@ -152,8 +225,12 @@ class _ValoracionTareaPageState extends State<ValoracionTareaPage> {
                                 child: _Emocion(
                                   mood: moods[i],
                                   seleccionada: _emocion == moods[i].id,
-                                  onTap: () =>
-                                      setState(() => _emocion = moods[i].id),
+                                  onTap: () {
+                                    setState(() => _emocion = moods[i].id);
+                                    if (soloPicto) {
+                                      widget.vm.readAloud(moods[i].label);
+                                    }
+                                  },
                                 ),
                               ),
                             ],
@@ -165,11 +242,12 @@ class _ValoracionTareaPageState extends State<ValoracionTareaPage> {
                 ),
               ),
               const SizedBox(height: 10),
-              Text(
-                '¿Te ha gustado esta actividad?',
-                textAlign: TextAlign.center,
-                style: pregunta(),
-              ),
+              if (!soloPicto)
+                Text(
+                  '¿Te ha gustado esta actividad?',
+                  textAlign: TextAlign.center,
+                  style: pregunta(),
+                ),
               SizedBox(
                 height: context.medida(72),
                 child: FittedBox(
@@ -210,38 +288,82 @@ class _ValoracionTareaPageState extends State<ValoracionTareaPage> {
               Row(
                 children: [
                   Expanded(
-                    child: OutlinedButton(
-                      onPressed: _guardando ? null : _ahoraNo,
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: Size.fromHeight(context.medida(64)),
-                      ),
-                      child: Text(
-                        'Ahora no',
-                        style: TextStyle(fontSize: context.letra(Letra.normal)),
-                      ),
-                    ),
+                    child: soloPicto
+                        ? Semantics(
+                            container: true,
+                            button: true,
+                            enabled: !_guardando,
+                            onTap: _guardando ? null : _ahoraNo,
+                            label: 'Ahora no',
+                            excludeSemantics: true,
+                            child: OutlinedButton(
+                              onPressed: _guardando ? null : _ahoraNo,
+                              style: OutlinedButton.styleFrom(
+                                minimumSize: Size.fromHeight(
+                                  context.medida(64),
+                                ),
+                              ),
+                              child: const Icon(Icons.close, size: 32),
+                            ),
+                          )
+                        : OutlinedButton(
+                            onPressed: _guardando ? null : _ahoraNo,
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: Size.fromHeight(context.medida(64)),
+                            ),
+                            child: Text(
+                              'Ahora no',
+                              style: TextStyle(
+                                fontSize: context.letra(Letra.normal),
+                              ),
+                            ),
+                          ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
                     flex: 2,
-                    child: FilledButton.icon(
-                      onPressed: _emocion == null || _guardando
-                          ? null
-                          : _guardar,
-                      icon: const Icon(Icons.check, size: 28),
-                      label: Text(
-                        'GUARDAR',
-                        style: TextStyle(
-                          fontSize: context.letra(Letra.normal),
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: p.greenDark,
-                        foregroundColor: Colors.white,
-                        minimumSize: Size.fromHeight(context.medida(64)),
-                      ),
-                    ),
+                    child: soloPicto
+                        ? Semantics(
+                            container: true,
+                            button: true,
+                            enabled: _emocion != null && !_guardando,
+                            onTap: _emocion == null || _guardando
+                                ? null
+                                : _guardar,
+                            label: 'Guardar',
+                            excludeSemantics: true,
+                            child: FilledButton(
+                              onPressed: _emocion == null || _guardando
+                                  ? null
+                                  : _guardar,
+                              style: FilledButton.styleFrom(
+                                backgroundColor: p.greenDark,
+                                foregroundColor: Colors.white,
+                                minimumSize: Size.fromHeight(
+                                  context.medida(64),
+                                ),
+                              ),
+                              child: const Icon(Icons.check, size: 34),
+                            ),
+                          )
+                        : FilledButton.icon(
+                            onPressed: _emocion == null || _guardando
+                                ? null
+                                : _guardar,
+                            icon: const Icon(Icons.check, size: 28),
+                            label: Text(
+                              'GUARDAR',
+                              style: TextStyle(
+                                fontSize: context.letra(Letra.normal),
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            style: FilledButton.styleFrom(
+                              backgroundColor: p.greenDark,
+                              foregroundColor: Colors.white,
+                              minimumSize: Size.fromHeight(context.medida(64)),
+                            ),
+                          ),
                   ),
                 ],
               ),
@@ -268,6 +390,7 @@ class _Emocion extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    final soloPicto = context.soloPictogramas;
     final forma = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(18),
       side: BorderSide(
@@ -275,7 +398,7 @@ class _Emocion extends StatelessWidget {
         width: 4,
       ),
     );
-    final alturaTexto = context.letra(Letra.detalle) * 1.6;
+    final alturaTexto = soloPicto ? 0.0 : context.letra(Letra.detalle) * 1.6;
     return Semantics(
       container: true,
       onTap: onTap,
@@ -305,17 +428,19 @@ class _Emocion extends StatelessWidget {
                       size: lado,
                       iconoReserva: mood.icon,
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      mood.label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: context.letra(Letra.detalle),
-                        fontWeight: FontWeight.w800,
-                        color: p.textDark,
+                    if (!soloPicto) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        mood.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: context.letra(Letra.detalle),
+                          fontWeight: FontWeight.w800,
+                          color: p.textDark,
+                        ),
                       ),
-                    ),
+                    ],
                   ],
                 );
               },

@@ -273,14 +273,36 @@ class _RoutineSectionState extends State<RoutineSection> {
     }
 
     final tareas = vm.tasks;
+    final soloPicto = context.soloPictogramas;
     if (tareas.isEmpty) {
       final esTiempoLibre =
           vm.tiempoLibreHabilitado && vm.franja == FranjaDia.tarde;
+      final mensajeVacio = esTiempoLibre
+          ? 'Esta tarde es tu tiempo libre.\nPulsa «Nueva actividad» para apuntar un plan.'
+          : _vacios[vm.filtro]!;
+      if (soloPicto) {
+        return Center(
+          child: Semantics(
+            label: mensajeVacio,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                PictogramaImagen(
+                  consulta: esTiempoLibre ? 'jugar' : 'descansar',
+                  size: context.medida(130),
+                  iconoReserva: Icons.wb_sunny_outlined,
+                  decorativa: true,
+                ),
+                const SizedBox(height: 16),
+                _BotonEscuchar(onTap: () => vm.readAloud(mensajeVacio)),
+              ],
+            ),
+          ),
+        );
+      }
       return Center(
         child: Text(
-          esTiempoLibre
-              ? 'Esta tarde es tu tiempo libre.\nPulsa «Nueva actividad» para apuntar un plan.'
-              : _vacios[vm.filtro]!,
+          mensajeVacio,
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: context.letra(Letra.normal),
@@ -355,15 +377,17 @@ class _RoutineSectionState extends State<RoutineSection> {
                               actual: pagina,
                               onTap: _irA,
                             ),
-                            const SizedBox(width: 16),
-                            Text(
-                              '${vm.completedCount} de ${vm.totalCount} hechas',
-                              style: TextStyle(
-                                fontSize: context.letra(Letra.detalle),
-                                fontWeight: FontWeight.w700,
-                                color: p.textSoft,
+                            if (!soloPicto) ...[
+                              const SizedBox(width: 16),
+                              Text(
+                                '${vm.completedCount} de ${vm.totalCount} hechas',
+                                style: TextStyle(
+                                  fontSize: context.letra(Letra.detalle),
+                                  fontWeight: FontWeight.w700,
+                                  color: p.textSoft,
+                                ),
                               ),
-                            ),
+                            ],
                             const SizedBox(width: 16),
                             _BotonEscuchar(
                               onTap: () =>
@@ -434,6 +458,7 @@ class _RoutineSectionState extends State<RoutineSection> {
       esPlanBActivo: esPlanBAceptado,
       // El lugar solo se enseña en las actividades de ocio (HU 39)
       lugar: t.esDeOcioPara(vm.alumnoId) ? t.lugar : null,
+      onEscuchar: () => vm.readAloud(t.nombre),
       onToggle: vm.esCerradaAutomaticamente(t)
           ? null
           : esPlan
@@ -481,6 +506,10 @@ class _BotonLateral extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    final soloPicto = context.soloPictogramas;
+    final ladoVisual = context.medida(soloPicto ? 84 : 64);
+    final radioIcono = context.medida(soloPicto ? 56 : 46);
+
     return Semantics(
       container: true,
       onTap: onTap,
@@ -515,12 +544,12 @@ class _BotonLateral extends StatelessWidget {
                       child: pictograma != null
                           ? PictogramaImagen(
                               consulta: pictograma,
-                              size: context.medida(64),
+                              size: ladoVisual,
                               iconoReserva: icono,
                             )
                           : Container(
-                              width: context.medida(64),
-                              height: context.medida(64),
+                              width: ladoVisual,
+                              height: ladoVisual,
                               decoration: BoxDecoration(
                                 color: colorIcono ?? p.primary,
                                 shape: BoxShape.circle,
@@ -528,23 +557,25 @@ class _BotonLateral extends StatelessWidget {
                               child: Icon(
                                 icono,
                                 color: Colors.white,
-                                size: context.medida(46),
+                                size: radioIcono,
                               ),
                             ),
                     ),
                   ),
-                  const SizedBox(height: 6),
-                  Text(
-                    texto,
-                    textAlign: TextAlign.center,
-                    maxLines: 2,
-                    style: TextStyle(
-                      fontSize: context.letra(Letra.detalle),
-                      fontWeight: FontWeight.w800,
-                      color: p.textDark,
-                      height: 1.1,
+                  if (!soloPicto) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      texto,
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      style: TextStyle(
+                        fontSize: context.letra(Letra.detalle),
+                        fontWeight: FontWeight.w800,
+                        color: p.textDark,
+                        height: 1.1,
+                      ),
                     ),
-                  ),
+                  ],
                 ],
               ),
             ),
@@ -712,6 +743,7 @@ class TareaCard extends StatelessWidget {
     this.onAbrir,
     this.esPlanBActivo = false,
     this.lugar,
+    this.onEscuchar,
   });
 
   final Tarea tarea;
@@ -726,6 +758,9 @@ class TareaCard extends StatelessWidget {
 
   /// Dónde es (HU 39). Solo se enseña si lo hay.
   final String? lugar;
+
+  /// Lectura en voz alta de la tarea (usado en modo «Solo pictogramas»).
+  final VoidCallback? onEscuchar;
 
   static String _hora(DateTime d) =>
       '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
@@ -777,6 +812,7 @@ class TareaCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final soloPicto = context.soloPictogramas;
     final p = context.palette;
     final url = tarea.pictogramas.isNotEmpty
         ? tarea.pictogramas.first.urlResuelta
@@ -805,8 +841,118 @@ class TareaCard extends StatelessWidget {
         ),
         child: LayoutBuilder(
           builder: (context, c) {
-            final picto = math.min(c.maxWidth * 0.62, c.maxHeight * 0.23);
             final altoBoton = context.medida(76);
+            if (soloPicto) {
+              final picto = math.min(c.maxWidth * 0.80, c.maxHeight * 0.50);
+              final mostrarAltavoz = !tieneAudio && onEscuchar != null;
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (esPlanBActivo)
+                    Center(
+                      child: Semantics(
+                        label: 'Plan B activo',
+                        child: Container(
+                          margin: const EdgeInsets.only(bottom: 4),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: p.greenSoft,
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: p.green),
+                          ),
+                          child: Icon(
+                            Icons.alt_route_rounded,
+                            size: 18,
+                            color: p.greenDark,
+                          ),
+                        ),
+                      ),
+                    ),
+                  Expanded(
+                    child: Center(
+                      child: PictogramaImagen(
+                        url: url,
+                        id: tarea.pictogramaId,
+                        consulta: tarea.nombre,
+                        size: picto,
+                        iconoReserva: Icons.event_note_outlined,
+                        opacidad: completada ? 0.5 : 1,
+                      ),
+                    ),
+                  ),
+                  if (mostrarAltavoz || hayExtras) ...[
+                    const SizedBox(height: 6),
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      spacing: 10,
+                      runSpacing: 6,
+                      children: [
+                        if (tieneAudio)
+                          ReproductorAudioWidget(url: tarea.audioUrl!),
+                        if (mostrarAltavoz)
+                          Semantics(
+                            container: true,
+                            button: true,
+                            onTap: onEscuchar,
+                            label: 'Escuchar ${tarea.nombre}',
+                            excludeSemantics: true,
+                            child: Material(
+                              color: p.green,
+                              shape: const CircleBorder(),
+                              child: InkWell(
+                                customBorder: const CircleBorder(),
+                                onTap: onEscuchar,
+                                child: SizedBox(
+                                  width: math.max(48.0, context.medida(48)),
+                                  height: math.max(48.0, context.medida(48)),
+                                  child: Icon(
+                                    Icons.volume_up_rounded,
+                                    color: Colors.white,
+                                    size: context.medida(28),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        if (tieneVideo)
+                          IconButton.filled(
+                            tooltip: 'Ver vídeo',
+                            style: IconButton.styleFrom(
+                              backgroundColor: p.primary,
+                              minimumSize: const Size(48, 48),
+                            ),
+                            iconSize: context.medida(28),
+                            onPressed: () =>
+                                _mostrarVideo(context, tarea.videoUrl!),
+                            icon: const Icon(Icons.play_circle_fill),
+                          ),
+                        if (tieneEnlace)
+                          IconButton.outlined(
+                            tooltip: 'Abrir enlace',
+                            style: IconButton.styleFrom(
+                              minimumSize: const Size(48, 48),
+                            ),
+                            iconSize: context.medida(26),
+                            color: p.primary,
+                            onPressed: () =>
+                                _abrirEnlace(context, tarea.enlaceWeb!),
+                            icon: const Icon(Icons.open_in_new),
+                          ),
+                      ],
+                    ),
+                  ],
+                  if (mostrarBotonHecha) ...[
+                    const SizedBox(height: 8),
+                    _botonHecha(context, altoBoton),
+                  ],
+                ],
+              );
+            }
+
+            final picto = math.min(c.maxWidth * 0.62, c.maxHeight * 0.23);
 
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -896,9 +1042,7 @@ class TareaCard extends StatelessWidget {
 
     if (onAbrir == null) return tarjeta;
     return Semantics(
-      container: true,
       button: true,
-      onTap: onAbrir,
       label: 'Abrir tarea ${tarea.nombre}',
       child: Material(
         type: MaterialType.transparency,
@@ -1042,8 +1186,8 @@ class TareaCard extends StatelessWidget {
                 ),
                 // El tutor puede quitar la barra; por defecto se ve
                 if (!(context
-                        .watch<AuthViewModel>()
-                        .usuario
+                        .watch<AuthViewModel?>()
+                        ?.usuario
                         ?.ocultarBarraTiempo ??
                     false)) ...[
                   const SizedBox(height: 6),

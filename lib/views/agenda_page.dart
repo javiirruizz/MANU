@@ -173,9 +173,40 @@ class _BotonCabecera extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final soloPicto = context.soloPictogramas;
+    void abrir() => Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) =>
+            SoloPictogramasScope(activo: soloPicto, child: destino(context)),
+      ),
+    );
+    if (context.soloPictogramas) {
+      return Tooltip(
+        message: texto,
+        child: Semantics(
+          container: true,
+          button: true,
+          onTap: abrir,
+          label: texto,
+          excludeSemantics: true,
+          child: FilledButton(
+            onPressed: abrir,
+            style: FilledButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 18),
+              minimumSize: const Size(0, 64),
+              tapTargetSize: MaterialTapTargetSize.padded,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+            child: Icon(icono, size: 30),
+          ),
+        ),
+      );
+    }
+
     return FilledButton.icon(
-      onPressed: () =>
-          Navigator.of(context).push(MaterialPageRoute(builder: destino)),
+      onPressed: abrir,
       icon: Icon(icono, size: 25),
       label: FittedBox(
         fit: BoxFit.scaleDown,

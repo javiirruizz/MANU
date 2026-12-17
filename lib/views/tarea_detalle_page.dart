@@ -133,6 +133,7 @@ class _TareaDetalleState extends State<TareaDetalle> {
                   indice: 0,
                   actual: vm.esActual(tarea),
                   completada: hecha,
+                  onEscuchar: () => vm.readAloud(tarea.nombre),
                   onToggle: terminada
                       ? null
                       : () => hecha
@@ -249,15 +250,17 @@ class _TareaDetalleState extends State<TareaDetalle> {
                                 onTap: _irA,
                               ),
                             ),
-                            const SizedBox(width: 16),
-                            Text(
-                              '$hechos de ${pasos.length} pasos',
-                              style: TextStyle(
-                                fontSize: context.letra(Letra.detalle),
-                                fontWeight: FontWeight.w700,
-                                color: p.textSoft,
+                            if (!context.soloPictogramas) ...[
+                              const SizedBox(width: 16),
+                              Text(
+                                '$hechos de ${pasos.length} pasos',
+                                style: TextStyle(
+                                  fontSize: context.letra(Letra.detalle),
+                                  fontWeight: FontWeight.w700,
+                                  color: p.textSoft,
+                                ),
                               ),
-                            ),
+                            ],
                             const SizedBox(width: 16),
                             _BotonEscuchar(
                               onTap: () => vm.readAloud(
@@ -303,6 +306,8 @@ class _TareaDetalleState extends State<TareaDetalle> {
       numero: indice + 1,
       hecho: tarea.pasoHecho(vm.alumnoId, paso.id),
       toca: paso.id == siguiente?.id,
+      onEscuchar: () =>
+          vm.readAloud('Paso ${indice + 1}. ${paso.descripcion}'),
       onMarcar: () => vm.marcarPaso(tarea.id, paso.id),
       onDesmarcar: paso.id == ultimo?.id
           ? () => vm.desmarcarPaso(tarea.id, paso.id)
@@ -326,6 +331,7 @@ class _Cabecera extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    final soloPicto = context.soloPictogramas;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
@@ -339,39 +345,53 @@ class _Cabecera extends StatelessWidget {
           Flexible(
             child: FittedBox(
               fit: BoxFit.scaleDown,
-              child: Material(
-                color: p.tabTrack,
-                borderRadius: BorderRadius.circular(16),
-                child: InkWell(
+              child: Semantics(
+                container: true,
+                button: true,
+                onTap: onVolver,
+                label: 'Volver',
+                excludeSemantics: true,
+                child: Material(
+                  color: p.tabTrack,
                   borderRadius: BorderRadius.circular(16),
-                  onTap: onVolver,
-                  // Alto de sobra: aunque se encoja, no baja de 48 px
-                  child: Container(
-                    constraints: const BoxConstraints(minHeight: 72),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 10,
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.arrow_back_rounded,
-                          size: context.medida(34),
-                          color: AppTheme.colorLegible(p.primary, [p.tabTrack]),
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          'Volver',
-                          style: TextStyle(
-                            fontSize: context.letra(Letra.normal),
-                            fontWeight: FontWeight.w800,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(16),
+                    onTap: onVolver,
+                    // Alto de sobra: aunque se encoja, no baja de 48 px
+                    child: Container(
+                      constraints: const BoxConstraints(
+                        minWidth: 72,
+                        minHeight: 72,
+                      ),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: soloPicto ? 18 : 16,
+                        vertical: 10,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.arrow_back_rounded,
+                            size: context.medida(34),
                             color: AppTheme.colorLegible(p.primary, [
                               p.tabTrack,
                             ]),
                           ),
-                        ),
-                      ],
+                          if (!soloPicto) ...[
+                            const SizedBox(width: 8),
+                            Text(
+                              'Volver',
+                              style: TextStyle(
+                                fontSize: context.letra(Letra.normal),
+                                fontWeight: FontWeight.w800,
+                                color: AppTheme.colorLegible(p.primary, [
+                                  p.tabTrack,
+                                ]),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -385,36 +405,42 @@ class _Cabecera extends StatelessWidget {
                 : null,
             id: tarea.pictogramaId,
             consulta: tarea.nombre,
-            size: context.medida(64),
+            size: context.medida(soloPicto ? 72 : 64),
             iconoReserva: Icons.event_note_outlined,
           ),
-          const SizedBox(width: 14),
-          Expanded(
-            flex: 3,
-            child: Text(
-              tarea.nombre,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: context.letra(Letra.titulo),
-                fontWeight: FontWeight.w800,
-                color: p.textDark,
-              ),
-            ),
-          ),
-          Flexible(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
+          if (soloPicto) ...[
+            const SizedBox(width: 12),
+            _BotonEscuchar(onTap: () => vm.readAloud(tarea.nombre)),
+            const Spacer(),
+          ] else ...[
+            const SizedBox(width: 14),
+            Expanded(
+              flex: 3,
               child: Text(
-                '${Tarea.hhmm(tarea.horaInicio)} - ${Tarea.hhmm(tarea.horaFinal)}',
+                tarea.nombre,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: context.letra(Letra.normal),
+                  fontSize: context.letra(Letra.titulo),
                   fontWeight: FontWeight.w800,
-                  color: p.primary,
+                  color: p.textDark,
                 ),
               ),
             ),
-          ),
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  '${Tarea.hhmm(tarea.horaInicio)} - ${Tarea.hhmm(tarea.horaFinal)}',
+                  style: TextStyle(
+                    fontSize: context.letra(Letra.normal),
+                    fontWeight: FontWeight.w800,
+                    color: p.primary,
+                  ),
+                ),
+              ),
+            ),
+          ],
           const SizedBox(width: 4),
           BotonFavorita(tarea: tarea, vm: vm),
           if (vm.esCompletada(tarea)) ...[
@@ -437,6 +463,7 @@ class _PasoCard extends StatelessWidget {
     required this.toca,
     required this.onMarcar,
     required this.onDesmarcar,
+    this.onEscuchar,
   });
 
   final Paso paso;
@@ -445,10 +472,12 @@ class _PasoCard extends StatelessWidget {
   final bool toca;
   final VoidCallback onMarcar;
   final VoidCallback? onDesmarcar;
+  final VoidCallback? onEscuchar;
 
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    final soloPicto = context.soloPictogramas;
     final bloqueado = !hecho && !toca;
 
     return Semantics(
@@ -469,7 +498,9 @@ class _PasoCard extends StatelessWidget {
           ),
           child: LayoutBuilder(
             builder: (context, c) {
-              final picto = math.min(c.maxWidth * 0.62, c.maxHeight * 0.38);
+              final picto = soloPicto
+                  ? math.min(c.maxWidth * 0.78, c.maxHeight * 0.52)
+                  : math.min(c.maxWidth * 0.62, c.maxHeight * 0.38);
               final altoBoton = context.medida(84);
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -489,47 +520,89 @@ class _PasoCard extends StatelessWidget {
                         ),
                       ),
                       const Spacer(),
-                      if (bloqueado)
+                      if (soloPicto && onEscuchar != null)
+                        Semantics(
+                          container: true,
+                          button: true,
+                          onTap: onEscuchar,
+                          label: 'Escuchar paso $numero',
+                          excludeSemantics: true,
+                          child: Material(
+                            color: p.green,
+                            shape: const CircleBorder(),
+                            child: InkWell(
+                              customBorder: const CircleBorder(),
+                              onTap: onEscuchar,
+                              child: const SizedBox(
+                                width: 48,
+                                height: 48,
+                                child: Icon(
+                                  Icons.volume_up_rounded,
+                                  color: Colors.white,
+                                  size: 28,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      if (bloqueado) ...[
+                        if (soloPicto && onEscuchar != null)
+                          const SizedBox(width: 6),
                         Icon(
                           Icons.lock_outline,
                           size: context.medida(30),
                           color: p.textSoft,
                         ),
+                      ],
                     ],
                   ),
-                  Center(
-                    child: PictogramaImagen(
-                      id: paso.pictogramaId,
-                      consulta: paso.descripcion,
-                      size: picto,
-                      iconoReserva: Icons.checklist,
-                      opacidad: hecho ? 0.6 : 1,
+                  if (soloPicto)
+                    Expanded(
+                      child: Center(
+                        child: PictogramaImagen(
+                          id: paso.pictogramaId,
+                          consulta: paso.descripcion,
+                          size: picto,
+                          iconoReserva: Icons.checklist,
+                          opacidad: hecho ? 0.6 : 1,
+                        ),
+                      ),
+                    )
+                  else ...[
+                    Center(
+                      child: PictogramaImagen(
+                        id: paso.pictogramaId,
+                        consulta: paso.descripcion,
+                        size: picto,
+                        iconoReserva: Icons.checklist,
+                        opacidad: hecho ? 0.6 : 1,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  Expanded(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.topCenter,
-                      child: SizedBox(
-                        width: c.maxWidth,
-                        child: Text(
-                          paso.descripcion,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: context.letra(Letra.destacado),
-                            fontWeight: FontWeight.w800,
-                            height: 1.1,
-                            color: hecho ? p.textSoft : p.textDark,
-                            decoration: hecho
-                                ? TextDecoration.lineThrough
-                                : TextDecoration.none,
-                            decorationThickness: 3,
+                    const SizedBox(height: 8),
+                    Expanded(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.topCenter,
+                        child: SizedBox(
+                          width: c.maxWidth,
+                          child: Text(
+                            paso.descripcion,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: context.letra(Letra.destacado),
+                              fontWeight: FontWeight.w800,
+                              height: 1.1,
+                              color: hecho ? p.textSoft : p.textDark,
+                              decoration: hecho
+                                  ? TextDecoration.lineThrough
+                                  : TextDecoration.none,
+                              decorationThickness: 3,
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
+                  ],
                   const SizedBox(height: 8),
                   _boton(context, altoBoton),
                 ],
@@ -588,6 +661,7 @@ class _FinalCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    final soloPicto = context.soloPictogramas;
     final bloqueada = !hecha && !toca;
     final altoBoton = context.medida(84);
 
@@ -605,10 +679,12 @@ class _FinalCard extends StatelessWidget {
         ),
         child: LayoutBuilder(
           builder: (context, c) {
-            final icono = math.min(
-              c.maxWidth * 0.50,
-              c.maxHeight * (hecha ? 0.28 : 0.38),
-            );
+            final icono = soloPicto
+                ? math.min(c.maxWidth * 0.68, c.maxHeight * 0.50)
+                : math.min(
+                    c.maxWidth * 0.50,
+                    c.maxHeight * (hecha ? 0.28 : 0.38),
+                  );
             // El botón cede si la tarjeta es baja, para no salirse
             final alto = math.min(altoBoton, c.maxHeight * 0.3);
             final candado = math.min(context.medida(30), c.maxHeight * 0.1);
@@ -626,30 +702,42 @@ class _FinalCard extends StatelessWidget {
                       ),
                   ],
                 ),
-                Icon(
-                  Icons.emoji_events_rounded,
-                  size: icono,
-                  color: bloqueada ? p.textSoft : p.amber,
-                ),
-                const SizedBox(height: 8),
-                Expanded(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.topCenter,
-                    child: SizedBox(
-                      width: c.maxWidth,
-                      child: Text(
-                        hecha ? '¡Tarea hecha!' : '¡Terminé!',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: context.letra(Letra.destacado),
-                          fontWeight: FontWeight.w800,
-                          color: p.textDark,
+                if (soloPicto)
+                  Expanded(
+                    child: Center(
+                      child: Icon(
+                        Icons.emoji_events_rounded,
+                        size: icono,
+                        color: bloqueada ? p.textSoft : p.amber,
+                      ),
+                    ),
+                  )
+                else ...[
+                  Icon(
+                    Icons.emoji_events_rounded,
+                    size: icono,
+                    color: bloqueada ? p.textSoft : p.amber,
+                  ),
+                  const SizedBox(height: 8),
+                  Expanded(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.topCenter,
+                      child: SizedBox(
+                        width: c.maxWidth,
+                        child: Text(
+                          hecha ? '¡Tarea hecha!' : '¡Terminé!',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: context.letra(Letra.destacado),
+                            fontWeight: FontWeight.w800,
+                            color: p.textDark,
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
+                ],
                 const SizedBox(height: 8),
                 Semantics(
                   onTap: toca ? onTerminar : null,

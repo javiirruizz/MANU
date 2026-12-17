@@ -5,6 +5,7 @@ import '../../viewmodels/agenda_view_model.dart';
 import '../../viewmodels/auth_view_model.dart';
 import 'menu_perfil.dart';
 import 'boton_avisos.dart';
+import 'pictograma_imagen.dart';
 import '../../core/app_theme.dart'; // Importante para context.palette
 import '../../core/tamanos.dart';
 import '../../data/tarea_repository.dart';
@@ -43,6 +44,8 @@ class TopBar extends StatelessWidget {
                   Expanded(
                     child: _TabItem(
                       label: 'Hoy',
+                      icono: Icons.today_rounded,
+                      pictograma: 'hoy',
                       selected: agenda.vista == VistaAgenda.diaria,
                       onTap: () => agenda.setVista(VistaAgenda.diaria),
                     ),
@@ -52,6 +55,8 @@ class TopBar extends StatelessWidget {
                     Expanded(
                       child: _TabItem(
                         label: 'Semana',
+                        icono: Icons.calendar_view_week_rounded,
+                        pictograma: 'semana',
                         selected: agenda.vista == VistaAgenda.semanal,
                         onTap: () => agenda.setVista(VistaAgenda.semanal),
                       ),
@@ -83,16 +88,21 @@ class TopBar extends StatelessWidget {
 class _TabItem extends StatelessWidget {
   const _TabItem({
     required this.label,
+    required this.icono,
+    this.pictograma,
     required this.selected,
     required this.onTap,
   });
 
   final String label;
+  final IconData icono;
+  final String? pictograma;
   final bool selected;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    final soloPicto = context.soloPictogramas;
     return Semantics(
       container: true,
       onTap: onTap,
@@ -114,19 +124,26 @@ class _TabItem extends StatelessWidget {
             borderRadius: BorderRadius.circular(11),
           ),
           padding: const EdgeInsets.symmetric(horizontal: 6),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: context.letra(Letra.detalle),
-                fontWeight: FontWeight.w700,
-                color: selected
-                    ? Colors.white
-                    : context.palette.textDark, // Cambio dinámico
-              ),
-            ),
-          ),
+          child: soloPicto
+              ? PictogramaImagen(
+                  consulta: pictograma,
+                  size: context.medida(44),
+                  iconoReserva: icono,
+                  decorativa: true,
+                )
+              : FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: context.letra(Letra.detalle),
+                      fontWeight: FontWeight.w700,
+                      color: selected
+                          ? Colors.white
+                          : context.palette.textDark, // Cambio dinámico
+                    ),
+                  ),
+                ),
         ),
       ),
     );

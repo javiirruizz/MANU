@@ -32,6 +32,7 @@ class SelectorFranja extends StatelessWidget {
 
   Widget _boton(BuildContext context, FranjaDia franja) {
     final p = context.palette;
+    final soloPicto = context.soloPictogramas;
     final elegida = vm.franja == franja;
     final colorTexto = elegida ? Colors.white : p.textDark;
 
@@ -51,25 +52,30 @@ class SelectorFranja extends StatelessWidget {
           borderRadius: BorderRadius.circular(12),
           onTap: () => vm.setFranja(franja),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
+            padding: EdgeInsets.symmetric(
+              horizontal: soloPicto ? 12 : 18,
+              vertical: 6,
+            ),
             child: Row(
               children: [
                 PictogramaImagen(
                   consulta: franja.pictograma,
-                  size: context.medida(44),
+                  size: context.medida(soloPicto ? 48 : 44),
                   iconoReserva: franja == FranjaDia.manana
                       ? Icons.wb_sunny_outlined
                       : Icons.nights_stay_outlined,
                 ),
-                const SizedBox(width: 10),
-                Text(
-                  franja.nombre,
-                  style: TextStyle(
-                    fontSize: context.letra(Letra.destacado),
-                    fontWeight: FontWeight.w800,
-                    color: colorTexto,
+                if (!soloPicto) ...[
+                  const SizedBox(width: 10),
+                  Text(
+                    franja.nombre,
+                    style: TextStyle(
+                      fontSize: context.letra(Letra.destacado),
+                      fontWeight: FontWeight.w800,
+                      color: colorTexto,
+                    ),
                   ),
-                ),
+                ],
               ],
             ),
           ),
