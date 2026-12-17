@@ -41,12 +41,16 @@ class _BotonTiempoLibreState extends State<BotonTiempoLibre> {
       .streamInvitacionesEnviadas(widget.usuario.id);
 
   void _abrir() {
+    final soloPicto = context.soloPictogramas;
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => MiTiempoLibrePage(
-          yo: widget.usuario,
-          amistades: widget.amistades,
-          tareas: widget.tareaRepository,
+        builder: (_) => SoloPictogramasScope(
+          activo: soloPicto,
+          child: MiTiempoLibrePage(
+            yo: widget.usuario,
+            amistades: widget.amistades,
+            tareas: widget.tareaRepository,
+          ),
         ),
       ),
     );

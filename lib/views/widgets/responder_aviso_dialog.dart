@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_theme.dart';
+import '../../core/tamanos.dart';
 import '../../data/amistad_repository.dart';
 import '../../data/audio_service.dart';
 import '../../models/invitacion_plan.dart';
@@ -28,14 +29,18 @@ Future<String?> mostrarRespuestaAviso(
   AudioService? audio,
 }) {
   // Una pantalla entera, no una ventana emergente
+  final soloPicto = context.soloPictogramas;
   return Navigator.of(context).push<String>(
     MaterialPageRoute(
-      builder: (_) => _RespuestaAviso(
-        noti: noti,
-        yo: yo,
-        emisor: emisor,
-        repo: repositorio ?? AmistadRepository(),
-        audio: audio ?? AudioService(),
+      builder: (_) => SoloPictogramasScope(
+        activo: soloPicto,
+        child: _RespuestaAviso(
+          noti: noti,
+          yo: yo,
+          emisor: emisor,
+          repo: repositorio ?? AmistadRepository(),
+          audio: audio ?? AudioService(),
+        ),
       ),
     ),
   );
@@ -186,6 +191,7 @@ class _RespuestaAvisoState extends State<_RespuestaAviso> {
     final alternativa = await mostrarProponerAlternativa(
       context,
       invitacion: invitacion,
+      audio: widget.audio,
     );
     if (alternativa == null || !mounted) return;
     setState(() {
@@ -199,10 +205,10 @@ class _RespuestaAvisoState extends State<_RespuestaAviso> {
         actividad: alternativa.actividad,
         lugar: alternativa.lugar,
       );
+      final mensaje = '¡Propuesta enviada a ${invitacion.anfitrionNombre}!';
+      widget.audio.leerTexto(mensaje).then((_) {}, onError: (_) {});
       if (mounted) {
-        Navigator.of(
-          context,
-        ).pop('¡Propuesta enviada a ${invitacion.anfitrionNombre}!');
+        Navigator.of(context).pop(mensaje);
       }
     } on AmistadException catch (e) {
       if (mounted) setState(() => _error = e.mensaje);
@@ -219,6 +225,7 @@ class _RespuestaAvisoState extends State<_RespuestaAviso> {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    final soloPicto = context.soloPictogramas;
     final noti = widget.noti;
     final invitacion = _invitacion;
     final texto = noti.mensaje.trim().isNotEmpty
@@ -230,19 +237,31 @@ class _RespuestaAvisoState extends State<_RespuestaAviso> {
     final titulo = _esAmistad
         ? 'Petición de amistad'
         : (_esContrapropuesta ? 'Otra propuesta' : 'Invitación');
+    final iconoTitulo = _esAmistad
+        ? Icons.groups_rounded
+        : (_esContrapropuesta
+              ? Icons.swap_horiz_rounded
+              : Icons.celebration_outlined);
+    final nombreEmisor = widget.emisor?.nombre ?? noti.emisorNombre ?? 'un amigo';
+    final lectura = '$texto. Te lo envía $nombreEmisor.';
 
     // Sin scroll: si el contenido no cabe, se encoge lo justo
     return Scaffold(
       backgroundColor: p.background,
       appBar: AppBar(
-        title: Text(
-          titulo,
-          style: TextStyle(
-            color: p.primary,
-            fontWeight: FontWeight.w800,
-            fontSize: 26,
-          ),
-        ),
+        title: soloPicto
+            ? Semantics(
+                label: titulo,
+                child: Icon(iconoTitulo, color: p.primary, size: 32),
+              )
+            : Text(
+                titulo,
+                style: TextStyle(
+                  color: p.primary,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 26,
+                ),
+              ),
       ),
       body: SafeArea(
         child: Center(
@@ -259,56 +278,87 @@ class _RespuestaAvisoState extends State<_RespuestaAviso> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         PictogramaImagen(
+                          decorativa: true,
                           consulta: _esAmistad
                               ? 'amigo'
                               : ((_esContrapropuesta
                                         ? invitacion?.actividadFinal
                                         : invitacion?.tareaNombre) ??
                                     'parque'),
-                          size: 130,
+                          size: soloPicto ? 170 : 130,
                           iconoReserva: Icons.groups_rounded,
                         ),
                         const SizedBox(height: 12),
-                        Text(
-                          texto,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 28,
-                            fontWeight: FontWeight.w800,
-                            color: p.textDark,
-                          ),
-                        ),
-                        if (_esContrapropuesta &&
-                            !_cargando &&
-                            invitacion != null) ...[
-                          const SizedBox(height: 8),
+                        if (!soloPicto) ...[
                           Text(
-                            invitacion.lugar.isEmpty
-                                ? 'Tu plan: ${invitacion.tareaNombre}'
-                                : 'Tu plan: ${invitacion.tareaNombre} · ${invitacion.lugar}',
+                            texto,
                             textAlign: TextAlign.center,
-                            style: TextStyle(fontSize: 20, color: p.textSoft),
-                          ),
-                        ],
-                        const SizedBox(height: 12),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            AvatarUsuario(
-                              nombre:
-                                  widget.emisor?.nombre ??
-                                  noti.emisorNombre ??
-                                  '?',
-                              fotoUrl: widget.emisor?.fotoUrl,
-                              size: 52,
+                            style: TextStyle(
+                              fontSize: 28,
+                              fontWeight: FontWeight.w800,
+                              color: p.textDark,
                             ),
-                            const SizedBox(width: 12),
+                          ),
+                          if (_esContrapropuesta &&
+                              !_cargando &&
+                              invitacion != null) ...[
+                            const SizedBox(height: 8),
                             Text(
-                              noti.emisorNombre ?? '',
+                              invitacion.lugar.isEmpty
+                                  ? 'Tu plan: ${invitacion.tareaNombre}'
+                                  : 'Tu plan: ${invitacion.tareaNombre} · ${invitacion.lugar}',
+                              textAlign: TextAlign.center,
                               style: TextStyle(fontSize: 20, color: p.textSoft),
                             ),
                           ],
-                        ),
+                          const SizedBox(height: 12),
+                        ],
+                        if (soloPicto)
+                          Semantics(
+                            container: true,
+                            button: true,
+                            label: noti.emisorNombre ?? 'Un amigo',
+                            excludeSemantics: true,
+                            onTap: () => widget.audio.leerTexto(
+                              'Te lo envía $nombreEmisor',
+                            ),
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(40),
+                              onTap: () => widget.audio.leerTexto(
+                                'Te lo envía $nombreEmisor',
+                              ),
+                              child: AvatarUsuario(
+                                nombre:
+                                    widget.emisor?.nombre ??
+                                    noti.emisorNombre ??
+                                    '?',
+                                fotoUrl: widget.emisor?.fotoUrl,
+                                size: 68,
+                              ),
+                            ),
+                          )
+                        else
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              AvatarUsuario(
+                                nombre:
+                                    widget.emisor?.nombre ??
+                                    noti.emisorNombre ??
+                                    '?',
+                                fotoUrl: widget.emisor?.fotoUrl,
+                                size: 52,
+                              ),
+                              const SizedBox(width: 12),
+                              Text(
+                                noti.emisorNombre ?? '',
+                                style: TextStyle(
+                                  fontSize: 20,
+                                  color: p.textSoft,
+                                ),
+                              ),
+                            ],
+                          ),
                         const SizedBox(height: 18),
                         if (_cargando)
                           const Padding(
@@ -316,27 +366,94 @@ class _RespuestaAvisoState extends State<_RespuestaAviso> {
                             child: CircularProgressIndicator(),
                           )
                         else if (contestado != null) ...[
-                          Text(
-                            contestado,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.w700,
-                              color: p.textSoft,
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-                          _botonEntendido(p),
-                        ] else ...[
-                          if (_error != null) ...[
+                          if (soloPicto)
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Semantics(
+                                  label: contestado,
+                                  child: Icon(
+                                    (_solicitud?.estaAceptada == true ||
+                                            invitacion?.estaAceptada == true)
+                                        ? Icons.check_circle_rounded
+                                        : (invitacion?.estaContrapropuesta ==
+                                                      true &&
+                                                  !_esContrapropuesta)
+                                        ? Icons.hourglass_top_rounded
+                                        : Icons.cancel_rounded,
+                                    size: 52,
+                                    color:
+                                        (_solicitud?.estaAceptada == true ||
+                                            invitacion?.estaAceptada == true)
+                                        ? p.greenDark
+                                        : (invitacion?.estaContrapropuesta ==
+                                                      true &&
+                                                  !_esContrapropuesta)
+                                        ? p.orange
+                                        : p.textSoft,
+                                  ),
+                                ),
+                                const SizedBox(width: 16),
+                                Semantics(
+                                  container: true,
+                                  button: true,
+                                  label: 'Escuchar estado',
+                                  excludeSemantics: true,
+                                  onTap: () =>
+                                      widget.audio.leerTexto(contestado),
+                                  child: Material(
+                                    color: p.green,
+                                    shape: const CircleBorder(),
+                                    child: InkWell(
+                                      customBorder: const CircleBorder(),
+                                      onTap: () =>
+                                          widget.audio.leerTexto(contestado),
+                                      child: const SizedBox(
+                                        width: 56,
+                                        height: 56,
+                                        child: Icon(
+                                          Icons.volume_up_rounded,
+                                          color: Colors.white,
+                                          size: 32,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            )
+                          else
                             Text(
-                              _error!,
+                              contestado,
                               textAlign: TextAlign.center,
                               style: TextStyle(
-                                fontSize: 19,
-                                color: Colors.red.shade700,
+                                fontSize: 22,
+                                fontWeight: FontWeight.w700,
+                                color: p.textSoft,
                               ),
                             ),
+                          const SizedBox(height: 16),
+                          _botonEntendido(p, soloPicto),
+                        ] else ...[
+                          if (_error != null) ...[
+                            if (soloPicto)
+                              Semantics(
+                                label: _error!,
+                                child: Icon(
+                                  Icons.error_outline_rounded,
+                                  size: 36,
+                                  color: Colors.red.shade700,
+                                ),
+                              )
+                            else
+                              Text(
+                                _error!,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 19,
+                                  color: Colors.red.shade700,
+                                ),
+                              ),
                             const SizedBox(height: 10),
                           ],
                           Row(
@@ -357,6 +474,7 @@ class _RespuestaAvisoState extends State<_RespuestaAviso> {
                                             ? 'Aceptar cambio de plan'
                                             : 'Aceptar invitación y añadir a mi agenda'),
                                   habilitado: !_enviando && puedeContestar,
+                                  soloPictogramas: soloPicto,
                                   onTap: () => _responder(true),
                                 ),
                               ),
@@ -371,63 +489,126 @@ class _RespuestaAvisoState extends State<_RespuestaAviso> {
                                       ? 'Rechazar cambio de plan'
                                       : 'Rechazar invitación',
                                   habilitado: !_enviando && puedeContestar,
+                                  soloPictogramas: soloPicto,
                                   onTap: () => _responder(false),
                                 ),
                               ),
                             ],
                           ),
                           const SizedBox(height: 12),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: OutlinedButton.icon(
-                                  onPressed: () =>
-                                      widget.audio.leerTexto(texto),
-                                  icon: const Icon(
-                                    Icons.volume_up_outlined,
-                                    size: 28,
-                                  ),
-                                  label: const Text(
-                                    'Escuchar',
-                                    style: TextStyle(fontSize: 20),
-                                  ),
-                                  style: OutlinedButton.styleFrom(
-                                    minimumSize: const Size.fromHeight(58),
+                          if (soloPicto)
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Semantics(
+                                    container: true,
+                                    button: true,
+                                    label: 'Escuchar',
+                                    excludeSemantics: true,
+                                    onTap: () =>
+                                        widget.audio.leerTexto(lectura),
+                                    child: OutlinedButton(
+                                      onPressed: () =>
+                                          widget.audio.leerTexto(lectura),
+                                      style: OutlinedButton.styleFrom(
+                                        backgroundColor: p.greenSoft,
+                                        minimumSize: const Size.fromHeight(58),
+                                      ),
+                                      child: Icon(
+                                        Icons.volume_up_rounded,
+                                        size: 32,
+                                        color: p.greenDark,
+                                      ),
+                                    ),
                                   ),
                                 ),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(child: _botonEntendido(p)),
-                            ],
-                          ),
-                          // HU 39: solo en las invitaciones a un plan
-                          if (!_esAmistad && !_esContrapropuesta) ...[
-                            const SizedBox(height: 12),
+                                if (!_esAmistad && !_esContrapropuesta) ...[
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Semantics(
+                                      container: true,
+                                      button: true,
+                                      enabled: !_enviando && puedeContestar,
+                                      label: 'Proponer otra cosa',
+                                      excludeSemantics: true,
+                                      onTap: _enviando || !puedeContestar
+                                          ? null
+                                          : _proponer,
+                                      child: OutlinedButton(
+                                        onPressed: _enviando || !puedeContestar
+                                            ? null
+                                            : _proponer,
+                                        style: OutlinedButton.styleFrom(
+                                          minimumSize: const Size.fromHeight(
+                                            58,
+                                          ),
+                                        ),
+                                        child: Icon(
+                                          Icons.swap_horiz_rounded,
+                                          size: 32,
+                                          color: p.orange,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                                const SizedBox(width: 12),
+                                Expanded(child: _botonEntendido(p, true)),
+                              ],
+                            )
+                          else ...[
                             Row(
                               children: [
                                 Expanded(
                                   child: OutlinedButton.icon(
-                                    onPressed: _enviando || !puedeContestar
-                                        ? null
-                                        : _proponer,
+                                    onPressed: () =>
+                                        widget.audio.leerTexto(texto),
                                     icon: const Icon(
-                                      Icons.swap_horiz_rounded,
-                                      size: 30,
+                                      Icons.volume_up_outlined,
+                                      size: 28,
                                     ),
                                     label: const Text(
-                                      'PROPONER OTRA COSA',
-                                      style: TextStyle(
-                                        fontSize: 22,
-                                        fontWeight: FontWeight.w800,
-                                      ),
+                                      'Escuchar',
+                                      style: TextStyle(fontSize: 20),
                                     ),
                                     style: OutlinedButton.styleFrom(
-                                      minimumSize: const Size.fromHeight(62),
+                                      minimumSize: const Size.fromHeight(58),
                                     ),
                                   ),
                                 ),
+                                const SizedBox(width: 12),
+                                Expanded(child: _botonEntendido(p, false)),
                               ],
                             ),
+                            // HU 39: solo en las invitaciones a un plan
+                            if (!_esAmistad && !_esContrapropuesta) ...[
+                              const SizedBox(height: 12),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: OutlinedButton.icon(
+                                      onPressed: _enviando || !puedeContestar
+                                          ? null
+                                          : _proponer,
+                                      icon: const Icon(
+                                        Icons.swap_horiz_rounded,
+                                        size: 30,
+                                      ),
+                                      label: const Text(
+                                        'PROPONER OTRA COSA',
+                                        style: TextStyle(
+                                          fontSize: 22,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                      style: OutlinedButton.styleFrom(
+                                        minimumSize: const Size.fromHeight(62),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
                           ],
                         ],
                       ],
@@ -442,17 +623,36 @@ class _RespuestaAvisoState extends State<_RespuestaAviso> {
     );
   }
 
-  Widget _botonEntendido(AppPalette p) => FilledButton(
-    onPressed: () => Navigator.of(context).pop(),
-    style: FilledButton.styleFrom(
-      backgroundColor: p.primary,
-      minimumSize: const Size.fromHeight(52),
-    ),
-    child: const Text(
-      'ENTENDIDO',
-      style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
-    ),
-  );
+  Widget _botonEntendido(AppPalette p, bool soloPicto) {
+    if (soloPicto) {
+      return Semantics(
+        container: true,
+        button: true,
+        label: 'Entendido',
+        excludeSemantics: true,
+        onTap: () => Navigator.of(context).pop(),
+        child: FilledButton(
+          onPressed: () => Navigator.of(context).pop(),
+          style: FilledButton.styleFrom(
+            backgroundColor: p.primary,
+            minimumSize: const Size.fromHeight(58),
+          ),
+          child: const Icon(Icons.check_rounded, size: 34),
+        ),
+      );
+    }
+    return FilledButton(
+      onPressed: () => Navigator.of(context).pop(),
+      style: FilledButton.styleFrom(
+        backgroundColor: p.primary,
+        minimumSize: const Size.fromHeight(52),
+      ),
+      child: const Text(
+        'ENTENDIDO',
+        style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+      ),
+    );
+  }
 }
 
 class _BotonSemaforoRespuesta extends StatelessWidget {
@@ -464,6 +664,7 @@ class _BotonSemaforoRespuesta extends StatelessWidget {
     required this.etiquetaSemantica,
     required this.habilitado,
     required this.onTap,
+    this.soloPictogramas = false,
   });
 
   final IconData icono;
@@ -473,6 +674,7 @@ class _BotonSemaforoRespuesta extends StatelessWidget {
   final String etiquetaSemantica;
   final bool habilitado;
   final VoidCallback onTap;
+  final bool soloPictogramas;
 
   @override
   Widget build(BuildContext context) {
@@ -482,6 +684,7 @@ class _BotonSemaforoRespuesta extends StatelessWidget {
       button: true,
       enabled: habilitado,
       label: etiquetaSemantica,
+      excludeSemantics: soloPictogramas,
       child: Material(
         color: habilitado ? color : color.withValues(alpha: 0.6),
         borderRadius: BorderRadius.circular(18),
@@ -489,42 +692,53 @@ class _BotonSemaforoRespuesta extends StatelessWidget {
           borderRadius: BorderRadius.circular(18),
           onTap: habilitado ? onTap : null,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 84),
+            constraints: BoxConstraints(minHeight: soloPictogramas ? 96 : 84),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: const BoxDecoration(
-                      color: Colors.white,
-                      shape: BoxShape.circle,
+              child: soloPictogramas
+                  ? Center(
+                      child: Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: const BoxDecoration(
+                          color: Colors.white,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(icono, color: color, size: 44),
+                      ),
+                    )
+                  : Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: const BoxDecoration(
+                            color: Colors.white,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(icono, color: color, size: 32),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          titulo,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 21,
+                            fontWeight: FontWeight.w900,
+                            color: Colors.white,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          subtitulo,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ],
                     ),
-                    child: Icon(icono, color: color, size: 32),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    titulo,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: 21,
-                      fontWeight: FontWeight.w900,
-                      color: Colors.white,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitulo,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white,
-                    ),
-                  ),
-                ],
-              ),
             ),
           ),
         ),

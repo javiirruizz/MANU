@@ -61,6 +61,7 @@ class _NotificacionesPageState extends State<NotificacionesPage> {
   }
 
   Future<void> _abrir(Notificacion n) async {
+    final soloPicto = context.soloPictogramas;
     // Al abrirlo pasa de "No leído" a "Leído"
     _servicio.marcarComoLeida(n.idNotificacion, widget.alumno.id);
     final emisor = await _emisor(n.emisorId);
@@ -76,7 +77,7 @@ class _NotificacionesPageState extends State<NotificacionesPage> {
         repositorio: _amistades,
         audio: _audio,
       );
-      if (resultado != null) {
+      if (resultado != null && !soloPicto) {
         messenger.showSnackBar(SnackBar(content: Text(resultado)));
       }
       return;
@@ -84,7 +85,7 @@ class _NotificacionesPageState extends State<NotificacionesPage> {
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
         builder: (_) => SoloPictogramasScope(
-          activo: context.soloPictogramas,
+          activo: soloPicto,
           child: _DetalleAvisoPage(noti: n, emisor: emisor, audio: _audio),
         ),
       ),
