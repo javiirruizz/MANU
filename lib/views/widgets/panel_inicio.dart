@@ -211,12 +211,17 @@ class TarjetaAcceso extends StatelessWidget {
     );
 
     final crear = acceso.insignia;
-    return crear == null
+    Widget resultado = crear == null
         ? tarjeta
         : InsigniaContador(
             crear: crear,
             etiqueta: acceso.etiquetaInsignia,
             child: tarjeta,
           );
+    final envolver = acceso.envolver;
+    if (envolver != null) {
+      resultado = envolver(resultado);
+    }
+    return resultado;
   }
 }

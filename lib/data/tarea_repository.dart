@@ -34,6 +34,28 @@ class TareaRepository {
         .toList();
   }
 
+  /// Obtiene las tareas cuya fecha cae en [desde, hasta) (días de calendario).
+  Future<List<Tarea>> getTareasPorRango(
+    DateTime desde,
+    DateTime hasta,
+  ) async {
+    final db = _firestore;
+    if (db == null) return const [];
+
+    final inicio = DateTime(desde.year, desde.month, desde.day);
+    final fin = DateTime(hasta.year, hasta.month, hasta.day);
+
+    final snapshot = await db
+        .collection('tareas')
+        .where('fecha', isGreaterThanOrEqualTo: Timestamp.fromDate(inicio))
+        .where('fecha', isLessThan: Timestamp.fromDate(fin))
+        .get();
+
+    return snapshot.docs
+        .map((doc) => Tarea.fromMap(doc.id, doc.data()))
+        .toList();
+  }
+
   Future<Tarea?> obtenerTareaPorId(String tareaId) async {
     final db = _firestore;
     if (db == null || tareaId.isEmpty) return null;

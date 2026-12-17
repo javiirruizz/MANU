@@ -119,19 +119,14 @@ class _GestorTareasScreenState extends State<GestorTareasScreen> {
           subiendoMultimedia: widget.viewModel.subiendoMultimedia,
           onSubirVideo: () => widget.viewModel.subirVideo(),
           onSubirAudio: () => widget.viewModel.subirAudio(),
-          onGuardarTarea: (nuevaTarea, tipo, frecuencia) async {
-            await widget.viewModel.crearTarea(
-              nuevaTarea: nuevaTarea,
-              tipo: tipo,
-              frecuencia: frecuencia,
-            );
-          },
-          onActualizarTarea: (tareaActualizada) async {
-            await widget.viewModel.actualizarTarea(tareaActualizada);
-          },
-          onEliminarTarea: (tareaId) async {
-            await widget.viewModel.eliminarTarea(tareaId);
-          },
+          onGuardarTarea: (nuevaTarea, tipo, frecuencia) =>
+              widget.viewModel.crearTarea(
+                nuevaTarea: nuevaTarea,
+                tipo: tipo,
+                frecuencia: frecuencia,
+              ),
+          onActualizarTarea: widget.viewModel.actualizarTarea,
+          onEliminarTarea: widget.viewModel.eliminarTarea,
           onCerrarTarea: widget.viewModel.cerrarTarea,
           onReabrirTarea: widget.viewModel.reabrirTarea,
           onActivarPlanB: widget.viewModel.activarPlanB,
@@ -139,10 +134,11 @@ class _GestorTareasScreenState extends State<GestorTareasScreen> {
           onFechaCambiada: (nuevaFecha) async {
             await widget.viewModel.cambiarFecha(nuevaFecha);
           },
+          onObtenerTareasSemana: widget.viewModel.obtenerTareasSemana,
           onObtenerMenusSemana: (comedorId, lunes) => _menuRepo.getMenus(
             comedorId,
             desde: lunes,
-            hasta: lunes.add(const Duration(days: 7)),
+            hasta: DateTime(lunes.year, lunes.month, lunes.day + 7),
           ),
         );
       },

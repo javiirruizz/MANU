@@ -116,6 +116,9 @@ class GestorTareasViewModel extends ChangeNotifier {
     _actualizarIUTieneInformacion();
   }
 
+  Future<List<Tarea>> obtenerTareasSemana(DateTime lunes) => _tareaRepo
+      .getTareasPorRango(lunes, DateTime(lunes.year, lunes.month, lunes.day + 7));
+
   Future<bool> crearTarea({
     required Tarea nuevaTarea,
     required TipoAsignacion tipo,

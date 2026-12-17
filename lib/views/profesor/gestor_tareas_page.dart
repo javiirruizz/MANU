@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_colors.dart';
@@ -42,6 +44,7 @@ class GestorTareasPage extends StatefulWidget {
     this.onSubirVideo,
     this.onSubirAudio,
     this.onObtenerMenusSemana,
+    this.onObtenerTareasSemana,
   });
 
   final List<Usuario> alumnos;
@@ -53,15 +56,16 @@ class GestorTareasPage extends StatefulWidget {
   final Future<String?> Function()? onSubirAudio;
   final Future<List<Menu>> Function(String comedorId, DateTime lunes)?
   onObtenerMenusSemana;
+  final Future<List<Tarea>> Function(DateTime lunes)? onObtenerTareasSemana;
 
-  final Future<void> Function(
+  final FutureOr<dynamic> Function(
     Tarea nuevaTarea,
     TipoAsignacion tipo,
     FrecuenciaRecurrencia? recurrencia,
   )?
   onGuardarTarea;
-  final Future<void> Function(Tarea tareaActualizada)? onActualizarTarea;
-  final Future<void> Function(String tareaId)? onEliminarTarea;
+  final FutureOr<dynamic> Function(Tarea tareaActualizada)? onActualizarTarea;
+  final FutureOr<dynamic> Function(String tareaId)? onEliminarTarea;
   final Future<bool> Function(Tarea tarea)? onCerrarTarea;
   final Future<bool> Function(Tarea tarea)? onReabrirTarea;
 
@@ -307,10 +311,18 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
   Future<void> _exportar({required bool imprimir}) async {
     final messenger = ScaffoldMessenger.of(context);
     final lunes = _lunesDe(_fechaSeleccionada);
-    final domingo = lunes.add(const Duration(days: 6));
+    final domingo = DateTime(lunes.year, lunes.month, lunes.day + 6);
+
+    var fuente = widget.tareas;
+    if (widget.onObtenerTareasSemana != null) {
+      try {
+        final remotas = await widget.onObtenerTareasSemana!(lunes);
+        if (remotas.isNotEmpty) fuente = remotas;
+      } catch (_) {}
+    }
 
     // Tareas de la semana, de un alumno o de todos (grupo)
-    final semana = widget.tareas.where((t) {
+    final semana = fuente.where((t) {
       final f = DateTime(t.fecha.year, t.fecha.month, t.fecha.day);
       final enSemana = !f.isBefore(lunes) && !f.isAfter(domingo);
       final delAlumno =
@@ -355,7 +367,7 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
 
     final dias = <DiaPdf>[];
     for (var i = 0; i < 7; i++) {
-      final dia = lunes.add(Duration(days: i));
+      final dia = DateTime(lunes.year, lunes.month, lunes.day + i);
       final delDia =
           semana
               .where(
@@ -2371,6 +2383,7 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
     );
 
     if (del == true) {
+      var ok = true;
       if (esFiltroEspecifico) {
         final nuevosAlumnoIds = tarea.alumnoIds
             .where((id) => id != _filtroAlumnoId)
@@ -2381,7 +2394,8 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
 
         if (nuevosAlumnoIds.isEmpty && nuevasAutorizaciones.isEmpty) {
           if (widget.onEliminarTarea != null) {
-            await widget.onEliminarTarea!(tarea.id);
+            final res = await widget.onEliminarTarea!(tarea.id);
+            ok = res is bool ? res : true;
           }
         } else {
           if (widget.onActualizarTarea != null) {
@@ -2389,16 +2403,26 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
               alumnoIds: nuevosAlumnoIds,
               autorizaciones: nuevasAutorizaciones,
             );
-            await widget.onActualizarTarea!(tareaActualizada);
+            final res = await widget.onActualizarTarea!(tareaActualizada);
+            ok = res is bool ? res : true;
           }
         }
       } else {
         if (widget.onEliminarTarea != null) {
-          await widget.onEliminarTarea!(tarea.id);
+          final res = await widget.onEliminarTarea!(tarea.id);
+          ok = res is bool ? res : true;
         }
       }
 
       if (mounted) {
+        if (!ok) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('No se pudo eliminar la tarea. Inténtalo de nuevo.'),
+            ),
+          );
+          return;
+        }
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
@@ -2496,21 +2520,32 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
 
     setState(() => _guardando = true);
     try {
+      var ok = true;
       if (esEdicion) {
         if (widget.onActualizarTarea != null) {
-          await widget.onActualizarTarea!(tareaAGuardar);
+          final res = await widget.onActualizarTarea!(tareaAGuardar);
+          ok = res is bool ? res : true;
         }
       } else {
         if (widget.onGuardarTarea != null) {
-          await widget.onGuardarTarea!(
+          final res = await widget.onGuardarTarea!(
             tareaAGuardar,
             _tipoAsignacion,
             _tipoAsignacion == TipoAsignacion.recurrente ? _frecuencia : null,
           );
+          ok = res is bool ? res : true;
         }
       }
 
       if (mounted) {
+        if (!ok) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('No se pudo guardar la tarea. Inténtalo de nuevo.'),
+            ),
+          );
+          return;
+        }
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
