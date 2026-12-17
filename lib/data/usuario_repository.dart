@@ -155,7 +155,8 @@ class UsuarioRepository {
             actual['fotoUrl'] != esperado['fotoUrl'] ||
             actual['modoLogin'] != esperado['modoLogin'] ||
             actual['rol'] != esperado['rol'] ||
-            actual['estado'] != esperado['estado']) {
+            actual['estado'] != esperado['estado'] ||
+            actual['claseId'] != esperado['claseId']) {
           await db.collection('perfilesLogin').doc(u.id).set(esperado);
         }
       } else if (existentes.containsKey(u.id)) {
@@ -687,6 +688,11 @@ class UsuarioRepository {
     await _db?.collection('usuarios').doc(alumnoId).update({
       'claseId': claseId,
     });
+    // Al entrar se elige primero la clase: el perfil público la necesita
+    final perfil = _db?.collection('perfilesLogin').doc(alumnoId);
+    if (perfil != null && (await perfil.get()).exists) {
+      await perfil.update({'claseId': claseId});
+    }
   }
 
   /// Envía el enlace de restablecimiento al correo real del usuario.

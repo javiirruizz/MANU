@@ -14,6 +14,7 @@ class PerfilAcceso {
     this.modoLogin = ModoLogin.texto,
     this.rol = RolUsuario.alumno,
     this.estado = EstadoCuenta.activa,
+    this.claseId,
   });
 
   final String id;
@@ -23,6 +24,9 @@ class PerfilAcceso {
   final ModoLogin modoLogin;
   final RolUsuario rol;
   final EstadoCuenta estado;
+
+  /// Clase del alumno: al entrar, primero se elige la clase (su animal).
+  final String? claseId;
 
   bool get estaActivo =>
       estado == EstadoCuenta.activa && Usuario.esRolConAgenda(rol);
@@ -37,20 +41,22 @@ class PerfilAcceso {
     modoLogin: u.modoLogin,
     rol: u.rol,
     estado: u.estado,
+    claseId: u.claseId,
   );
 
-  factory PerfilAcceso.fromMap(String id, Map<String, dynamic> m) =>
-      PerfilAcceso(
-        id: id,
-        nombreUsuario: (m['nombreUsuario'] ?? '') as String,
-        nombre: (m['nombre'] ?? '') as String,
-        fotoUrl: m['fotoUrl'] as String?,
-        modoLogin:
-            ModoLogin.values.asNameMap()[m['modoLogin']] ?? ModoLogin.texto,
-        rol: RolUsuario.values.asNameMap()[m['rol']] ?? RolUsuario.alumno,
-        estado:
-            EstadoCuenta.values.asNameMap()[m['estado']] ?? EstadoCuenta.activa,
-      );
+  factory PerfilAcceso.fromMap(
+    String id,
+    Map<String, dynamic> m,
+  ) => PerfilAcceso(
+    id: id,
+    nombreUsuario: (m['nombreUsuario'] ?? '') as String,
+    nombre: (m['nombre'] ?? '') as String,
+    fotoUrl: m['fotoUrl'] as String?,
+    modoLogin: ModoLogin.values.asNameMap()[m['modoLogin']] ?? ModoLogin.texto,
+    rol: RolUsuario.values.asNameMap()[m['rol']] ?? RolUsuario.alumno,
+    estado: EstadoCuenta.values.asNameMap()[m['estado']] ?? EstadoCuenta.activa,
+    claseId: m['claseId'] as String?,
+  );
 
   Map<String, dynamic> toMap() => {
     'nombreUsuario': nombreUsuario,
@@ -59,5 +65,6 @@ class PerfilAcceso {
     'modoLogin': modoLogin.name,
     'rol': rol.name,
     'estado': estado.name,
+    if (claseId != null) 'claseId': claseId,
   };
 }

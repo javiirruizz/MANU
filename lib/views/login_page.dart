@@ -8,6 +8,8 @@ import '../core/app_theme.dart';
 import '../core/tamanos.dart';
 import '../data/audio_service.dart';
 import '../data/auth_repository.dart';
+import '../models/animal_clase.dart';
+import '../models/clase.dart';
 import '../models/perfil_acceso.dart';
 import '../models/pictograma_clave.dart';
 import '../viewmodels/auth_view_model.dart';
@@ -42,6 +44,10 @@ class _LoginPageState extends State<LoginPage> {
   bool _cargandoPerfiles = true;
   String? _errorCargaPerfiles;
   List<PerfilAcceso> _perfiles = const [];
+  List<Clase> _clases = const [];
+
+  /// Clase elegida al entrar: null = aún no, '' = alumnos sin clase.
+  String? _claseElegida;
   int _pagina = 0;
   PerfilAcceso? _perfilSeleccionado;
   bool _modoManual = false;
@@ -71,9 +77,12 @@ class _LoginPageState extends State<LoginPage> {
     try {
       final repo = widget.authRepository ?? AuthRepository();
       final lista = await repo.listarPerfilesAlumnos();
+      final clases = await repo.listarClasesLogin();
       if (!mounted) return;
       setState(() {
         _perfiles = lista;
+        _clases = clases;
+        _claseElegida = null;
         _cargandoPerfiles = false;
         _pagina = 0;
       });
@@ -86,6 +95,44 @@ class _LoginPageState extends State<LoginPage> {
       });
     }
   }
+
+  bool _sinClaseValida(PerfilAcceso p) =>
+      p.claseId == null || !_clases.any((c) => c.id == p.claseId);
+
+  /// Solo las clases que tienen algún alumno para entrar.
+  List<Clase> get _clasesConAlumnos =>
+      _clases.where((c) => _perfiles.any((p) => p.claseId == c.id)).toList();
+
+  bool get _hayAlumnosSinClase => _perfiles.any(_sinClaseValida);
+
+  /// Primero se elige la clase (si el centro tiene clases con alumnos).
+  bool get _eligiendoClase =>
+      _claseElegida == null && _clasesConAlumnos.isNotEmpty;
+
+  /// Alumnos que se ven: los de la clase elegida, o todos si no hay clases.
+  List<PerfilAcceso> get _perfilesVisibles {
+    final clase = _claseElegida;
+    if (clase == null || _clasesConAlumnos.isEmpty) return _perfiles;
+    if (clase.isEmpty) return _perfiles.where(_sinClaseValida).toList();
+    return _perfiles.where((p) => p.claseId == clase).toList();
+  }
+
+  Clase? get _claseActual {
+    for (final c in _clases) {
+      if (c.id == _claseElegida) return c;
+    }
+    return null;
+  }
+
+  void _elegirClase(String id) => setState(() {
+    _claseElegida = id;
+    _pagina = 0;
+  });
+
+  void _cambiarClase() => setState(() {
+    _claseElegida = null;
+    _pagina = 0;
+  });
 
   void _seleccionarPerfil(PerfilAcceso perfil) {
     setState(() {
@@ -232,9 +279,19 @@ class _LoginPageState extends State<LoginPage> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _CabeceraSeleccion(
+          subtitulo: _eligiendoClase
+              ? '¿De qué clase eres? Pulsa tu animal'
+              : '¿Quién eres? Pulsa tu avatar',
           onEscuchar: () => _audioService.leerTexto(
-            '¿Quién eres? Elige tu dibujo para entrar en tu agenda.',
+            _eligiendoClase
+                ? '¿De qué clase eres? Pulsa el animal de tu clase.'
+                : '¿Quién eres? Elige tu dibujo para entrar en tu agenda.',
           ),
+          claseActual: _eligiendoClase ? null : _claseActual,
+          sinClase: !_eligiendoClase && _claseElegida == '',
+          onCambiarClase: !_eligiendoClase && _claseElegida != null
+              ? _cambiarClase
+              : null,
           onAccesoManual: _irAModoManual,
         ),
         const SizedBox(height: 12),
@@ -371,6 +428,15 @@ class _LoginPageState extends State<LoginPage> {
       );
     }
 
+    if (_eligiendoClase) {
+      return _GridClases(
+        clases: _clasesConAlumnos,
+        conSinClase: _hayAlumnosSinClase,
+        onElegir: _elegirClase,
+      );
+    }
+
+    final perfiles = _perfilesVisibles;
     return LayoutBuilder(
       builder: (context, c) {
         final separacion = context.medida(14);
@@ -389,7 +455,7 @@ class _LoginPageState extends State<LoginPage> {
             );
 
         final cabeTodoSinFlechas =
-            _perfiles.length <= maxCols * maxRowsSinFlechas;
+            perfiles.length <= maxCols * maxRowsSinFlechas;
         final altoDisponibleGrid = cabeTodoSinFlechas
             ? c.maxHeight
             : math.max(minAlto, c.maxHeight - altoNavegacion - huecoNavegacion);
@@ -399,12 +465,12 @@ class _LoginPageState extends State<LoginPage> {
                 .clamp(1, 3);
 
         final porPagina = (maxCols * maxRows).clamp(1, 15);
-        final totalPaginas = (_perfiles.length / porPagina).ceil();
+        final totalPaginas = (perfiles.length / porPagina).ceil();
         final pagina = _pagina.clamp(0, totalPaginas - 1);
         final inicio = pagina * porPagina;
-        final visibles = _perfiles.sublist(
+        final visibles = perfiles.sublist(
           inicio,
-          math.min(inicio + porPagina, _perfiles.length),
+          math.min(inicio + porPagina, perfiles.length),
         );
 
         final usaGridCompacto = totalPaginas == 1 && visibles.length <= maxCols;
@@ -972,9 +1038,18 @@ class _LoginPageState extends State<LoginPage> {
 
 class _CabeceraSeleccion extends StatelessWidget {
   const _CabeceraSeleccion({
+    required this.subtitulo,
     required this.onEscuchar,
     required this.onAccesoManual,
+    this.claseActual,
+    this.sinClase = false,
+    this.onCambiarClase,
   });
+
+  final String subtitulo;
+  final Clase? claseActual;
+  final bool sinClase;
+  final VoidCallback? onCambiarClase;
 
   final VoidCallback onEscuchar;
   final VoidCallback onAccesoManual;
@@ -1016,7 +1091,7 @@ class _CabeceraSeleccion extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  '¿Quién eres? Pulsa tu avatar',
+                  subtitulo,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -1028,6 +1103,14 @@ class _CabeceraSeleccion extends StatelessWidget {
               ],
             ),
           ),
+          if (onCambiarClase != null) ...[
+            _BotonCambiarClase(
+              clase: claseActual,
+              sinClase: sinClase,
+              onTap: onCambiarClase!,
+            ),
+            const SizedBox(width: 10),
+          ],
           _BotonAudioLogin(tooltip: 'Escuchar ayuda', onTap: onEscuchar),
           const SizedBox(width: 10),
           OutlinedButton.icon(
@@ -1218,6 +1301,204 @@ class _BotonAudioLogin extends StatelessWidget {
                 color: Colors.white,
                 size: context.medida(30),
               ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Paso 0 del inicio de sesión: el alumno pulsa el animal de su clase.
+class _GridClases extends StatelessWidget {
+  const _GridClases({
+    required this.clases,
+    required this.conSinClase,
+    required this.onElegir,
+  });
+
+  final List<Clase> clases;
+
+  /// Hay alumnos sin clase: se añade una tarjeta para ellos.
+  final bool conSinClase;
+  final ValueChanged<String> onElegir;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final tarjetas = <Widget>[
+      for (final c in clases)
+        _TarjetaClase(
+          dibujo: c.animalClase?.dibujo,
+          nombre: c.nombre,
+          fondo: c.animalClase?.fondo ?? p.cardTint,
+          onTap: () => onElegir(c.id),
+        ),
+      if (conSinClase)
+        _TarjetaClase(
+          dibujo: null,
+          nombre: 'Sin clase',
+          fondo: p.tabTrack,
+          onTap: () => onElegir(''),
+        ),
+    ];
+
+    return LayoutBuilder(
+      builder: (context, c) {
+        const sep = 18.0;
+        final n = tarjetas.length;
+        // Todas a la vista si caben: hasta 4 por fila
+        final cols = math.min(n, 4);
+        final filas = (n / cols).ceil();
+        final ancho = (c.maxWidth - sep * (cols - 1)) / cols;
+        final alto = math.max(
+          context.medida(160),
+          (c.maxHeight - sep * (filas - 1)) / filas,
+        );
+        return SingleChildScrollView(
+          child: Wrap(
+            spacing: sep,
+            runSpacing: sep,
+            alignment: WrapAlignment.center,
+            children: [
+              for (final t in tarjetas)
+                SizedBox(
+                  width: ancho,
+                  height: math.min(alto, ancho * 1.1),
+                  child: t,
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _TarjetaClase extends StatelessWidget {
+  const _TarjetaClase({
+    required this.dibujo,
+    required this.nombre,
+    required this.fondo,
+    required this.onTap,
+  });
+
+  final String? dibujo;
+  final String nombre;
+  final Color fondo;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Semantics(
+      container: true,
+      button: true,
+      onTap: onTap,
+      label: 'Clase $nombre',
+      excludeSemantics: true,
+      child: Material(
+        color: fondo,
+        borderRadius: BorderRadius.circular(28),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(28),
+          onTap: onTap,
+          child: Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(28),
+              border: Border.all(
+                color: p.borderWidth > 0
+                    ? p.borderColor
+                    : p.primary.withAlpha(60),
+                width: p.borderWidth > 0 ? p.borderWidth : 2,
+              ),
+            ),
+            child: Column(
+              children: [
+                Expanded(
+                  child: FittedBox(
+                    child: dibujo != null
+                        ? Text(dibujo!, style: const TextStyle(fontSize: 90))
+                        : Icon(
+                            Icons.groups_rounded,
+                            size: 90,
+                            color: p.textSoft,
+                          ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    nombre,
+                    style: TextStyle(
+                      fontSize: context.letra(Letra.destacado),
+                      fontWeight: FontWeight.w800,
+                      color: p.textDark,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// En la lista de alumnos: muestra la clase elegida y deja volver a elegir.
+class _BotonCambiarClase extends StatelessWidget {
+  const _BotonCambiarClase({
+    required this.clase,
+    required this.sinClase,
+    required this.onTap,
+  });
+
+  final Clase? clase;
+  final bool sinClase;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final AnimalClase? animal = clase?.animalClase;
+    final nombre = sinClase ? 'Sin clase' : (clase?.nombre ?? '');
+    return Semantics(
+      container: true,
+      button: true,
+      onTap: onTap,
+      label: 'Estás en la clase $nombre. Pulsa para cambiar de clase',
+      excludeSemantics: true,
+      child: Material(
+        color: animal?.fondo ?? p.tabTrack,
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          key: const Key('login_cambiar_clase'),
+          borderRadius: BorderRadius.circular(14),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.arrow_back_rounded, color: p.textDark),
+                const SizedBox(width: 6),
+                if (animal != null)
+                  Text(animal.dibujo, style: const TextStyle(fontSize: 30))
+                else
+                  Icon(Icons.groups_rounded, color: p.textSoft, size: 30),
+                const SizedBox(width: 8),
+                Text(
+                  nombre,
+                  style: TextStyle(
+                    fontSize: context.letra(Letra.detalle),
+                    fontWeight: FontWeight.w800,
+                    color: p.textDark,
+                  ),
+                ),
+              ],
             ),
           ),
         ),

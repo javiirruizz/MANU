@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 
+import '../models/clase.dart';
 import '../models/perfil_acceso.dart';
 import '../models/pictograma_clave.dart';
 import '../models/usuario.dart';
@@ -61,6 +62,20 @@ class AuthRepository {
       (a, b) => a.nombre.toLowerCase().compareTo(b.nombre.toLowerCase()),
     );
     return lista;
+  }
+
+  /// Clases para elegir al entrar (antes de iniciar sesión). Si no se
+  /// pueden leer, se entra como antes: todos los alumnos juntos.
+  Future<List<Clase>> listarClasesLogin() async {
+    final db = _db;
+    if (db == null) return const [];
+    try {
+      final snap = await db.collection('clases').get();
+      return snap.docs.map((d) => Clase.fromMap(d.id, d.data())).toList()
+        ..sort((a, b) => a.nombre.compareTo(b.nombre));
+    } catch (_) {
+      return const [];
+    }
   }
 
   /// Consulta si el usuario tiene configurado el login con pictogramas.

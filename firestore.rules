@@ -297,7 +297,8 @@ service cloud.firestore {
       allow write: if esProfesorOAdmin();
     }
     match /clases/{id} {
-      allow read: if activo();
+      // Se eligen al entrar, antes de iniciar sesión (solo nombre y animal)
+      allow read: if true;
       allow write: if esProfesorOAdmin();
     }
     match /contingencias/{id} {
