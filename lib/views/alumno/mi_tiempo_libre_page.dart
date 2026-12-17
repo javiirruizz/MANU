@@ -586,10 +586,6 @@ class _MiTiempoLibrePageState extends State<MiTiempoLibrePage> {
       return s.estaRechazada && s.destinatarioId == _yo.id;
     }).toList();
 
-    final ahora = _ahora();
-    final misPlanes = _tareas
-        .where((t) => AmistadRepository.esPlanInvitable(t, _yo.id, ahora))
-        .toList();
     final altoTitulo = context.letra(Letra.destacado) * 1.5 + 18;
     final altoNota = context.letra(Letra.detalle) * 1.6 + 8;
     final altoFila = math.max(context.medida(60), 56.0) + 34;
@@ -635,35 +631,6 @@ class _MiTiempoLibrePageState extends State<MiTiempoLibrePage> {
               ],
             ),
           ),
-      ],
-      // Invitar a amigos a mis planes (desde la agenda, aquí dentro)
-      if (widget.soloAmigos) ...[
-        titulo('Invitar a mis planes'),
-        if (misPlanes.isEmpty)
-          nota('Crea una actividad y aquí podrás invitar a tus amigos.')
-        else
-          for (final plan in misPlanes)
-            fila(
-              _FilaPersona(
-                nombre: plan.nombre,
-                icono: Icons.event_available_rounded,
-                etiqueta: plan.tramoHorario,
-                acciones: [
-                  FilledButton.icon(
-                    onPressed: () => _invitar(plan),
-                    icon: const Icon(Icons.send_rounded),
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size(0, 56),
-                      textStyle: const TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    label: const Text('Invitar'),
-                  ),
-                ],
-              ),
-            ),
       ],
       if (!widget.incrustada)
         fila(
@@ -1370,6 +1337,222 @@ class _ConfirmarBorradoOcioPage extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+// ------------------------------------------------- opciones de un plan
+
+/// Lo que se puede hacer con un plan de la tarde al pulsarlo: marcarlo,
+/// invitar a amigos, cambiarlo o borrarlo. Sin pasos ni valoración.
+Future<void> mostrarOpcionesPlan(
+  BuildContext context, {
+  required Usuario yo,
+  required Tarea plan,
+  required TareaRepository tareas,
+  required List<Tarea> tareasDelDia,
+  required bool hecha,
+  required VoidCallback onCambiarHecha,
+  AmistadRepository? amistades,
+  UsuarioRepository? usuarios,
+  DateTime Function()? ahora,
+}) async {
+  final reloj = ahora ?? DateTime.now;
+  final invitable = AmistadRepository.esPlanInvitable(plan, yo.id, reloj());
+  final propia = plan.esPropiaDeOcio(yo.id);
+
+  final eleccion = await showModalBottomSheet<String>(
+    context: context,
+    showDragHandle: true,
+    builder: (ctx) {
+      final p = ctx.palette;
+      Widget opcion(String valor, IconData icono, String texto, Color color) =>
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 5),
+            child: FilledButton.icon(
+              key: Key('plan_$valor'),
+              onPressed: () => Navigator.of(ctx).pop(valor),
+              icon: Icon(icono, size: 30),
+              style: FilledButton.styleFrom(
+                backgroundColor: color,
+                minimumSize: const Size.fromHeight(64),
+                textStyle: const TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+              ),
+              label: Text(texto),
+            ),
+          );
+      return SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                plan.nombre,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: ctx.letra(Letra.destacado),
+                  fontWeight: FontWeight.w800,
+                  color: p.textDark,
+                ),
+              ),
+              Text(
+                plan.tramoHorario,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: ctx.letra(Letra.detalle),
+                  color: p.textSoft,
+                ),
+              ),
+              const SizedBox(height: 12),
+              opcion(
+                'hecha',
+                hecha ? Icons.undo_rounded : Icons.check_rounded,
+                hecha ? 'Todavía no lo he hecho' : 'Ya lo he hecho',
+                p.greenDark,
+              ),
+              if (invitable)
+                opcion(
+                  'invitar',
+                  Icons.send_rounded,
+                  'Invitar a amigos',
+                  p.primary,
+                ),
+              if (propia)
+                opcion('editar', Icons.edit_rounded, 'Cambiar', p.orange),
+              if (propia)
+                opcion(
+                  'borrar',
+                  Icons.delete_rounded,
+                  'Borrar',
+                  Colors.red.shade700,
+                ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+  if (eleccion == null || !context.mounted) return;
+
+  final avisos = ScaffoldMessenger.of(context);
+  void mensaje(String texto) => avisos.showSnackBar(
+    SnackBar(
+      content: Text(texto, style: const TextStyle(fontSize: 18)),
+      duration: const Duration(seconds: 4),
+    ),
+  );
+
+  switch (eleccion) {
+    case 'hecha':
+      onCambiarHecha();
+    case 'editar':
+      await mostrarTareaOcio(
+        context,
+        alumno: yo,
+        tareaRepository: tareas,
+        tareasExistentes: tareasDelDia,
+        diaInicial: plan.horaInicio,
+        tareaExistente: plan,
+      );
+    case 'borrar':
+      final seguro = await Navigator.of(context).push<bool>(
+        MaterialPageRoute(
+          builder: (_) => _ConfirmarBorradoOcioPage(plan: plan),
+        ),
+      );
+      if (seguro != true) return;
+      try {
+        await tareas.eliminarTarea(plan.id);
+        mensaje('Actividad borrada.');
+      } catch (e) {
+        debugPrint('No se ha podido borrar el plan: $e');
+        mensaje('No se ha podido borrar la actividad.');
+      }
+    case 'invitar':
+      if (!context.mounted) return;
+      await _invitarAPlan(
+        context,
+        yo: yo,
+        plan: plan,
+        amistades: amistades ?? AmistadRepository(),
+        usuarios: usuarios ?? UsuarioRepository(),
+        mensaje: mensaje,
+      );
+  }
+}
+
+Future<void> _invitarAPlan(
+  BuildContext context, {
+  required Usuario yo,
+  required Tarea plan,
+  required AmistadRepository amistades,
+  required UsuarioRepository usuarios,
+  required void Function(String) mensaje,
+}) async {
+  try {
+    final solicitudes = await amistades.streamSolicitudes(yo.id).first;
+    final enviadas = await amistades.streamInvitacionesEnviadas(yo.id).first;
+    final red = await usuarios.streamUsuariosConAgenda().first;
+    final amigosIds = AmistadRepository.amigosDe(solicitudes, yo.id);
+    final yaInvitados = {
+      for (final i in enviadas)
+        if (i.tareaId == plan.id && !i.permiteReinvitar) i.invitadoId,
+    };
+    final candidatos =
+        red
+            .where(
+              (u) =>
+                  u.puedeUsarTiempoLibre &&
+                  amigosIds.contains(u.id) &&
+                  !plan.alumnoIds.contains(u.id) &&
+                  !yaInvitados.contains(u.id),
+            )
+            .toList()
+          ..sort((a, b) => a.nombre.compareTo(b.nombre));
+    if (candidatos.isEmpty) {
+      mensaje(
+        amigosIds.isEmpty
+            ? 'Todavía no tienes amigos. Pídeles la amistad en «Mis amigos».'
+            : 'Ya has invitado a todos tus amigos a este plan.',
+      );
+      return;
+    }
+    if (!context.mounted) return;
+    final elegidos = await mostrarInvitarAmigos(
+      context,
+      plan: plan,
+      amigos: candidatos,
+    );
+    if (elegidos == null || elegidos.isEmpty) return;
+    final hechas = await amistades.invitarAmigos(
+      anfitrion: yo,
+      plan: plan,
+      amigos: elegidos,
+    );
+    mensaje(
+      hechas.isEmpty
+          ? 'Ya les habías invitado.'
+          : hechas.length == 1
+          ? '¡Invitación enviada!'
+          : '¡Invitaciones enviadas!',
+    );
+  } on AmistadException catch (e) {
+    mensaje(e.mensaje);
+  } catch (e) {
+    // El motivo real sale en la consola del navegador (F12)
+    debugPrint('Error al invitar a un plan: $e');
+    mensaje(
+      e.toString().contains('permission-denied')
+          ? 'No se ha podido invitar: no hay permiso (reglas de Firebase).'
+          : 'No se ha podido invitar. Inténtalo otra vez.',
     );
   }
 }

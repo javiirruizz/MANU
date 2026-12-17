@@ -396,6 +396,14 @@ class _RoutineSectionState extends State<RoutineSection> {
   }
 
   Widget _tarjeta(AgendaViewModel vm, Tarea t, int indice) {
+    // Plan de la tarde de tiempo libre: sin pasos ni valoración; al pulsarlo
+    // salen sus opciones (hecho, invitar, cambiar, borrar)
+    final yo = context.read<AuthViewModel>().usuario;
+    final esPlan =
+        yo != null &&
+        vm.tiempoLibreHabilitado &&
+        vm.franja == FranjaDia.tarde &&
+        t.esDeTiempoLibre;
     final esPlanBAceptado = t.tienePlanBAceptadoPara(vm.alumnoId);
     final tienePropuestaPendiente = t.tienePlanBPropuestoPara(vm.alumnoId);
 
@@ -410,9 +418,21 @@ class _RoutineSectionState extends State<RoutineSection> {
       lugar: t.esDeOcioPara(vm.alumnoId) ? t.lugar : null,
       onToggle: vm.esCerradaAutomaticamente(t)
           ? null
+          : esPlan
+          ? () => vm.toggleTask(t.id)
           : () => _alPulsarHecha(vm, t),
-      pasosHechos: t.numPasosHechos(vm.alumnoId),
-      onAbrir: tienePropuestaPendiente
+      pasosHechos: esPlan ? 0 : t.numPasosHechos(vm.alumnoId),
+      onAbrir: esPlan
+          ? () => mostrarOpcionesPlan(
+              context,
+              yo: yo,
+              plan: t,
+              tareas: vm.tareaRepository,
+              tareasDelDia: vm.tasks,
+              hecha: vm.esCompletada(t),
+              onCambiarHecha: () => vm.toggleTask(t.id),
+            )
+          : tienePropuestaPendiente
           ? () => mostrarPropuestaPlanBDialog(
               context,
               vm: vm,

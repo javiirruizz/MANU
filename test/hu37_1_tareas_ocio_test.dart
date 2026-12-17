@@ -500,12 +500,23 @@ void main() {
         // La tarea escolar de la mañana no sale en la tarde
         expect(find.text('Asamblea escolar'), findsNothing);
 
-        // Mis amigos se abre en la caja y se puede invitar a ese plan
+        // Al pulsar el plan salen sus opciones, sin pasos ni valoración
+        await tester.tap(find.text('Ir al parque'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(find.text('Ya lo he hecho'), findsOneWidget);
+        expect(find.text('Cambiar'), findsOneWidget);
+        expect(find.text('Borrar'), findsOneWidget);
+        await tester.tap(find.text('Ya lo he hecho'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(find.text('¿Cómo te has sentido?'), findsNothing);
+
+        // Mis amigos se abre en la caja
         await tester.tap(find.text('Mis amigos'));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));
         expect(find.byType(MiTiempoLibrePage), findsOneWidget);
-        expect(find.text('Invitar a mis planes'), findsOneWidget);
 
         // Al pulsarlo otra vez se vuelve a las actividades
         await tester.tap(find.text('Mis amigos'));
