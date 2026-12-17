@@ -15,6 +15,23 @@ import '../../models/usuario.dart';
 import '../../viewmodels/agenda_view_model.dart';
 import 'pictograma_imagen.dart';
 
+/// Opciones visuales predefinidas de ocio compartidas entre creación y
+/// propuestas alternativas en modo «Solo pictogramas».
+const planesOcioVisuales = <(String nombre, IconData icono)>[
+  ('Parque', Icons.park_rounded),
+  ('Cine', Icons.movie_rounded),
+  ('Piscina', Icons.pool_rounded),
+  ('Casa', Icons.home_rounded),
+  ('Playa', Icons.beach_access_rounded),
+  ('Biblioteca', Icons.local_library_rounded),
+  ('Jugar', Icons.toys_rounded),
+  ('Pintar', Icons.palette_rounded),
+  ('Leer', Icons.menu_book_rounded),
+  ('Pasear', Icons.directions_walk_rounded),
+  ('Deporte', Icons.sports_soccer_rounded),
+  ('Música', Icons.music_note_rounded),
+];
+
 /// Pantalla accesible (sin popups ni scroll) para que el alumno cree o edite
 /// actividades en "Mi tiempo libre".
 Future<bool?> mostrarTareaOcio(
@@ -96,21 +113,6 @@ class _TareaOcioPageState extends State<TareaOcioPage> {
 
   AudioService get _audio =>
       widget.audioService ?? (_audioOwned ??= AudioService());
-
-  static const _planesVisuales = <(String nombre, IconData icono)>[
-    ('Parque', Icons.park_rounded),
-    ('Cine', Icons.movie_rounded),
-    ('Piscina', Icons.pool_rounded),
-    ('Casa', Icons.home_rounded),
-    ('Playa', Icons.beach_access_rounded),
-    ('Biblioteca', Icons.local_library_rounded),
-    ('Jugar', Icons.toys_rounded),
-    ('Pintar', Icons.palette_rounded),
-    ('Leer', Icons.menu_book_rounded),
-    ('Pasear', Icons.directions_walk_rounded),
-    ('Deporte', Icons.sports_soccer_rounded),
-    ('Música', Icons.music_note_rounded),
-  ];
 
   void _leer(String texto) {
     if (widget.audioService != null) {
@@ -527,8 +529,8 @@ class _TareaOcioPageState extends State<TareaOcioPage> {
                           children: [
                             for (var col = 0; col < 4; col++)
                               tile(
-                                _planesVisuales[fila * 4 + col].$1,
-                                _planesVisuales[fila * 4 + col].$2,
+                                planesOcioVisuales[fila * 4 + col].$1,
+                                planesOcioVisuales[fila * 4 + col].$2,
                               ),
                           ],
                         ),

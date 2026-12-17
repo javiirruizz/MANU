@@ -5,8 +5,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_theme.dart';
 import '../../core/tamanos.dart';
+import '../../data/audio_service.dart';
 import '../../models/invitacion_plan.dart';
 import 'pictograma_imagen.dart';
+import 'tarea_ocio_dialog.dart';
 
 /// Lo que propone el invitado. Lo que no cambia va como `null`.
 class AlternativaPlan {
@@ -25,18 +27,28 @@ class AlternativaPlan {
 Future<AlternativaPlan?> mostrarProponerAlternativa(
   BuildContext context, {
   required InvitacionPlan invitacion,
+  AudioService? audio,
 }) {
+  final soloPicto = context.soloPictogramas;
   return Navigator.of(context).push<AlternativaPlan>(
     MaterialPageRoute(
-      builder: (_) => ProponerAlternativaPage(invitacion: invitacion),
+      builder: (_) => SoloPictogramasScope(
+        activo: soloPicto,
+        child: ProponerAlternativaPage(invitacion: invitacion, audio: audio),
+      ),
     ),
   );
 }
 
 class ProponerAlternativaPage extends StatefulWidget {
-  const ProponerAlternativaPage({super.key, required this.invitacion});
+  const ProponerAlternativaPage({
+    super.key,
+    required this.invitacion,
+    this.audio,
+  });
 
   final InvitacionPlan invitacion;
+  final AudioService? audio;
 
   @override
   State<ProponerAlternativaPage> createState() =>
@@ -52,6 +64,8 @@ class _ProponerAlternativaPageState extends State<ProponerAlternativaPage> {
   );
   late String _consulta = widget.invitacion.tareaNombre;
   Timer? _espera;
+  AudioService? _audioOwned;
+  AudioService get _audio => widget.audio ?? (_audioOwned ??= AudioService());
 
   @override
   void initState() {
@@ -72,6 +86,7 @@ class _ProponerAlternativaPageState extends State<ProponerAlternativaPage> {
   @override
   void dispose() {
     _espera?.cancel();
+    _audioOwned?.detenerTodo();
     _actividad.dispose();
     _lugar.dispose();
     super.dispose();
@@ -97,6 +112,10 @@ class _ProponerAlternativaPageState extends State<ProponerAlternativaPage> {
   Widget build(BuildContext context) {
     final p = context.palette;
     final inv = widget.invitacion;
+    final soloPicto = context.soloPictogramas;
+    if (soloPicto) {
+      return _buildSoloPictogramas(context, p, inv);
+    }
     final estiloEtiqueta = TextStyle(
       fontSize: context.letra(Letra.normal),
       fontWeight: FontWeight.w800,
@@ -218,6 +237,220 @@ class _ProponerAlternativaPageState extends State<ProponerAlternativaPage> {
                       style: FilledButton.styleFrom(
                         backgroundColor: p.greenDark,
                         minimumSize: Size.fromHeight(context.medida(64)),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              ],
+            ),
+          ),
+        ),
+      );
+  }
+
+  Widget _buildSoloPictogramas(
+    BuildContext context,
+    AppPalette p,
+    InvitacionPlan inv,
+  ) {
+    final seleccionada = _actividad.text.trim();
+    Widget tile(String nombre, IconData icono) {
+      final elegida = seleccionada.toLowerCase() == nombre.toLowerCase();
+      return Expanded(
+        child: Padding(
+          padding: const EdgeInsets.all(4),
+          child: Semantics(
+            container: true,
+            button: true,
+            selected: elegida,
+            label: nombre,
+            excludeSemantics: true,
+            child: Material(
+              color: elegida ? p.selectedBg : p.surface,
+              borderRadius: BorderRadius.circular(16),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(16),
+                onTap: () {
+                  setState(() {
+                    _actividad.text = nombre;
+                    _lugar.text = '';
+                    _consulta = nombre;
+                  });
+                  _espera?.cancel();
+                  _audio.leerTexto(nombre);
+                },
+                child: Container(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: elegida ? p.primary : p.divider,
+                      width: elegida ? 3 : 1.5,
+                    ),
+                  ),
+                  padding: const EdgeInsets.all(6),
+                  alignment: Alignment.center,
+                  child: LayoutBuilder(
+                    builder: (_, c) {
+                      final lado = math.min(c.maxWidth, c.maxHeight);
+                      return PictogramaImagen(
+                        decorativa: true,
+                        consulta: nombre,
+                        size: math.max(36.0, lado * 0.85),
+                        iconoReserva: icono,
+                      );
+                    },
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Scaffold(
+      backgroundColor: p.background,
+      appBar: AppBar(
+        title: Semantics(
+          label: '¿Qué prefieres?',
+          child: Icon(Icons.swap_horiz_rounded, color: p.primary, size: 34),
+        ),
+      ),
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 10,
+                ),
+                decoration: BoxDecoration(
+                  color: p.surface,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: p.divider, width: 1.5),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    PictogramaImagen(
+                      decorativa: true,
+                      consulta: inv.tareaNombre,
+                      size: 64,
+                      iconoReserva: Icons.event_outlined,
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      child: Icon(
+                        Icons.arrow_forward_rounded,
+                        color: p.primary,
+                        size: 36,
+                      ),
+                    ),
+                    Container(
+                      width: 72,
+                      height: 72,
+                      decoration: BoxDecoration(
+                        color: p.cardTint,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      alignment: Alignment.center,
+                      child: PictogramaImagen(
+                        key: ValueKey(_consulta),
+                        decorativa: true,
+                        consulta: _consulta,
+                        size: 64,
+                        iconoReserva: Icons.help_outline_rounded,
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Semantics(
+                      container: true,
+                      button: true,
+                      label: 'Escuchar propuesta',
+                      excludeSemantics: true,
+                      onTap: () => _audio.leerTexto(seleccionada),
+                      child: Material(
+                        color: p.green,
+                        shape: const CircleBorder(),
+                        child: InkWell(
+                          customBorder: const CircleBorder(),
+                          onTap: () => _audio.leerTexto(seleccionada),
+                          child: const SizedBox(
+                            width: 56,
+                            height: 56,
+                            child: Icon(
+                              Icons.volume_up_rounded,
+                              color: Colors.white,
+                              size: 32,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 10),
+              Expanded(
+                child: LayoutBuilder(
+                  builder: (_, _) => Column(
+                    children: [
+                      for (var fila = 0; fila < 3; fila++)
+                        Expanded(
+                          child: Row(
+                            children: [
+                              for (var col = 0; col < 4; col++)
+                                tile(
+                                  planesOcioVisuales[fila * 4 + col].$1,
+                                  planesOcioVisuales[fila * 4 + col].$2,
+                                ),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: Semantics(
+                      container: true,
+                      button: true,
+                      label: 'Cancelar',
+                      excludeSemantics: true,
+                      onTap: () => Navigator.of(context).pop(),
+                      child: OutlinedButton(
+                        onPressed: () => Navigator.of(context).pop(),
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: Size.fromHeight(context.medida(64)),
+                        ),
+                        child: const Icon(Icons.close_rounded, size: 34),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    flex: 2,
+                    child: Semantics(
+                      container: true,
+                      button: true,
+                      enabled: _hayCambio,
+                      label: 'Enviar propuesta',
+                      excludeSemantics: true,
+                      onTap: _hayCambio ? _enviar : null,
+                      child: FilledButton(
+                        onPressed: _hayCambio ? _enviar : null,
+                        style: FilledButton.styleFrom(
+                          backgroundColor: p.greenDark,
+                          minimumSize: Size.fromHeight(context.medida(64)),
+                        ),
+                        child: const Icon(Icons.send_rounded, size: 34),
                       ),
                     ),
                   ),

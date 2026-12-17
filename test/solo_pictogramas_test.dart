@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:manu/core/app_theme.dart';
 import 'package:manu/core/tamanos.dart';
 import 'package:manu/data/agenda_repository.dart';
+import 'package:manu/data/amistad_repository.dart';
 import 'package:manu/data/audio_service.dart';
 import 'package:manu/data/menu_repository.dart';
 import 'package:manu/data/notificacion_repository.dart' as repo_noti;
@@ -11,10 +12,12 @@ import 'package:manu/data/usuario_repository.dart';
 import 'package:manu/models/ajustes_letra.dart';
 import 'package:manu/models/ajustes_motricidad.dart';
 import 'package:manu/models/estado_acceso_tiempo_libre.dart';
+import 'package:manu/models/invitacion_plan.dart';
 import 'package:manu/models/menu.dart';
 import 'package:manu/models/notificacion.dart';
 import 'package:manu/models/orientacion_dia.dart';
 import 'package:manu/models/paso.dart';
+import 'package:manu/models/solicitud_amistad.dart';
 import 'package:manu/models/tamano_letra.dart';
 import 'package:manu/models/tarea.dart';
 import 'package:manu/models/tipo_letra.dart';
@@ -25,13 +28,17 @@ import 'package:manu/viewmodels/auth_view_model.dart';
 import 'package:manu/viewmodels/motricidad_view_model.dart';
 import 'package:manu/viewmodels/theme_view_model.dart';
 import 'package:manu/views/agenda_page.dart';
+import 'package:manu/views/alumno/mi_tiempo_libre_page.dart';
 import 'package:manu/views/notificaciones_page.dart';
 import 'package:manu/views/valoracion_tarea_page.dart';
 import 'package:manu/views/widgets/crear_tarea_dialog.dart';
 import 'package:manu/views/widgets/date_bar.dart';
+import 'package:manu/views/widgets/invitar_amigos_dialog.dart';
 import 'package:manu/views/widgets/menu_perfil.dart';
 import 'package:manu/views/widgets/menu_section.dart';
 import 'package:manu/views/widgets/preferencias_dialog.dart';
+import 'package:manu/views/widgets/proponer_alternativa_dialog.dart';
+import 'package:manu/views/widgets/responder_aviso_dialog.dart';
 import 'package:manu/views/widgets/routine_section.dart';
 import 'package:manu/views/widgets/tarea_ocio_dialog.dart';
 import 'package:manu/views/widgets/vista_semanal.dart';
@@ -134,6 +141,40 @@ class _FakeNotificacionService extends repo_noti.NotificacionService {
 class _FakeUsuarioRepository extends UsuarioRepository {
   @override
   Future<Usuario?> obtenerUsuarioPorId(String id) async => null;
+
+  @override
+  Stream<List<Usuario>> streamUsuariosConAgenda() => Stream.value(const []);
+}
+
+class _FakeAmistadRepository extends AmistadRepository {
+  _FakeAmistadRepository({this.invitacion});
+
+  final InvitacionPlan? invitacion;
+  String? propuestaActividad;
+  String? propuestaLugar;
+
+  @override
+  Stream<List<SolicitudAmistad>> streamSolicitudes(String usuarioId) =>
+      Stream.value(const []);
+
+  @override
+  Stream<List<InvitacionPlan>> streamInvitacionesEnviadas(String usuarioId) =>
+      Stream.value(const []);
+
+  @override
+  Future<InvitacionPlan?> obtenerInvitacion(String id) async => invitacion;
+
+  @override
+  Future<InvitacionPlan> proponerAlternativa({
+    required InvitacionPlan invitacion,
+    required Usuario yo,
+    String? actividad,
+    String? lugar,
+  }) async {
+    propuestaActividad = actividad;
+    propuestaLugar = lugar;
+    return invitacion;
+  }
 }
 
 const _alumnaSoloPictos = Usuario(
@@ -823,6 +864,258 @@ void main() {
         expect(find.text('Salir'), findsNothing);
         expect(find.bySemanticsLabel('Mi avatar'), findsOneWidget);
         expect(find.bySemanticsLabel('Salir'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'mostrarRespuestaAviso y ProponerAlternativaPage en Solo pictogramas ocultan textos y permiten proponer otra actividad',
+      (tester) async {
+        tester.view.physicalSize = const Size(1280, 800);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+
+        final audio = _FakeAudioService();
+        final futuro = DateTime.now().add(const Duration(days: 1));
+        final inv = InvitacionPlan(
+          tareaId: 'plan_1',
+          tareaNombre: 'Parque',
+          horaInicio: DateTime(futuro.year, futuro.month, futuro.day, 17),
+          horaFinal: DateTime(futuro.year, futuro.month, futuro.day, 18),
+          anfitrionId: 'amigo_1',
+          anfitrionNombre: 'Hugo',
+          invitadoId: _alumnaSoloPictos.id,
+          invitadoNombre: _alumnaSoloPictos.nombre,
+          fecha: DateTime.now(),
+        );
+        final amistades = _FakeAmistadRepository(invitacion: inv);
+        final noti = Notificacion(
+          idNotificacion: 'n_inv_1',
+          fecha: DateTime.now(),
+          idAlumnos: [_alumnaSoloPictos.id],
+          titulo: 'Invitación a Parque',
+          mensaje: 'Hugo te invita a Parque',
+          tipo: Notificacion.tipoInvitacionPlan,
+          referenciaId: inv.id,
+          emisorId: 'amigo_1',
+          emisorNombre: 'Hugo',
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.build(tema: TemaColor.azul),
+            home: SoloPictogramasScope(
+              activo: true,
+              child: Builder(
+                builder: (context) => Scaffold(
+                  body: ElevatedButton(
+                    onPressed: () => mostrarRespuestaAviso(
+                      context,
+                      noti: noti,
+                      yo: _alumnaSoloPictos,
+                      repositorio: amistades,
+                      audio: audio,
+                    ),
+                    child: const Text('Abrir invitación'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        await tester.tap(find.text('Abrir invitación'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Invitación'), findsNothing);
+        expect(find.text('ACEPTAR'), findsNothing);
+        expect(find.text('RECHAZAR'), findsNothing);
+        expect(find.text('PROPONER OTRA COSA'), findsNothing);
+        expect(find.text('Hugo te invita a Parque'), findsNothing);
+
+        await tester.tap(find.bySemanticsLabel('Escuchar'));
+        await tester.pump();
+        expect(
+          audio.leidos,
+          contains('Hugo te invita a Parque. Te lo envía Hugo.'),
+        );
+
+        await tester.tap(find.bySemanticsLabel('Proponer otra cosa'));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(ProponerAlternativaPage), findsOneWidget);
+        expect(find.byType(TextField), findsNothing);
+        expect(find.text('¿Qué prefieres?'), findsNothing);
+
+        await tester.tap(find.bySemanticsLabel('Cine'));
+        await tester.pump();
+        expect(audio.leidos, contains('Cine'));
+
+        await tester.tap(find.bySemanticsLabel('Enviar propuesta'));
+        await tester.pumpAndSettle();
+
+        expect(amistades.propuestaActividad, 'Cine');
+      },
+    );
+
+    testWidgets(
+      'mostrarInvitarAmigos en Solo pictogramas oculta textos, lee el amigo al tocar y devuelve elegidos',
+      (tester) async {
+        tester.view.physicalSize = const Size(1280, 800);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+
+        final audio = _FakeAudioService();
+        final dia = DateTime(2026, 12, 20);
+        final plan = Tarea(
+          id: 'plan_ocio',
+          nombre: 'Parque',
+          descripcion: '',
+          fecha: dia,
+          horario: 'tarde',
+          horaInicio: dia.add(const Duration(hours: 17)),
+          horaFinal: dia.add(const Duration(hours: 18)),
+          aulaId: Tarea.aulaTiempoLibre,
+          creadaPor: _alumnaSoloPictos.id,
+          alumnoIds: [_alumnaSoloPictos.id],
+          esTiempoLibre: true,
+        );
+        const amigo = Usuario(
+          id: 'amigo_hugo',
+          nombreUsuario: 'hugo',
+          nombre: 'Hugo',
+          rol: RolUsuario.alumno,
+          accesoTiempoLibre: EstadoAccesoTiempoLibre.aprobado,
+        );
+        List<Usuario>? resultado;
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.build(tema: TemaColor.azul),
+            home: SoloPictogramasScope(
+              activo: true,
+              child: Builder(
+                builder: (context) => Scaffold(
+                  body: ElevatedButton(
+                    onPressed: () async {
+                      resultado = await mostrarInvitarAmigos(
+                        context,
+                        plan: plan,
+                        amigos: const [amigo],
+                        audio: audio,
+                      );
+                    },
+                    child: const Text('Invitar'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        await tester.tap(find.text('Invitar'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('¿A quién invitas?'), findsNothing);
+        expect(find.text('Hugo'), findsNothing);
+        expect(find.text('Cancelar'), findsNothing);
+        expect(find.text('Invitar'), findsNothing);
+
+        await tester.tap(find.bySemanticsLabel('Hugo'));
+        await tester.pump();
+        expect(audio.leidos, contains('Hugo'));
+
+        await tester.tap(find.bySemanticsLabel('Invitar'));
+        await tester.pumpAndSettle();
+
+        expect(resultado, hasLength(1));
+        expect(resultado!.first.id, 'amigo_hugo');
+      },
+    );
+
+    testWidgets(
+      'MiTiempoLibrePage y PlanAbierto en Solo pictogramas ocultan textos conservando etiquetas',
+      (tester) async {
+        tester.view.physicalSize = const Size(1280, 800);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+
+        final audio = _FakeAudioService();
+        final alumnaOcio = _alumnaSoloPictos.copyWith(
+          accesoTiempoLibre: EstadoAccesoTiempoLibre.aprobado,
+        );
+        final dia = DateTime(2026, 12, 20);
+        final plan = Tarea(
+          id: 'plan_1',
+          nombre: 'Parque',
+          descripcion: '',
+          fecha: dia,
+          horario: 'tarde',
+          horaInicio: dia.add(const Duration(hours: 17)),
+          horaFinal: dia.add(const Duration(hours: 18)),
+          aulaId: Tarea.aulaTiempoLibre,
+          creadaPor: alumnaOcio.id,
+          alumnoIds: [alumnaOcio.id],
+          esTiempoLibre: true,
+        );
+        final tareasRepo = _FakeTareaRepository([plan]);
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.build(tema: TemaColor.azul),
+            home: SoloPictogramasScope(
+              activo: true,
+              child: MiTiempoLibrePage(
+                yo: alumnaOcio,
+                amistades: _FakeAmistadRepository(),
+                usuarios: _FakeUsuarioRepository(),
+                tareas: tareasRepo,
+                audio: audio,
+                ahora: () => DateTime(2026, 12, 20, 10),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Mi tiempo libre'), findsNothing);
+        expect(find.text('Mis planes'), findsNothing);
+        expect(find.text('Mis amigos'), findsNothing);
+        expect(find.text('Nueva actividad'), findsNothing);
+        expect(find.text('Parque'), findsNothing);
+        expect(find.bySemanticsLabel('Nueva actividad'), findsOneWidget);
+
+        await tester.tap(find.bySemanticsLabel('Escuchar Parque'));
+        await tester.pump();
+        expect(audio.leidos, contains('Parque'));
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.build(tema: TemaColor.azul),
+            home: SoloPictogramasScope(
+              activo: true,
+              child: Scaffold(
+                body: PlanAbierto(
+                  yo: alumnaOcio,
+                  plan: plan,
+                  tareas: tareasRepo,
+                  tareasDelDia: [plan],
+                  hecha: false,
+                  onCambiarHecha: () {},
+                  onCerrar: () {},
+                  ahora: () => DateTime(2026, 12, 20, 10),
+                  audio: audio,
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Volver'), findsNothing);
+        expect(find.text('Ya lo he hecho'), findsNothing);
+        expect(find.text('Parque'), findsNothing);
+        expect(find.byKey(const Key('plan_volver')), findsOneWidget);
+        expect(find.byKey(const Key('plan_hecha')), findsOneWidget);
       },
     );
   });
