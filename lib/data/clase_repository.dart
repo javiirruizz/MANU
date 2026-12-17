@@ -4,7 +4,7 @@ import '../models/clase.dart';
 
 class ClaseRepository {
   ClaseRepository({FirebaseFirestore? firestore})
-      : _firestore = firestore ?? FirebaseFirestore.instance;
+    : _firestore = firestore ?? FirebaseFirestore.instance;
 
   final FirebaseFirestore _firestore;
 
@@ -13,7 +13,10 @@ class ClaseRepository {
 
   /// Devuelve el listado de clases en tiempo real.
   Stream<List<Clase>> getClasesStream() {
-    return _clasesRef.orderBy('nombre').snapshots().map(
+    return _clasesRef
+        .orderBy('nombre')
+        .snapshots()
+        .map(
           (snapshot) => snapshot.docs
               .map((doc) => Clase.fromMap(doc.id, doc.data()))
               .toList(),
@@ -32,10 +35,12 @@ class ClaseRepository {
   Future<String> crearClase({
     required String nombre,
     String descripcion = '',
+    String animal = '',
   }) async {
     final docRef = await _clasesRef.add({
       'nombre': nombre.trim(),
       'descripcion': descripcion.trim(),
+      'animal': animal,
       'creadoEn': FieldValue.serverTimestamp(),
     });
     return docRef.id;

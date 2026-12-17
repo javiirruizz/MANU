@@ -36,6 +36,7 @@ class _FakeClaseRepository implements ClaseRepository {
   Future<String> crearClase({
     required String nombre,
     String descripcion = '',
+    String animal = '',
   }) async {
     final id = 'clase_${_seq++}';
     clases.add(
@@ -43,6 +44,7 @@ class _FakeClaseRepository implements ClaseRepository {
         id: id,
         nombre: nombre.trim(),
         descripcion: descripcion.trim(),
+        animal: animal,
         creadoEn: DateTime(2026, 5, 1),
       ),
     );
@@ -203,16 +205,23 @@ void main() {
           ),
           'Grupo de mañana',
         );
+        // Cada clase lleva su animal (solo para clases)
+        await tester.tap(find.text('🐜'));
+        await tester.pump();
         await tester.tap(find.text('Crear clase'));
         await tester.pump();
         await tester.pump();
 
         expect(find.text('1º Primaria A'), findsOneWidget);
-        expect(find.text('Grupo de mañana'), findsOneWidget);
+        expect(find.text('0 alumnos · Grupo de mañana'), findsOneWidget);
+        expect(repo.clases.single.animal, 'hormiga');
         expect(find.text('1 clase(s)'), findsOneWidget);
         expect(repo.clases.length, 1);
 
         // Eliminar con confirmación
+        // El formulario es más alto (animales): la lista queda más abajo
+        await tester.ensureVisible(find.byTooltip('Eliminar clase'));
+        await tester.pump();
         await tester.tap(find.byTooltip('Eliminar clase'));
         await tester.pump();
         expect(find.text('¿Eliminar clase?'), findsOneWidget);
