@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:manu/data/usuario_repository.dart';
+import 'package:manu/models/ajustes_letra.dart';
 import 'package:manu/models/pictograma_clave.dart';
 import 'package:manu/models/usuario.dart';
 import 'package:manu/viewmodels/usuario_view_model.dart';
@@ -52,6 +53,7 @@ class _FakeUsuarioRepository extends UsuarioRepository {
     String? passwordInicial,
     bool debeCambiarPassword = true,
     String? fotoUrl,
+    AjustesLetra ajustesLetra = const AjustesLetra(),
   }) async {
     verificarAcceso(
       usuario: solicitante,
@@ -73,6 +75,7 @@ class _FakeUsuarioRepository extends UsuarioRepository {
       email: email?.trim().toLowerCase(),
       modoLogin: modoLogin,
       debeCambiarPassword: debeCambiarPassword,
+      ajustesLetra: ajustesLetra,
     );
     items.add(creado);
     return UsuarioCreado(creado, passwordInicial ?? 'Temp1234!');
