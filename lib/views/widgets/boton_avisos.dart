@@ -131,13 +131,17 @@ class _BotonAvisosState extends State<BotonAvisos>
 
   void _abrirBandeja() {
     _quitarFoco();
+    final soloPicto = context.soloPictogramas;
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => NotificacionesPage(
-          alumno: widget.usuario,
-          servicio: widget.servicio,
-          amistades: widget.amistades,
-          audio: widget.audio,
+        builder: (_) => SoloPictogramasScope(
+          activo: soloPicto,
+          child: NotificacionesPage(
+            alumno: widget.usuario,
+            servicio: widget.servicio,
+            amistades: widget.amistades,
+            audio: widget.audio,
+          ),
         ),
       ),
     );

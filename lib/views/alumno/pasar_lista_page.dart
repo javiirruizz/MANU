@@ -3,19 +3,23 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_theme.dart';
+import '../../core/tamanos.dart';
 import '../../data/asistencia_repository.dart';
+import '../../data/audio_service.dart';
 import '../../models/asistencia.dart';
 import '../../models/tarea.dart';
 import '../../models/tipo_comida.dart';
 import '../../models/usuario.dart';
 import '../widgets/avatar_usuario.dart';
+import '../widgets/pictograma_imagen.dart';
 import '../widgets/selector_tipo_comida.dart';
 
 /// El alumno encargado recorre las aulas y marca presentes y ausentes.
 class PasarListaPage extends StatefulWidget {
-  const PasarListaPage({super.key, required this.yo});
+  const PasarListaPage({super.key, required this.yo, this.audioService});
 
   final Usuario yo;
+  final AudioService? audioService;
 
   @override
   State<PasarListaPage> createState() => _PasarListaPageState();
@@ -34,6 +38,10 @@ class _PasarListaPageState extends State<PasarListaPage> {
   int _actual = 0;
   bool _cargando = true;
   String? _error;
+  AudioService? _audioOwned;
+
+  AudioService get _audio =>
+      widget.audioService ?? (_audioOwned ??= AudioService());
 
   @override
   void initState() {
@@ -49,6 +57,7 @@ class _PasarListaPageState extends State<PasarListaPage> {
 
   @override
   void dispose() {
+    _audioOwned?.detenerTodo();
     _sub?.cancel();
     _subHabituales?.cancel();
     super.dispose();
@@ -205,14 +214,24 @@ class _PasarListaPageState extends State<PasarListaPage> {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    final soloPicto = context.soloPictogramas;
 
     return Scaffold(
       backgroundColor: p.background,
       appBar: AppBar(
-        title: Text(
-          'Pasar lista',
-          style: TextStyle(color: p.primary, fontWeight: FontWeight.w800),
-        ),
+        title: soloPicto
+            ? Semantics(
+                label: 'Pasar lista',
+                child: Icon(
+                  Icons.fact_check_outlined,
+                  color: p.primary,
+                  size: 32,
+                ),
+              )
+            : Text(
+                'Pasar lista',
+                style: TextStyle(color: p.primary, fontWeight: FontWeight.w800),
+              ),
       ),
       body: SafeArea(
         child: Center(
@@ -222,23 +241,41 @@ class _PasarListaPageState extends State<PasarListaPage> {
                 ? Center(child: CircularProgressIndicator(color: p.primary))
                 : _error != null
                 ? Center(
-                    child: Text(_error!, style: const TextStyle(fontSize: 20)),
+                    child: soloPicto
+                        ? Semantics(
+                            label: _error!,
+                            child: Icon(
+                              Icons.error_outline_rounded,
+                              size: 64,
+                              color: p.orange,
+                            ),
+                          )
+                        : Text(_error!, style: const TextStyle(fontSize: 20)),
                   )
                 : _grupos.isEmpty
                 ? Center(
-                    child: Text(
-                      'Hoy no hay alumnos que registrar.',
-                      style: TextStyle(fontSize: 22, color: p.textSoft),
-                    ),
+                    child: soloPicto
+                        ? Semantics(
+                            label: 'Hoy no hay alumnos que registrar.',
+                            child: Icon(
+                              Icons.people_outline_rounded,
+                              size: 72,
+                              color: p.textSoft,
+                            ),
+                          )
+                        : Text(
+                            'Hoy no hay alumnos que registrar.',
+                            style: TextStyle(fontSize: 22, color: p.textSoft),
+                          ),
                   )
-                : _contenido(p),
+                : _contenido(p, soloPicto),
           ),
         ),
       ),
     );
   }
 
-  Widget _contenido(AppPalette p) {
+  Widget _contenido(AppPalette p, bool soloPicto) {
     final g = _grupos[_actual];
     final marcados = g.alumnos.where((a) => _estado(a) != null).length;
     final esUltima = _actual == _grupos.length - 1;
@@ -255,36 +292,90 @@ class _PasarListaPageState extends State<PasarListaPage> {
               color: p.primary,
               borderRadius: BorderRadius.circular(24),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Aula ${_actual + 1} de ${_grupos.length}',
-                  style: const TextStyle(fontSize: 16, color: Colors.white70),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  inicio == null
-                      ? 'Alumnos sin aula hoy'
-                      : (_actual == 0 ? 'Ve primero a:' : 'Ahora ve a:'),
-                  style: const TextStyle(fontSize: 22, color: Colors.white),
-                ),
-                if (inicio != null) ...[
-                  Text(
-                    g.aula,
-                    style: const TextStyle(
-                      fontSize: 38,
-                      fontWeight: FontWeight.w800,
-                      color: Colors.white,
-                    ),
+            child: soloPicto
+                ? Row(
+                    children: [
+                      const PictogramaImagen(
+                        consulta: 'colegio',
+                        size: 56,
+                        iconoReserva: Icons.meeting_room_outlined,
+                        decorativa: true,
+                      ),
+                      const SizedBox(width: 14),
+                      Text(
+                        '${_actual + 1}/${_grupos.length}',
+                        style: const TextStyle(
+                          fontSize: 28,
+                          fontWeight: FontWeight.w900,
+                          color: Colors.white,
+                        ),
+                      ),
+                      const Spacer(),
+                      Semantics(
+                        container: true,
+                        button: true,
+                        onTap: () => _audio.leerTexto('Ve a ${g.aula}'),
+                        label: 'Escuchar aula: ${g.aula}',
+                        excludeSemantics: true,
+                        child: Material(
+                          color: p.green,
+                          shape: const CircleBorder(),
+                          child: InkWell(
+                            customBorder: const CircleBorder(),
+                            onTap: () => _audio.leerTexto('Ve a ${g.aula}'),
+                            child: const SizedBox(
+                              width: 54,
+                              height: 54,
+                              child: Icon(
+                                Icons.volume_up_rounded,
+                                color: Colors.white,
+                                size: 30,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  )
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Aula ${_actual + 1} de ${_grupos.length}',
+                        style: const TextStyle(
+                          fontSize: 16,
+                          color: Colors.white70,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        inicio == null
+                            ? 'Alumnos sin aula hoy'
+                            : (_actual == 0 ? 'Ve primero a:' : 'Ahora ve a:'),
+                        style: const TextStyle(
+                          fontSize: 22,
+                          color: Colors.white,
+                        ),
+                      ),
+                      if (inicio != null) ...[
+                        Text(
+                          g.aula,
+                          style: const TextStyle(
+                            fontSize: 38,
+                            fontWeight: FontWeight.w800,
+                            color: Colors.white,
+                          ),
+                        ),
+                        Text(
+                          'Primera actividad: ${Tarea.hhmm(inicio)}',
+                          style: const TextStyle(
+                            fontSize: 16,
+                            color: Colors.white70,
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
-                  Text(
-                    'Primera actividad: ${Tarea.hhmm(inicio)}',
-                    style: const TextStyle(fontSize: 16, color: Colors.white70),
-                  ),
-                ],
-              ],
-            ),
           ),
         ),
         Expanded(
@@ -292,7 +383,7 @@ class _PasarListaPageState extends State<PasarListaPage> {
             padding: const EdgeInsets.all(16),
             itemCount: g.alumnos.length,
             separatorBuilder: (_, _) => const SizedBox(height: 10),
-            itemBuilder: (_, i) => _fila(g.alumnos[i], g.aula, p),
+            itemBuilder: (_, i) => _fila(g.alumnos[i], g.aula, p, soloPicto),
           ),
         ),
         Container(
@@ -302,46 +393,87 @@ class _PasarListaPageState extends State<PasarListaPage> {
             children: [
               Expanded(
                 child: Text(
-                  '$marcados de ${g.alumnos.length} marcados',
+                  soloPicto
+                      ? '$marcados/${g.alumnos.length}'
+                      : '$marcados de ${g.alumnos.length} marcados',
                   style: TextStyle(
-                    fontSize: 20,
+                    fontSize: soloPicto ? 26 : 20,
                     fontWeight: FontWeight.w800,
                     color: p.textDark,
                   ),
                 ),
               ),
               if (_actual > 0) ...[
-                OutlinedButton.icon(
-                  onPressed: () => setState(() => _actual--),
-                  icon: const Icon(Icons.chevron_left),
-                  label: const Text('Anterior'),
-                  style: OutlinedButton.styleFrom(
+                if (soloPicto)
+                  Semantics(
+                    container: true,
+                    button: true,
+                    onTap: () => setState(() => _actual--),
+                    label: 'Anterior',
+                    excludeSemantics: true,
+                    child: OutlinedButton(
+                      onPressed: () => setState(() => _actual--),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(64, 60),
+                      ),
+                      child: const Icon(Icons.chevron_left, size: 34),
+                    ),
+                  )
+                else
+                  OutlinedButton.icon(
+                    onPressed: () => setState(() => _actual--),
+                    icon: const Icon(Icons.chevron_left),
+                    label: const Text('Anterior'),
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(0, 60),
+                      textStyle: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                const SizedBox(width: 10),
+              ],
+              if (soloPicto)
+                Semantics(
+                  container: true,
+                  button: true,
+                  onTap: _siguiente,
+                  label: esUltima ? 'Terminar' : 'Siguiente aula',
+                  excludeSemantics: true,
+                  child: FilledButton(
+                    onPressed: _siguiente,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: p.primary,
+                      minimumSize: const Size(76, 60),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                    ),
+                    child: Icon(
+                      esUltima ? Icons.check : Icons.chevron_right,
+                      size: 34,
+                    ),
+                  ),
+                )
+              else
+                FilledButton.icon(
+                  onPressed: _siguiente,
+                  icon: Icon(esUltima ? Icons.check : Icons.chevron_right),
+                  label: Text(esUltima ? 'Terminar' : 'Siguiente aula'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: p.primary,
                     minimumSize: const Size(0, 60),
+                    padding: const EdgeInsets.symmetric(horizontal: 22),
                     textStyle: const TextStyle(
-                      fontSize: 18,
+                      fontSize: 20,
                       fontWeight: FontWeight.w800,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(18),
                     ),
                   ),
                 ),
-                const SizedBox(width: 10),
-              ],
-              FilledButton.icon(
-                onPressed: _siguiente,
-                icon: Icon(esUltima ? Icons.check : Icons.chevron_right),
-                label: Text(esUltima ? 'Terminar' : 'Siguiente aula'),
-                style: FilledButton.styleFrom(
-                  backgroundColor: p.primary,
-                  minimumSize: const Size(0, 60),
-                  padding: const EdgeInsets.symmetric(horizontal: 22),
-                  textStyle: const TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(18),
-                  ),
-                ),
-              ),
             ],
           ),
         ),
@@ -349,7 +481,7 @@ class _PasarListaPageState extends State<PasarListaPage> {
     );
   }
 
-  Widget _fila(Usuario a, String aula, AppPalette p) {
+  Widget _fila(Usuario a, String aula, AppPalette p, bool soloPicto) {
     final e = _estado(a);
     return Container(
       padding: const EdgeInsets.all(12),
@@ -363,18 +495,57 @@ class _PasarListaPageState extends State<PasarListaPage> {
       ),
       child: Row(
         children: [
-          AvatarUsuario(nombre: a.nombre, fotoUrl: a.fotoUrl, size: 64),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Text(
-              a.nombre,
-              style: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.w800,
-                color: p.textDark,
+          if (soloPicto) ...[
+            Semantics(
+              container: true,
+              button: true,
+              onTap: () => _audio.leerTexto(a.nombre),
+              label: 'Escuchar ${a.nombre}',
+              excludeSemantics: true,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(36),
+                onTap: () => _audio.leerTexto(a.nombre),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    AvatarUsuario(
+                      nombre: a.nombre,
+                      fotoUrl: a.fotoUrl,
+                      size: 64,
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        color: p.green,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.volume_up_rounded,
+                        color: Colors.white,
+                        size: 20,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
+            const Spacer(),
+          ] else ...[
+            AvatarUsuario(nombre: a.nombre, fotoUrl: a.fotoUrl, size: 64),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Text(
+                a.nombre,
+                style: TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                  color: p.textDark,
+                ),
+              ),
+            ),
+          ],
           const SizedBox(width: 10),
           // Elegir el menú es decir que está y come en el comedor
           SelectorTipoComida(
@@ -385,6 +556,7 @@ class _PasarListaPageState extends State<PasarListaPage> {
           ),
           const SizedBox(width: 10),
           _boton(
+            soloPicto: soloPicto,
             activo: e == EstadoAsistencia.presente,
             icono: Icons.check_circle,
             texto: 'Presente',
@@ -393,6 +565,7 @@ class _PasarListaPageState extends State<PasarListaPage> {
           ),
           const SizedBox(width: 10),
           _boton(
+            soloPicto: soloPicto,
             activo: e == EstadoAsistencia.ausente,
             icono: Icons.cancel,
             texto: 'Ausente',
@@ -405,6 +578,7 @@ class _PasarListaPageState extends State<PasarListaPage> {
   }
 
   Widget _boton({
+    required bool soloPicto,
     required bool activo,
     required IconData icono,
     required String texto,
@@ -414,6 +588,34 @@ class _PasarListaPageState extends State<PasarListaPage> {
     final forma = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(16),
     );
+    if (soloPicto) {
+      return Semantics(
+        container: true,
+        button: true,
+        selected: activo,
+        onTap: onTap,
+        label: texto,
+        excludeSemantics: true,
+        child: activo
+            ? FilledButton(
+                onPressed: onTap,
+                style: FilledButton.styleFrom(
+                  backgroundColor: color,
+                  minimumSize: const Size(64, 60),
+                  shape: forma,
+                ),
+                child: Icon(icono, size: 32),
+              )
+            : OutlinedButton(
+                onPressed: onTap,
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(64, 60),
+                  shape: forma,
+                ),
+                child: Icon(icono, size: 32, color: color),
+              ),
+      );
+    }
     const letra = TextStyle(fontSize: 18, fontWeight: FontWeight.w800);
     return activo
         ? FilledButton.icon(

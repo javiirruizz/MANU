@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/app_theme.dart';
 import '../../core/tamanos.dart';
 import '../../data/arasaac_service.dart';
+import '../../data/audio_service.dart';
 import '../../data/tarea_repository.dart';
 import '../../models/invitacion_plan.dart';
 import '../../models/paso.dart';
@@ -24,13 +25,19 @@ Future<void> mostrarCrearTarea(
   required Usuario alumno,
   List<TareaFavorita> favoritas = const [],
   TareaRepository? repositorio,
+  AudioService? audioService,
 }) {
+  final soloPicto = context.soloPictogramas;
   return showDialog<void>(
     context: context,
-    builder: (_) => _CrearTareaDialog(
-      alumno: alumno,
-      favoritas: favoritas,
-      repo: repositorio ?? TareaRepository(),
+    builder: (_) => SoloPictogramasScope(
+      activo: soloPicto,
+      child: _CrearTareaDialog(
+        alumno: alumno,
+        favoritas: favoritas,
+        repo: repositorio ?? TareaRepository(),
+        audioService: audioService,
+      ),
     ),
   );
 }
@@ -40,11 +47,13 @@ class _CrearTareaDialog extends StatefulWidget {
     required this.alumno,
     required this.favoritas,
     required this.repo,
+    this.audioService,
   });
 
   final Usuario alumno;
   final List<TareaFavorita> favoritas;
   final TareaRepository repo;
+  final AudioService? audioService;
 
   @override
   State<_CrearTareaDialog> createState() => _CrearTareaDialogState();
@@ -60,6 +69,21 @@ class _CrearTareaDialogState extends State<_CrearTareaDialog> {
   bool _guardando = false;
   String? _error;
   TareaFavorita? _favoritaElegida;
+  AudioService? _audioOwned;
+
+  AudioService get _audio =>
+      widget.audioService ?? (_audioOwned ??= AudioService());
+
+  static const _predefinidas = <(String nombre, IconData icono)>[
+    ('Leer', Icons.menu_book_rounded),
+    ('Dibujar', Icons.brush_rounded),
+    ('Jugar', Icons.toys_rounded),
+    ('Música', Icons.music_note_rounded),
+    ('Deporte', Icons.sports_soccer_rounded),
+    ('Descansar', Icons.weekend_rounded),
+    ('Ordenador', Icons.computer_rounded),
+    ('Ayudar en casa', Icons.home_rounded),
+  ];
 
   @override
   void initState() {
@@ -86,6 +110,7 @@ class _CrearTareaDialogState extends State<_CrearTareaDialog> {
 
   @override
   void dispose() {
+    _audioOwned?.detenerTodo();
     _espera?.cancel();
     _nombre.dispose();
     _lugar.dispose();
@@ -221,9 +246,239 @@ class _CrearTareaDialogState extends State<_CrearTareaDialog> {
     }
   }
 
+  Widget _construirSoloPictogramas(BuildContext context, AppPalette p) {
+    final usadas = <String>{};
+    final opciones =
+        <({String nombre, String? pictoId, IconData icono, TareaFavorita? fav})>[];
+
+    for (final f in widget.favoritas) {
+      if (usadas.add(f.clave)) {
+        opciones.add((
+          nombre: f.nombre,
+          pictoId: f.pictogramaId,
+          icono: Icons.star_rounded,
+          fav: f,
+        ));
+      }
+      if (opciones.length >= 8) break;
+    }
+    for (final (nombre, icono) in _predefinidas) {
+      if (opciones.length >= 8) break;
+      if (usadas.add(TareaFavorita.claveDe(nombre))) {
+        opciones.add((nombre: nombre, pictoId: null, icono: icono, fav: null));
+      }
+    }
+
+    final seleccionada = _nombre.text.trim();
+    Widget tile(({String nombre, String? pictoId, IconData icono, TareaFavorita? fav}) op) {
+      final elegida =
+          seleccionada.isNotEmpty &&
+          TareaFavorita.claveDe(seleccionada) ==
+              TareaFavorita.claveDe(op.nombre);
+      return Expanded(
+        child: Padding(
+          padding: const EdgeInsets.all(4),
+          child: Semantics(
+            container: true,
+            button: true,
+            selected: elegida,
+            onTap: _guardando
+                ? null
+                : () {
+                    _espera?.cancel();
+                    setState(() {
+                      _favoritaElegida = op.fav;
+                      _nombre.text = op.nombre;
+                      _consulta = op.nombre;
+                      _fin = _deMinutos(
+                        _minutos(_inicio) + (op.fav?.duracionMinutos ?? 30),
+                      );
+                      _error = null;
+                    });
+                    _audio.leerTexto(op.nombre);
+                  },
+            label: op.nombre,
+            excludeSemantics: true,
+            child: Material(
+              color: elegida ? p.selectedBg : p.cardTint,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+                side: BorderSide(
+                  color: elegida ? p.primary : p.divider,
+                  width: elegida ? 3.5 : 1.5,
+                ),
+              ),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(16),
+                onTap: _guardando
+                    ? null
+                    : () {
+                        _espera?.cancel();
+                        setState(() {
+                          _favoritaElegida = op.fav;
+                          _nombre.text = op.nombre;
+                          _consulta = op.nombre;
+                          _fin = _deMinutos(
+                            _minutos(_inicio) + (op.fav?.duracionMinutos ?? 30),
+                          );
+                          _error = null;
+                        });
+                        _audio.leerTexto(op.nombre);
+                      },
+                child: Padding(
+                  padding: const EdgeInsets.all(10),
+                  child: Center(
+                    child: PictogramaImagen(
+                      id: op.pictoId,
+                      consulta: op.nombre,
+                      size: context.medida(76),
+                      iconoReserva: op.icono,
+                      decorativa: true,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Dialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: context.medida(620)),
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  PictogramaImagen(
+                    consulta: 'añadir',
+                    size: context.medida(48),
+                    iconoReserva: Icons.add_circle_outline,
+                    decorativa: true,
+                  ),
+                  const Spacer(),
+                  Semantics(
+                    container: true,
+                    button: true,
+                    onTap: () => _audio.leerTexto('Elige una tarea'),
+                    label: 'Elige una tarea',
+                    excludeSemantics: true,
+                    child: Material(
+                      color: p.green,
+                      shape: const CircleBorder(),
+                      child: InkWell(
+                        customBorder: const CircleBorder(),
+                        onTap: () => _audio.leerTexto('Elige una tarea'),
+                        child: const SizedBox(
+                          width: 48,
+                          height: 48,
+                          child: Icon(
+                            Icons.volume_up_rounded,
+                            color: Colors.white,
+                            size: 28,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  for (var i = 0; i < math.min(4, opciones.length); i++)
+                    tile(opciones[i]),
+                ],
+              ),
+              if (opciones.length > 4)
+                Row(
+                  children: [
+                    for (var i = 4; i < opciones.length; i++) tile(opciones[i]),
+                    for (var i = opciones.length; i < 8; i++)
+                      const Expanded(child: SizedBox.shrink()),
+                  ],
+                ),
+              if (_error != null) ...[
+                const SizedBox(height: 8),
+                Icon(Icons.error_outline, color: Colors.red.shade700, size: 28),
+              ],
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: Semantics(
+                      container: true,
+                      button: true,
+                      onTap: _guardando
+                          ? null
+                          : () => Navigator.of(context).pop(),
+                      label: 'Cancelar',
+                      excludeSemantics: true,
+                      child: OutlinedButton(
+                        onPressed: _guardando
+                            ? null
+                            : () => Navigator.of(context).pop(),
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: Size.fromHeight(context.medida(64)),
+                        ),
+                        child: const Icon(Icons.close, size: 32),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    flex: 2,
+                    child: Semantics(
+                      container: true,
+                      button: true,
+                      enabled: !_guardando && seleccionada.isNotEmpty,
+                      onTap: (_guardando || seleccionada.isEmpty)
+                          ? null
+                          : _guardar,
+                      label: 'Guardar',
+                      excludeSemantics: true,
+                      child: FilledButton(
+                        onPressed: (_guardando || seleccionada.isEmpty)
+                            ? null
+                            : _guardar,
+                        style: FilledButton.styleFrom(
+                          backgroundColor: p.greenDark,
+                          minimumSize: Size.fromHeight(context.medida(64)),
+                        ),
+                        child: _guardando
+                            ? SizedBox(
+                                width: context.medida(24),
+                                height: context.medida(24),
+                                child: const CircularProgressIndicator(
+                                  strokeWidth: 3,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : const Icon(Icons.check, size: 34),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    if (context.soloPictogramas) {
+      return _construirSoloPictogramas(context, p);
+    }
     final estiloEtiqueta = TextStyle(
       fontSize: context.letra(Letra.normal),
       fontWeight: FontWeight.w800,

@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_theme.dart';
+import '../../core/tamanos.dart';
 import '../../models/tipo_comida.dart';
+import 'pictograma_imagen.dart';
 
 /// Desplegable con el menú que come el alumno en el comedor.
 ///
@@ -21,11 +23,30 @@ class SelectorTipoComida extends StatelessWidget {
   final ValueChanged<TipoComida> onCambiar;
   final double tamanoLetra;
 
+  static ({String consulta, IconData icono}) _visual(TipoComida t) => switch (t) {
+    TipoComida.normal => (consulta: 'comida', icono: Icons.restaurant),
+    TipoComida.vegetariano => (consulta: 'verdura', icono: Icons.eco_rounded),
+    TipoComida.sinCerdo => (
+      consulta: 'sin cerdo',
+      icono: Icons.no_meals_outlined,
+    ),
+    TipoComida.sinGluten => (
+      consulta: 'sin gluten',
+      icono: Icons.bakery_dining_outlined,
+    ),
+    TipoComida.sinLactosa => (
+      consulta: 'sin leche',
+      icono: Icons.local_drink_outlined,
+    ),
+    TipoComida.triturado => (consulta: 'puré', icono: Icons.blender_outlined),
+  };
+
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    final soloPicto = context.soloPictogramas;
     return Semantics(
-      label: 'Tipo de menú',
+      label: soloPicto ? 'Tipo de menú: ${valor.etiqueta}' : 'Tipo de menú',
       child: Container(
         height: 60,
         padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -51,10 +72,23 @@ class SelectorTipoComida extends StatelessWidget {
               for (final t in TipoComida.values)
                 DropdownMenuItem(
                   value: t,
-                  child: Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: Text(t.etiqueta),
-                  ),
+                  child: soloPicto
+                      ? Semantics(
+                          label: t.etiqueta,
+                          child: Padding(
+                            padding: const EdgeInsets.only(right: 8),
+                            child: PictogramaImagen(
+                              consulta: _visual(t).consulta,
+                              size: 36,
+                              iconoReserva: _visual(t).icono,
+                              decorativa: true,
+                            ),
+                          ),
+                        )
+                      : Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: Text(t.etiqueta),
+                        ),
                 ),
             ],
             onChanged: activo

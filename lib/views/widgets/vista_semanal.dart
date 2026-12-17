@@ -6,6 +6,8 @@ import 'package:provider/provider.dart';
 import '../../core/app_theme.dart';
 import '../../core/tamanos.dart';
 import '../../viewmodels/agenda_view_model.dart';
+import 'date_bar.dart';
+import 'pictograma_imagen.dart';
 import 'routine_section.dart';
 
 /// Los 7 días de la semana arriba y, debajo, las tareas del día pulsado.
@@ -16,6 +18,7 @@ class VistaSemanal extends StatelessWidget {
   Widget build(BuildContext context) {
     final vm = context.watch<AgendaViewModel>();
     final p = context.palette;
+    final soloPicto = context.soloPictogramas;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -36,15 +39,56 @@ class VistaSemanal extends StatelessWidget {
                     onTap: () => vm.cambiarSemana(-1),
                   ),
                   Expanded(
-                    child: Text(
-                      vm.textoSemana,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: context.letra(Letra.normal),
-                        fontWeight: FontWeight.w800,
-                        color: p.primary,
-                      ),
-                    ),
+                    child: soloPicto
+                        ? Center(
+                            child: Semantics(
+                              container: true,
+                              button: true,
+                              onTap: () => vm.readAloud(vm.textoSemana),
+                              label: vm.textoSemana,
+                              excludeSemantics: true,
+                              child: Material(
+                                color: p.tabTrack,
+                                borderRadius: BorderRadius.circular(14),
+                                child: InkWell(
+                                  borderRadius: BorderRadius.circular(14),
+                                  onTap: () => vm.readAloud(vm.textoSemana),
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 14,
+                                      vertical: 4,
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        PictogramaImagen(
+                                          consulta: 'calendario',
+                                          size: context.medida(44),
+                                          iconoReserva: Icons.calendar_month,
+                                          decorativa: true,
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Icon(
+                                          Icons.volume_up_rounded,
+                                          color: p.greenDark,
+                                          size: 28,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          )
+                        : Text(
+                            vm.textoSemana,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: context.letra(Letra.normal),
+                              fontWeight: FontWeight.w800,
+                              color: p.primary,
+                            ),
+                          ),
                   ),
                   _Flecha(
                     icono: Icons.chevron_right,
@@ -135,9 +179,12 @@ class _BotonDia extends StatelessWidget {
   final bool seleccionado;
   final VoidCallback onTap;
 
+  static const _iniciales = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
+
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    final soloPicto = context.soloPictogramas;
     final texto = seleccionado ? Colors.white : p.textDark;
 
     return Semantics(
@@ -164,33 +211,88 @@ class _BotonDia extends StatelessWidget {
             ),
             child: FittedBox(
               fit: BoxFit.scaleDown,
-              child: Column(
-                children: [
-                  Text(
-                    hoy ? 'Hoy' : nombre.substring(0, 3),
-                    style: TextStyle(
-                      fontSize: context.letra(Letra.detalle),
-                      fontWeight: FontWeight.w700,
-                      color: texto,
+              child: soloPicto
+                  ? Column(
+                      children: [
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            CeldaDiaEbo(
+                              diaSemana: dia.weekday,
+                              letra: _iniciales[dia.weekday - 1],
+                              esHoy: hoy,
+                            ),
+                            const SizedBox(width: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(color: p.primary, width: 1.5),
+                              ),
+                              child: Text(
+                                '${dia.day}',
+                                style: TextStyle(
+                                  fontSize: context.letra(Letra.normal),
+                                  fontWeight: FontWeight.w900,
+                                  color: p.textDark,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            for (var i = 0; i < math.min(numTareas, 4); i++)
+                              Container(
+                                width: 10,
+                                height: 10,
+                                margin: const EdgeInsets.symmetric(
+                                  horizontal: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: seleccionado ? Colors.white : p.primary,
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                            if (numTareas == 0)
+                              const SizedBox(height: 10),
+                          ],
+                        ),
+                      ],
+                    )
+                  : Column(
+                      children: [
+                        Text(
+                          hoy ? 'Hoy' : nombre.substring(0, 3),
+                          style: TextStyle(
+                            fontSize: context.letra(Letra.detalle),
+                            fontWeight: FontWeight.w700,
+                            color: texto,
+                          ),
+                        ),
+                        Text(
+                          '${dia.day}',
+                          style: TextStyle(
+                            fontSize: context.letra(Letra.titulo),
+                            fontWeight: FontWeight.w800,
+                            color: texto,
+                          ),
+                        ),
+                        Text(
+                          numTareas == 1 ? '1 tarea' : '$numTareas tareas',
+                          style: TextStyle(
+                            fontSize: context.letra(Letra.detalle) * 0.8,
+                            color: seleccionado ? Colors.white : p.textSoft,
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                  Text(
-                    '${dia.day}',
-                    style: TextStyle(
-                      fontSize: context.letra(Letra.titulo),
-                      fontWeight: FontWeight.w800,
-                      color: texto,
-                    ),
-                  ),
-                  Text(
-                    numTareas == 1 ? '1 tarea' : '$numTareas tareas',
-                    style: TextStyle(
-                      fontSize: context.letra(Letra.detalle) * 0.8,
-                      color: seleccionado ? Colors.white : p.textSoft,
-                    ),
-                  ),
-                ],
-              ),
             ),
           ),
         ),
@@ -218,10 +320,13 @@ class _ListaDiaState extends State<_ListaDia> {
 
   void _irA(int pagina) => setState(() => _pagina = pagina);
 
+  static const _iniciales = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
+
   @override
   Widget build(BuildContext context) {
     final vm = widget.vm;
     final p = context.palette;
+    final soloPicto = context.soloPictogramas;
     final dia = vm.diaSeleccionado;
     final tareas = vm.tareasDiaSeleccionado;
 
@@ -229,15 +334,57 @@ class _ListaDiaState extends State<_ListaDia> {
     if (vm.cargandoSemana) {
       contenido = const Center(child: CircularProgressIndicator());
     } else if (tareas.isEmpty) {
-      contenido = Center(
-        child: Text(
-          'No hay tareas este día',
-          style: TextStyle(
-            fontSize: context.letra(Letra.normal),
-            color: p.textSoft,
-          ),
-        ),
-      );
+      contenido = soloPicto
+          ? Center(
+              child: Semantics(
+                label: 'No hay tareas este día',
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    PictogramaImagen(
+                      consulta: 'descansar',
+                      size: context.medida(96),
+                      iconoReserva: Icons.wb_sunny_outlined,
+                      decorativa: true,
+                    ),
+                    const SizedBox(height: 12),
+                    Semantics(
+                      container: true,
+                      button: true,
+                      onTap: () => vm.readAloud('No hay tareas este día'),
+                      label: 'Escuchar',
+                      excludeSemantics: true,
+                      child: Material(
+                        color: p.green,
+                        shape: const CircleBorder(),
+                        child: InkWell(
+                          customBorder: const CircleBorder(),
+                          onTap: () => vm.readAloud('No hay tareas este día'),
+                          child: const SizedBox(
+                            width: 52,
+                            height: 52,
+                            child: Icon(
+                              Icons.volume_up_rounded,
+                              color: Colors.white,
+                              size: 28,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          : Center(
+              child: Text(
+                'No hay tareas este día',
+                style: TextStyle(
+                  fontSize: context.letra(Letra.normal),
+                  color: p.textSoft,
+                ),
+              ),
+            );
     } else {
       contenido = LayoutBuilder(
         builder: (context, c) {
@@ -277,6 +424,8 @@ class _ListaDiaState extends State<_ListaDia> {
                                   indice: inicio + i,
                                   actual: vm.esActual(visibles[i]),
                                   completada: vm.esCompletada(visibles[i]),
+                                  onEscuchar: () =>
+                                      vm.readAloud(visibles[i].nombre),
                                   onToggle: null,
                                   mostrarBotonHecha: false,
                                 )
@@ -332,14 +481,71 @@ class _ListaDiaState extends State<_ListaDia> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            '${vm.nombreDia(dia)} ${dia.day}',
-            style: TextStyle(
-              fontSize: context.letra(Letra.destacado),
-              fontWeight: FontWeight.w800,
-              color: p.textDark,
+          if (soloPicto)
+            Row(
+              children: [
+                CeldaDiaEbo(
+                  diaSemana: dia.weekday,
+                  letra: _iniciales[dia.weekday - 1],
+                  esHoy: vm.esHoy(dia),
+                ),
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: p.primary, width: 1.5),
+                  ),
+                  child: Text(
+                    '${dia.day}',
+                    style: TextStyle(
+                      fontSize: context.letra(Letra.normal),
+                      fontWeight: FontWeight.w900,
+                      color: p.textDark,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Semantics(
+                  container: true,
+                  button: true,
+                  onTap: () => vm.readAloud('${vm.nombreDia(dia)} ${dia.day}'),
+                  label: '${vm.nombreDia(dia)} ${dia.day}',
+                  excludeSemantics: true,
+                  child: Material(
+                    color: p.green,
+                    shape: const CircleBorder(),
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: () =>
+                          vm.readAloud('${vm.nombreDia(dia)} ${dia.day}'),
+                      child: const SizedBox(
+                        width: 48,
+                        height: 48,
+                        child: Icon(
+                          Icons.volume_up_rounded,
+                          color: Colors.white,
+                          size: 26,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            )
+          else
+            Text(
+              '${vm.nombreDia(dia)} ${dia.day}',
+              style: TextStyle(
+                fontSize: context.letra(Letra.destacado),
+                fontWeight: FontWeight.w800,
+                color: p.textDark,
+              ),
             ),
-          ),
           const SizedBox(height: 8),
           Expanded(child: contenido),
         ],

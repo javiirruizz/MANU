@@ -25,6 +25,7 @@ class BotonPerfil extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    final soloPicto = context.soloPictogramas;
     final nombre = usuario.nombre.trim().split(' ').first;
 
     return Semantics(
@@ -40,7 +41,7 @@ class BotonPerfil extends StatelessWidget {
           borderRadius: BorderRadius.circular(14),
           onTap: () => mostrarMenuPerfil(context),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(6, 6, 18, 6),
+            padding: EdgeInsets.fromLTRB(6, 6, soloPicto ? 10 : 18, 6),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -49,15 +50,17 @@ class BotonPerfil extends StatelessWidget {
                   fotoUrl: usuario.fotoUrl,
                   size: context.medida(52),
                 ),
-                const SizedBox(width: 10),
-                Text(
-                  nombre,
-                  style: TextStyle(
-                    fontSize: context.letra(Letra.normal),
-                    fontWeight: FontWeight.w800,
-                    color: p.textDark,
+                if (!soloPicto) ...[
+                  const SizedBox(width: 10),
+                  Text(
+                    nombre,
+                    style: TextStyle(
+                      fontSize: context.letra(Letra.normal),
+                      fontWeight: FontWeight.w800,
+                      color: p.textDark,
+                    ),
                   ),
-                ),
+                ],
                 const SizedBox(width: 4),
                 Icon(
                   Icons.expand_more,
@@ -77,14 +80,18 @@ class BotonPerfil extends StatelessWidget {
 Future<void> mostrarMenuPerfil(BuildContext context) {
   // El diálogo no ve los providers de la agenda, así que se le pasa a mano
   final agenda = context.read<AgendaViewModel?>();
+  final soloPicto = context.soloPictogramas;
   return showDialog<void>(
     context: context,
-    builder: (_) => agenda == null
-        ? const _MenuPerfil()
-        : ChangeNotifierProvider.value(
-            value: agenda,
-            child: const _MenuPerfil(),
-          ),
+    builder: (_) => SoloPictogramasScope(
+      activo: soloPicto,
+      child: agenda == null
+          ? const _MenuPerfil()
+          : ChangeNotifierProvider.value(
+              value: agenda,
+              child: const _MenuPerfil(),
+            ),
+    ),
   );
 }
 
@@ -169,6 +176,7 @@ class _MenuPerfil extends StatelessWidget {
                 tema.cambiarTema(t);
                 return true;
               },
+              usaLoginPictogramas: usuario.usaLoginPictogramas,
             );
           }),
         ),
@@ -202,30 +210,34 @@ class _MenuPerfil extends StatelessWidget {
                     fotoUrl: usuario.fotoUrl,
                     size: context.medida(84),
                   ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Mi espacio',
-                          style: TextStyle(
-                            fontSize: context.letra(Letra.detalle),
-                            color: p.textSoft,
-                            fontWeight: FontWeight.w700,
+                  if (context.soloPictogramas)
+                    const Spacer()
+                  else ...[
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Mi espacio',
+                            style: TextStyle(
+                              fontSize: context.letra(Letra.detalle),
+                              color: p.textSoft,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
-                        ),
-                        Text(
-                          usuario.nombre,
-                          style: TextStyle(
-                            fontSize: context.letra(Letra.destacado),
-                            fontWeight: FontWeight.w800,
-                            color: p.textDark,
+                          Text(
+                            usuario.nombre,
+                            style: TextStyle(
+                              fontSize: context.letra(Letra.destacado),
+                              fontWeight: FontWeight.w800,
+                              color: p.textDark,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
+                  ],
                   IconButton(
                     tooltip: 'Cerrar',
                     iconSize: context.medida(36),
@@ -272,6 +284,7 @@ class _BotonOpcion extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    final soloPicto = context.soloPictogramas;
     final lado = context.medida(150);
     return Semantics(
       container: true,
@@ -297,28 +310,30 @@ class _BotonOpcion extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Container(
-                      width: lado * 0.5,
-                      height: lado * 0.5,
+                      width: lado * (soloPicto ? 0.68 : 0.5),
+                      height: lado * (soloPicto ? 0.68 : 0.5),
                       decoration: BoxDecoration(
                         color: opcion.color,
                         shape: BoxShape.circle,
                       ),
                       child: Icon(
                         opcion.icono,
-                        size: lado * 0.28,
+                        size: lado * (soloPicto ? 0.38 : 0.28),
                         color: Colors.black87,
                       ),
                     ),
-                    const SizedBox(height: 10),
-                    Text(
-                      opcion.texto,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: context.letra(Letra.normal),
-                        fontWeight: FontWeight.w800,
-                        color: p.textDark,
+                    if (!soloPicto) ...[
+                      const SizedBox(height: 10),
+                      Text(
+                        opcion.texto,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: context.letra(Letra.normal),
+                          fontWeight: FontWeight.w800,
+                          color: p.textDark,
+                        ),
                       ),
-                    ),
+                    ],
                   ],
                 ),
               ),

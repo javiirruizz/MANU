@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/app_theme.dart';
 import '../../core/tamanos.dart';
 import '../../data/arasaac_service.dart';
+import '../../data/audio_service.dart';
 import '../../data/tarea_repository.dart';
 import '../../models/franja_dia.dart';
 import '../../models/paso.dart';
@@ -24,6 +25,7 @@ Future<bool?> mostrarTareaOcio(
   List<Tarea> tareasExistentes = const [],
   DateTime? diaInicial,
   Tarea? tareaExistente,
+  AudioService? audioService,
 }) {
   assert(
     vm != null || (alumno != null && tareaRepository != null),
@@ -31,21 +33,26 @@ Future<bool?> mostrarTareaOcio(
   );
   // Sale encima de la agenda, como Nueva tarea, sin abrir otra pantalla
   final pantalla = MediaQuery.sizeOf(context);
+  final soloPicto = context.soloPictogramas;
   return showDialog<bool>(
     context: context,
-    builder: (ctx) => Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
-      clipBehavior: Clip.antiAlias,
-      child: SizedBox(
-        width: math.min(pantalla.width * 0.92, ctx.medida(720)),
-        height: math.min(pantalla.height * 0.9, ctx.medida(820)),
-        child: TareaOcioPage(
-          vm: vm,
-          alumno: alumno,
-          tareaRepository: tareaRepository,
-          tareasExistentes: tareasExistentes,
-          diaInicial: diaInicial,
-          tareaExistente: tareaExistente,
+    builder: (ctx) => SoloPictogramasScope(
+      activo: soloPicto,
+      child: Dialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
+        clipBehavior: Clip.antiAlias,
+        child: SizedBox(
+          width: math.min(pantalla.width * 0.92, ctx.medida(720)),
+          height: math.min(pantalla.height * 0.9, ctx.medida(820)),
+          child: TareaOcioPage(
+            vm: vm,
+            alumno: alumno,
+            tareaRepository: tareaRepository,
+            tareasExistentes: tareasExistentes,
+            diaInicial: diaInicial,
+            tareaExistente: tareaExistente,
+            audioService: audioService,
+          ),
         ),
       ),
     ),
@@ -61,6 +68,7 @@ class TareaOcioPage extends StatefulWidget {
     this.tareasExistentes = const [],
     this.diaInicial,
     this.tareaExistente,
+    this.audioService,
   });
 
   final AgendaViewModel? vm;
@@ -69,6 +77,7 @@ class TareaOcioPage extends StatefulWidget {
   final List<Tarea> tareasExistentes;
   final DateTime? diaInicial;
   final Tarea? tareaExistente;
+  final AudioService? audioService;
 
   @override
   State<TareaOcioPage> createState() => _TareaOcioPageState();
@@ -83,6 +92,35 @@ class _TareaOcioPageState extends State<TareaOcioPage> {
   Timer? _espera;
   bool _guardando = false;
   String? _errorFormulario;
+  AudioService? _audioOwned;
+
+  AudioService get _audio =>
+      widget.audioService ?? (_audioOwned ??= AudioService());
+
+  static const _planesVisuales = <(String nombre, IconData icono)>[
+    ('Parque', Icons.park_rounded),
+    ('Cine', Icons.movie_rounded),
+    ('Piscina', Icons.pool_rounded),
+    ('Casa', Icons.home_rounded),
+    ('Playa', Icons.beach_access_rounded),
+    ('Biblioteca', Icons.local_library_rounded),
+    ('Jugar', Icons.toys_rounded),
+    ('Pintar', Icons.palette_rounded),
+    ('Leer', Icons.menu_book_rounded),
+    ('Pasear', Icons.directions_walk_rounded),
+    ('Deporte', Icons.sports_soccer_rounded),
+    ('Música', Icons.music_note_rounded),
+  ];
+
+  void _leer(String texto) {
+    if (widget.audioService != null) {
+      widget.audioService!.leerTexto(texto);
+    } else if (widget.vm != null) {
+      widget.vm!.readAloud(texto);
+    } else {
+      _audio.leerTexto(texto);
+    }
+  }
 
   bool get _esEdicion => widget.tareaExistente != null;
 
@@ -121,6 +159,7 @@ class _TareaOcioPageState extends State<TareaOcioPage> {
 
   @override
   void dispose() {
+    _audioOwned?.detenerTodo();
     _espera?.cancel();
     _nombreCtrl.dispose();
     super.dispose();
@@ -354,11 +393,285 @@ class _TareaOcioPageState extends State<TareaOcioPage> {
     }
   }
 
+  Widget _construirSoloPictogramas(
+    BuildContext context,
+    AppPalette p,
+    String? errorVisible,
+  ) {
+    final seleccionado = _nombreCtrl.text.trim();
+    Widget tile(String nombre, IconData icono) {
+      final elegida = seleccionado == nombre;
+      return Expanded(
+        child: Padding(
+          padding: const EdgeInsets.all(4),
+          child: Semantics(
+            container: true,
+            button: true,
+            selected: elegida,
+            onTap: _guardando
+                ? null
+                : () {
+                    _espera?.cancel();
+                    setState(() {
+                      _nombreCtrl.text = nombre;
+                      _consulta = nombre;
+                      _errorFormulario = null;
+                    });
+                    _leer(nombre);
+                  },
+            label: nombre,
+            excludeSemantics: true,
+            child: Material(
+              color: elegida ? p.selectedBg : p.cardTint,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+                side: BorderSide(
+                  color: elegida ? p.primary : p.divider,
+                  width: elegida ? 3.5 : 1.5,
+                ),
+              ),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(16),
+                onTap: _guardando
+                    ? null
+                    : () {
+                        _espera?.cancel();
+                        setState(() {
+                          _nombreCtrl.text = nombre;
+                          _consulta = nombre;
+                          _errorFormulario = null;
+                        });
+                        _leer(nombre);
+                      },
+                child: LayoutBuilder(
+                  builder: (context, c) {
+                    final lado = math.min(c.maxWidth - 12, c.maxHeight - 12)
+                        .clamp(36.0, 88.0);
+                    return Center(
+                      child: PictogramaImagen(
+                        consulta: nombre,
+                        size: lado,
+                        iconoReserva: icono,
+                        decorativa: true,
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Scaffold(
+      backgroundColor: p.surface,
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  PictogramaImagen(
+                    consulta: 'tiempo libre',
+                    size: 46,
+                    iconoReserva: Icons.celebration_outlined,
+                    decorativa: true,
+                  ),
+                  const SizedBox(width: 12),
+                  Semantics(
+                    container: true,
+                    button: true,
+                    onTap: () => _leer('Elige un plan y la hora'),
+                    label: 'Elige un plan y la hora',
+                    excludeSemantics: true,
+                    child: Material(
+                      color: p.green,
+                      shape: const CircleBorder(),
+                      child: InkWell(
+                        customBorder: const CircleBorder(),
+                        onTap: () => _leer('Elige un plan y la hora'),
+                        child: const SizedBox(
+                          width: 48,
+                          height: 48,
+                          child: Icon(
+                            Icons.volume_up_rounded,
+                            color: Colors.white,
+                            size: 28,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const Spacer(),
+                  if (errorVisible != null)
+                    Semantics(
+                      label: errorVisible,
+                      child: Icon(
+                        Icons.warning_amber_rounded,
+                        color: p.orange,
+                        size: 32,
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Expanded(
+                child: Column(
+                  children: [
+                    for (var fila = 0; fila < 3; fila++)
+                      Expanded(
+                        child: Row(
+                          children: [
+                            for (var col = 0; col < 4; col++)
+                              tile(
+                                _planesVisuales[fila * 4 + col].$1,
+                                _planesVisuales[fila * 4 + col].$2,
+                              ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Icon(Icons.schedule, color: p.primary, size: 28),
+                  const SizedBox(width: 8),
+                  for (final h in const [16, 17, 18, 19]) ...[
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        child: Semantics(
+                          container: true,
+                          button: true,
+                          selected: _inicio.hour == h && _inicio.minute == 0,
+                          onTap: _guardando
+                              ? null
+                              : () {
+                                  setState(() {
+                                    _inicio = TimeOfDay(hour: h, minute: 0);
+                                    _fin = TimeOfDay(hour: h + 1, minute: 0);
+                                    _errorFormulario = null;
+                                  });
+                                  _leer('A las $h');
+                                },
+                          label: '$h:00',
+                          excludeSemantics: true,
+                          child: ChoiceChip(
+                            label: Center(
+                              child: Text(
+                                '$h:00',
+                                style: TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w800,
+                                  color: _inicio.hour == h && _inicio.minute == 0
+                                      ? Colors.white
+                                      : p.textDark,
+                                ),
+                              ),
+                            ),
+                            selected: _inicio.hour == h && _inicio.minute == 0,
+                            selectedColor: p.primary,
+                            onSelected: _guardando
+                                ? null
+                                : (_) {
+                                    setState(() {
+                                      _inicio = TimeOfDay(hour: h, minute: 0);
+                                      _fin = TimeOfDay(hour: h + 1, minute: 0);
+                                      _errorFormulario = null;
+                                    });
+                                    _leer('A las $h');
+                                  },
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: Semantics(
+                      container: true,
+                      button: true,
+                      onTap: _guardando
+                          ? null
+                          : () => Navigator.of(context).pop(false),
+                      label: 'Cancelar',
+                      excludeSemantics: true,
+                      child: OutlinedButton(
+                        onPressed: _guardando
+                            ? null
+                            : () => Navigator.of(context).pop(false),
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: Size.fromHeight(context.medida(60)),
+                        ),
+                        child: const Icon(Icons.close, size: 32),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    flex: 2,
+                    child: Semantics(
+                      container: true,
+                      button: true,
+                      enabled: !_guardando &&
+                          seleccionado.isNotEmpty &&
+                          errorVisible == null,
+                      onTap: (_guardando ||
+                              seleccionado.isEmpty ||
+                              errorVisible != null)
+                          ? null
+                          : _guardar,
+                      label: 'Guardar',
+                      excludeSemantics: true,
+                      child: FilledButton(
+                        onPressed: (_guardando ||
+                                seleccionado.isEmpty ||
+                                errorVisible != null)
+                            ? null
+                            : _guardar,
+                        style: FilledButton.styleFrom(
+                          backgroundColor: p.greenDark,
+                          minimumSize: Size.fromHeight(context.medida(60)),
+                        ),
+                        child: _guardando
+                            ? const SizedBox(
+                                width: 24,
+                                height: 24,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 3,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : const Icon(Icons.check, size: 34),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
     final errorHorario = _errorHorarioActual;
     final errorVisible = errorHorario ?? _errorFormulario;
+    if (context.soloPictogramas && !_esEdicion) {
+      return _construirSoloPictogramas(context, p, errorVisible);
+    }
 
     final estiloEtiqueta = TextStyle(
       fontSize: context.letra(Letra.normal),
