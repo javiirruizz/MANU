@@ -82,6 +82,26 @@ class TareaRepository {
     return ids;
   }
 
+  /// Borra las tareas creadas por [creador] y guarda [tareas] en su lugar.
+  Future<void> reemplazarTareasDe(String creador, List<Tarea> tareas) async {
+    final db = _firestore;
+    if (db == null) {
+      return;
+    }
+    final viejas = await db
+        .collection('tareas')
+        .where('creadaPor', isEqualTo: creador)
+        .get();
+    final batch = db.batch();
+    for (final d in viejas.docs) {
+      batch.delete(d.reference);
+    }
+    for (final t in tareas) {
+      batch.set(db.collection('tareas').doc(), t.toMap());
+    }
+    await batch.commit();
+  }
+
   Future<void> actualizarRecursosMultimedia(
     String tareaId, {
     String? videoUrl,
