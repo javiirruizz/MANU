@@ -5,7 +5,6 @@ import '../core/app_theme.dart';
 import '../data/menu_repository.dart';
 import '../data/pictograma_repository.dart';
 import '../data/tarea_repository.dart';
-import '../data/tareas_centro_prueba.dart';
 import '../data/usuario_repository.dart';
 import '../models/pictograma.dart';
 import '../models/usuario.dart';
@@ -38,34 +37,6 @@ import 'widgets/escucha_ausencias.dart';
 
 class AdminHomePage extends StatelessWidget {
   const AdminHomePage({super.key});
-
-  /// Tareas del centro de prueba (reprografía, menú y visita) de esta semana,
-  /// repartidas por turnos entre los alumnos.
-  Future<void> _cargarTareasCentro(BuildContext context) async {
-    final messenger = ScaffoldMessenger.of(context);
-    messenger.showSnackBar(
-      const SnackBar(content: Text('Creando las tareas del centro...')),
-    );
-    try {
-      final alumnos = await UsuarioRepository().getAlumnos();
-      if (alumnos.isEmpty) {
-        messenger.showSnackBar(
-          const SnackBar(
-            content: Text('Primero crea algún alumno en Gestión de usuarios.'),
-          ),
-        );
-        return;
-      }
-      final n = await cargarTareasCentroPrueba(
-        alumnoIds: alumnos.map((a) => a.id).toList(),
-      );
-      messenger.showSnackBar(
-        SnackBar(content: Text('Tareas del centro creadas: $n esta semana.')),
-      );
-    } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text('Error: $e')));
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -391,18 +362,6 @@ class AdminHomePage extends StatelessWidget {
                     ),
                     const SizedBox(height: 20),
                     CuadriculaAccesos(accesos: accesos),
-                    if (user.tienePermiso(PermisoUsuario.gestionarTareas)) ...[
-                      const SizedBox(height: 16),
-                      Center(
-                        child: TextButton.icon(
-                          onPressed: () => _cargarTareasCentro(context),
-                          icon: const Icon(Icons.science_outlined),
-                          label: const Text(
-                            'Cargar tareas del centro de prueba (esta semana)',
-                          ),
-                        ),
-                      ),
-                    ],
                   ],
                 ),
               ),
