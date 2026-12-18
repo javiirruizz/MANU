@@ -2,13 +2,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../../core/app_theme.dart'; // Importante
 import '../../core/tamanos.dart';
-import '../../models/orientacion_dia.dart';
 import '../../viewmodels/agenda_view_model.dart';
 import 'pictograma_imagen.dart';
 import 'selector_franja.dart';
 
 /// La fecha de hoy en un solo recuadro con su pictograma, o la tira visual
-/// de día, estación y tiempo en modo «Solo pictogramas».
+/// de la semana y el día en modo «Solo pictogramas».
 class DateBar extends StatelessWidget {
   const DateBar({super.key});
 
@@ -32,7 +31,7 @@ class DateBar extends StatelessWidget {
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
               child: soloPicto
-                  ? _TiraSoloPictogramas(vm: vm, picto: picto)
+                  ? _TiraSoloPictogramas(vm: vm)
                   : _Bloque(
                       picto: PictogramaImagen(
                         consulta: 'calendario',
@@ -55,18 +54,17 @@ class DateBar extends StatelessWidget {
 }
 
 class _TiraSoloPictogramas extends StatelessWidget {
-  const _TiraSoloPictogramas({required this.vm, required this.picto});
+  const _TiraSoloPictogramas({required this.vm});
 
   final AgendaViewModel vm;
-  final double picto;
 
   static const _iniciales = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
 
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    final estacion = vm.estacionActual;
-    final fechaLabel = 'Hoy es ${vm.weekdayName} ${vm.dayNumber} de ${vm.monthName}';
+    final fechaLabel =
+        'Hoy es ${vm.weekdayName} ${vm.dayNumber} de ${vm.monthName}';
 
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -133,44 +131,6 @@ class _TiraSoloPictogramas extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(width: 10),
-        Semantics(
-          container: true,
-          button: true,
-          onTap: () => vm.readAloud('Estamos en ${estacion.nombre}'),
-          label: 'Estación: ${estacion.nombre}',
-          excludeSemantics: true,
-          child: Material(
-            color: p.cardTint,
-            borderRadius: BorderRadius.circular(14),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(14),
-              onTap: () => vm.readAloud('Estamos en ${estacion.nombre}'),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minWidth: 54, minHeight: 54),
-                child: Padding(
-                  padding: const EdgeInsets.all(6),
-                  child: PictogramaImagen(
-                    consulta: estacion.pictograma,
-                    size: picto,
-                    iconoReserva: estacion.icono,
-                    decorativa: true,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(width: 10),
-        for (var i = 0; i < TiempoDia.values.length; i++) ...[
-          if (i > 0) const SizedBox(width: 6),
-          _BotonTiempo(
-            tiempo: TiempoDia.values[i],
-            pictoSize: picto * 0.85,
-            elegida: vm.tiempoHoy == TiempoDia.values[i],
-            onTap: () => vm.seleccionarTiempo(TiempoDia.values[i]),
-          ),
-        ],
       ],
     );
   }
@@ -204,7 +164,10 @@ class CeldaDiaEbo extends StatelessWidget {
             ? Align(
                 alignment: Alignment.topRight,
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 1,
+                  ),
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(4),
@@ -320,7 +283,12 @@ class _FormaDiaPainter extends CustomPainter {
           ..lineTo(w * 0.88, techo)
           ..lineTo(2, techo)
           ..close();
-        final wallRect = Rect.fromLTWH(w * 0.10, techo, w * 0.70, h - techo - 2);
+        final wallRect = Rect.fromLTWH(
+          w * 0.10,
+          techo,
+          w * 0.70,
+          h - techo - 2,
+        );
         canvas.drawRect(wallRect, Paint()..color = const Color(0xFFFB8C00));
         canvas.drawRect(wallRect, borde);
 
@@ -354,61 +322,6 @@ class _FormaDiaPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _FormaDiaPainter oldDelegate) =>
       oldDelegate.diaSemana != diaSemana;
-}
-
-class _BotonTiempo extends StatelessWidget {
-  const _BotonTiempo({
-    required this.tiempo,
-    required this.pictoSize,
-    required this.elegida,
-    required this.onTap,
-  });
-
-  final TiempoDia tiempo;
-  final double pictoSize;
-  final bool elegida;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    final forma = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(14),
-      side: BorderSide(
-        color: elegida ? p.primary : p.divider,
-        width: elegida ? 3.5 : 1,
-      ),
-    );
-
-    return Semantics(
-      container: true,
-      button: true,
-      selected: elegida,
-      onTap: onTap,
-      label: tiempo.etiqueta,
-      excludeSemantics: true,
-      child: Material(
-        color: elegida ? p.selectedBg : p.cardTint,
-        shape: forma,
-        child: InkWell(
-          customBorder: forma,
-          onTap: onTap,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minWidth: 52, minHeight: 52),
-            child: Padding(
-              padding: const EdgeInsets.all(6),
-              child: PictogramaImagen(
-                consulta: tiempo.pictograma,
-                size: pictoSize,
-                iconoReserva: tiempo.icono,
-                decorativa: true,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 class _Bloque extends StatelessWidget {

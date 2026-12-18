@@ -172,13 +172,12 @@ class _PreferenciasDialogState extends State<_PreferenciasDialog> {
               _Interruptor(
                 titulo: 'Solo pictogramas',
                 ayuda:
-                    'Muestra pictogramas grandes sin texto en la agenda y añade la tira de día, estación y tiempo.',
+                    'Muestra pictogramas grandes sin texto en la agenda y añade la tira del día de la semana.',
                 valor: _letra.soloPictogramas,
                 onCambiar: (v) =>
                     _cambiarLetra(_letra.copyWith(soloPictogramas: v)),
               ),
-              if (_letra.soloPictogramas &&
-                  widget.usaLoginPictogramas == false)
+              if (_letra.soloPictogramas && widget.usaLoginPictogramas == false)
                 Container(
                   margin: const EdgeInsets.only(top: 6, bottom: 8),
                   padding: const EdgeInsets.all(12),

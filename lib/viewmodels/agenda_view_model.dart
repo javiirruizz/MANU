@@ -9,7 +9,6 @@ import '../data/usuario_repository.dart';
 import '../models/franja_dia.dart';
 import '../models/meal_item.dart';
 import '../models/mood_option.dart';
-import '../models/orientacion_dia.dart';
 import '../models/paso.dart';
 import '../models/resultado_favorita.dart';
 import '../models/plan_b.dart';
@@ -132,9 +131,6 @@ class AgendaViewModel extends ChangeNotifier {
   // HU 45: mañana / tarde (Mi tiempo libre)
   bool _tiempoLibreHabilitado;
   late FranjaDia _franja;
-
-  // Tira visual diaria en modo «Solo pictogramas»
-  TiempoDia? _tiempoHoy;
 
   // ---- Datos para la vista ----
   List<Tarea> get tasks =>
@@ -326,7 +322,9 @@ class AgendaViewModel extends ChangeNotifier {
         creada,
       ]..sort((a, b) => a.horaInicio.compareTo(b.horaInicio));
       if (_mismoDia(dia, _now)) {
-        _tareas = _todasDesdeHoy.where((t) => _mismoDia(t.fecha, _now)).toList();
+        _tareas = _todasDesdeHoy
+            .where((t) => _mismoDia(t.fecha, _now))
+            .toList();
       }
       notifyListeners();
       return null;
@@ -449,14 +447,6 @@ class AgendaViewModel extends ChangeNotifier {
   int get dayNumber => _now.day;
   String get monthName => _months[_now.month - 1];
   int get year => _now.year;
-  EstacionAnio get estacionActual => EstacionAnio.de(_now);
-  TiempoDia? get tiempoHoy => _tiempoHoy;
-
-  void seleccionarTiempo(TiempoDia tiempo) {
-    _tiempoHoy = tiempo;
-    notifyListeners();
-    readAloud(tiempo.fraseVoz);
-  }
 
   String get dayNote {
     switch (_now.weekday) {
@@ -467,14 +457,6 @@ class AgendaViewModel extends ChangeNotifier {
       default:
         return 'Hoy';
     }
-  }
-
-  String get season {
-    final m = _now.month;
-    if (m == 12 || m <= 2) return 'Invierno';
-    if (m <= 5) return 'Primavera';
-    if (m <= 8) return 'Verano';
-    return 'Otoño';
   }
 
   Future<void> _inicializarAgenda() async {
@@ -505,11 +487,12 @@ class AgendaViewModel extends ChangeNotifier {
   void _onTareas(List<Tarea> todas) {
     // 1. Filtrar las participables (para validar ocio y listar tiempo libre),
     // aplicar el Plan B aceptado si procede y ordenarlas
-    final participables = todas
-        .where((t) => t.puedeParticipar(alumnoId))
-        .map((t) => t.paraAlumno(alumnoId))
-        .toList()
-      ..sort((a, b) => a.horaInicio.compareTo(b.horaInicio));
+    final participables =
+        todas
+            .where((t) => t.puedeParticipar(alumnoId))
+            .map((t) => t.paraAlumno(alumnoId))
+            .toList()
+          ..sort((a, b) => a.horaInicio.compareTo(b.horaInicio));
     _todasDesdeHoy = participables;
 
     final hoy = participables.where((t) => _mismoDia(t.fecha, _now)).toList();
