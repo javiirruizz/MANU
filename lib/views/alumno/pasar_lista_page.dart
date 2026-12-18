@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
@@ -11,6 +12,7 @@ import '../../models/tarea.dart';
 import '../../models/tipo_comida.dart';
 import '../../models/usuario.dart';
 import '../widgets/avatar_usuario.dart';
+import '../widgets/lista_paginada.dart';
 import '../widgets/pictograma_imagen.dart';
 import '../widgets/selector_tipo_comida.dart';
 
@@ -26,6 +28,8 @@ class PasarListaPage extends StatefulWidget {
 }
 
 class _PasarListaPageState extends State<PasarListaPage> {
+  static const double _huecoEntreFilas = 10;
+
   final _repo = AsistenciaRepository();
   final _hoy = DateTime.now();
 
@@ -280,6 +284,10 @@ class _PasarListaPageState extends State<PasarListaPage> {
     final marcados = g.alumnos.where((a) => _estado(a) != null).length;
     final esUltima = _actual == _grupos.length - 1;
     final inicio = g.inicio;
+    // Alto de una fila: 12 de margen arriba y abajo + lo más alto de la fila
+    // (avatar de 64 o botones de 60 que crecen con el tamaño de botones)
+    // + el hueco con la siguiente.
+    final altoFila = 24 + math.max(64.0, context.medida(60)) + _huecoEntreFilas;
 
     return Column(
       children: [
@@ -379,11 +387,23 @@ class _PasarListaPageState extends State<PasarListaPage> {
           ),
         ),
         Expanded(
-          child: ListView.separated(
-            padding: const EdgeInsets.all(16),
-            itemCount: g.alumnos.length,
-            separatorBuilder: (_, _) => const SizedBox(height: 10),
-            itemBuilder: (_, i) => _fila(g.alumnos[i], g.aula, p, soloPicto),
+          // Sin scroll: si los alumnos del aula no caben, se pasa de página
+          // con las flechas. La clave reinicia a la primera página al
+          // cambiar de aula.
+          child: ListaPaginada(
+            key: ValueKey(_actual),
+            etiquetaAnterior: 'Alumnos anteriores',
+            etiquetaSiguiente: 'Alumnos siguientes',
+            elementos: [
+              for (final a in g.alumnos)
+                ElementoPagina(
+                  alto: altoFila,
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: _huecoEntreFilas),
+                    child: _fila(a, g.aula, p, soloPicto),
+                  ),
+                ),
+            ],
           ),
         ),
         Container(
