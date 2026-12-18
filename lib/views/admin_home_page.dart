@@ -3,10 +3,8 @@ import 'package:provider/provider.dart';
 
 import '../core/app_theme.dart';
 import '../data/menu_repository.dart';
-import '../data/pictograma_repository.dart';
 import '../data/tarea_repository.dart';
 import '../data/usuario_repository.dart';
-import '../models/pictograma.dart';
 import '../models/usuario.dart';
 import '../viewmodels/auth_view_model.dart';
 import '../viewmodels/gestor_tareas_view_model.dart';
@@ -26,7 +24,6 @@ import 'widgets/enviar_notificacion_dialog.dart';
 import 'widgets/crear_clase_dialog.dart';
 import 'widgets/gestion_menu_dialog.dart';
 import 'widgets/gestion_roles_dialog.dart';
-import 'widgets/pictograma_selector_dialog.dart';
 import 'familiar/conversaciones_page.dart';
 import 'widgets/panel_inicio.dart';
 import '../data/asistencia_repository.dart';
@@ -161,32 +158,6 @@ class AdminHomePage extends StatelessWidget {
             context: context,
             builder: (_) => GestionMenuDialog(repository: MenuRepository()),
           ),
-        ),
-
-      // --- Biblioteca de Pictogramas (HU 05) ---
-      if (user.tienePermiso(PermisoUsuario.gestionarPictogramas))
-        AccesoPanel(
-          icono: Icons.photo_library_outlined,
-          titulo: 'Biblioteca de pictogramas',
-          detalle: 'Buscar y subir imágenes',
-          fondo: p.greenSoft,
-          color: p.greenDark,
-          onTap: () async {
-            final seleccionado = await showDialog<Pictograma>(
-              context: context,
-              builder: (_) =>
-                  PictogramaSelectorDialog(repository: PictogramaRepository()),
-            );
-            if (seleccionado != null && context.mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(
-                    'Pictograma seleccionado: ${seleccionado.nombre}',
-                  ),
-                ),
-              );
-            }
-          },
         ),
 
       // --- Enviar Aviso Push Personalizado (HU 35) ---
