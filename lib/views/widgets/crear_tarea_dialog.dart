@@ -8,12 +8,12 @@ import '../../core/tamanos.dart';
 import '../../data/arasaac_service.dart';
 import '../../data/audio_service.dart';
 import '../../data/tarea_repository.dart';
-import '../../models/invitacion_plan.dart';
 import '../../models/paso.dart';
 import '../../models/tarea.dart';
 import '../../models/tarea_favorita.dart';
 import '../../models/usuario.dart';
 import 'favoritas_para_crear.dart';
+import 'formulario_tarea.dart';
 import 'pictograma_imagen.dart';
 
 /// Ventana sencilla para que el alumno añada una tarea suya para hoy.
@@ -249,7 +249,9 @@ class _CrearTareaDialogState extends State<_CrearTareaDialog> {
   Widget _construirSoloPictogramas(BuildContext context, AppPalette p) {
     final usadas = <String>{};
     final opciones =
-        <({String nombre, String? pictoId, IconData icono, TareaFavorita? fav})>[];
+        <
+          ({String nombre, String? pictoId, IconData icono, TareaFavorita? fav})
+        >[];
 
     for (final f in widget.favoritas) {
       if (usadas.add(f.clave)) {
@@ -270,7 +272,9 @@ class _CrearTareaDialogState extends State<_CrearTareaDialog> {
     }
 
     final seleccionada = _nombre.text.trim();
-    Widget tile(({String nombre, String? pictoId, IconData icono, TareaFavorita? fav}) op) {
+    Widget tile(
+      ({String nombre, String? pictoId, IconData icono, TareaFavorita? fav}) op,
+    ) {
       final elegida =
           seleccionada.isNotEmpty &&
           TareaFavorita.claveDe(seleccionada) ==
@@ -479,212 +483,49 @@ class _CrearTareaDialogState extends State<_CrearTareaDialog> {
     if (context.soloPictogramas) {
       return _construirSoloPictogramas(context, p);
     }
-    final estiloEtiqueta = TextStyle(
-      fontSize: context.letra(Letra.normal),
-      fontWeight: FontWeight.w800,
-      color: p.textDark,
-    );
-
-    Widget botonHora(String etiqueta, TimeOfDay hora, bool inicio) => Expanded(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(etiqueta, style: estiloEtiqueta, textAlign: TextAlign.center),
-          const SizedBox(height: 6),
-          OutlinedButton.icon(
-            onPressed: _guardando ? null : () => _elegirHora(inicio: inicio),
-            icon: Icon(Icons.schedule, size: context.medida(28)),
-            label: Text(
-              _texto(hora),
-              style: TextStyle(
-                fontSize: context.letra(Letra.destacado),
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            style: OutlinedButton.styleFrom(
-              minimumSize: Size.fromHeight(context.medida(64)),
-            ),
+    return VentanaFormulario(
+      titulo: 'Nueva tarea',
+      children: [
+        if (widget.favoritas.isNotEmpty) ...[
+          const SizedBox(height: 18),
+          FavoritasParaCrear(
+            favoritas: widget.favoritas,
+            elegida: _favoritaElegida,
+            onElegir: _guardando ? null : _usarFavorita,
           ),
         ],
-      ),
-    );
-
-    return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: context.medida(620)),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Icon(
-                    Icons.add_circle_outline,
-                    color: p.primary,
-                    size: context.medida(38),
-                  ),
-                  const SizedBox(width: 10),
-                  Text(
-                    'Nueva tarea',
-                    style: TextStyle(
-                      fontSize: context.letra(Letra.destacado),
-                      fontWeight: FontWeight.w800,
-                      color: p.textDark,
-                    ),
-                  ),
-                ],
-              ),
-              if (widget.favoritas.isNotEmpty) ...[
-                const SizedBox(height: 18),
-                FavoritasParaCrear(
-                  favoritas: widget.favoritas,
-                  elegida: _favoritaElegida,
-                  onElegir: _guardando ? null : _usarFavorita,
-                ),
-              ],
-              const SizedBox(height: 18),
-              Row(
-                children: [
-                  // El dibujo aparece solo al escribir
-                  Container(
-                    width: context.medida(110),
-                    height: context.medida(110),
-                    decoration: BoxDecoration(
-                      color: p.cardTint,
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    alignment: Alignment.center,
-                    child: _consulta.isEmpty
-                        ? Icon(
-                            Icons.image_outlined,
-                            size: context.medida(48),
-                            color: p.textSoft,
-                          )
-                        : PictogramaImagen(
-                            key: ValueKey(_consulta),
-                            consulta: _consulta,
-                            size: context.medida(96),
-                          ),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('¿Qué vas a hacer?', style: estiloEtiqueta),
-                        const SizedBox(height: 6),
-                        TextField(
-                          controller: _nombre,
-                          autofocus: true,
-                          enabled: !_guardando,
-                          textCapitalization: TextCapitalization.sentences,
-                          style: TextStyle(
-                            fontSize: context.letra(Letra.normal),
-                          ),
-                          decoration: InputDecoration(
-                            hintText: 'Por ejemplo: Leer un cuento',
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                          ),
-                          onSubmitted: (_) => _guardar(),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              Text('¿Dónde? (si quieres)', style: estiloEtiqueta),
-              const SizedBox(height: 6),
-              TextField(
-                controller: _lugar,
-                enabled: !_guardando,
-                maxLength: InvitacionPlan.maxTexto,
-                textCapitalization: TextCapitalization.sentences,
-                style: TextStyle(fontSize: context.letra(Letra.normal)),
-                decoration: InputDecoration(
-                  hintText: 'Por ejemplo: En el parque',
-                  counterText: '',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 20),
-              Row(
-                children: [
-                  botonHora('Empieza', _inicio, true),
-                  const SizedBox(width: 14),
-                  botonHora('Termina', _fin, false),
-                ],
-              ),
-              if (_error != null) ...[
-                const SizedBox(height: 14),
-                Text(
-                  _error!,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: context.letra(Letra.detalle),
-                    fontWeight: FontWeight.w700,
-                    color: Colors.red.shade700,
-                  ),
-                ),
-              ],
-              const SizedBox(height: 22),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: _guardando
-                          ? null
-                          : () => Navigator.of(context).pop(),
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: Size.fromHeight(context.medida(64)),
-                      ),
-                      child: Text(
-                        'Cancelar',
-                        style: TextStyle(fontSize: context.letra(Letra.normal)),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    flex: 2,
-                    child: FilledButton.icon(
-                      onPressed: _guardando ? null : _guardar,
-                      icon: _guardando
-                          ? SizedBox(
-                              width: context.medida(24),
-                              height: context.medida(24),
-                              child: const CircularProgressIndicator(
-                                strokeWidth: 3,
-                                color: Colors.white,
-                              ),
-                            )
-                          : Icon(Icons.check, size: context.medida(30)),
-                      label: Text(
-                        'AÑADIR',
-                        style: TextStyle(
-                          fontSize: context.letra(Letra.normal),
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: p.greenDark,
-                        minimumSize: Size.fromHeight(context.medida(64)),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
+        const SizedBox(height: 18),
+        CampoNombreConDibujo(
+          controller: _nombre,
+          consulta: _consulta,
+          hint: 'Por ejemplo: Leer un cuento',
+          enabled: !_guardando,
+          onSubmitted: _guardar,
         ),
-      ),
+        const SizedBox(height: 16),
+        CampoLugar(
+          controller: _lugar,
+          hint: 'Por ejemplo: En el parque',
+          enabled: !_guardando,
+        ),
+        const SizedBox(height: 20),
+        BotonesHora(
+          inicio: _inicio,
+          fin: _fin,
+          enabled: !_guardando,
+          onElegir: (esInicio) => _elegirHora(inicio: esInicio),
+        ),
+        if (_error != null) ...[
+          const SizedBox(height: 14),
+          ErrorFormulario(_error!),
+        ],
+        const SizedBox(height: 22),
+        BotonesGuardar(
+          guardando: _guardando,
+          onCancelar: () => Navigator.of(context).pop(),
+          onGuardar: _guardar,
+        ),
+      ],
     );
   }
 }

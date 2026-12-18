@@ -458,7 +458,9 @@ class _RoutineSectionState extends State<RoutineSection> {
       completada: vm.esCompletada(t),
       esPlanBActivo: esPlanBAceptado,
       // El lugar solo se enseña en las actividades de ocio (HU 39)
-      lugar: t.esDeOcioPara(vm.alumnoId) ? t.lugar : null,
+      lugar: t.esDeOcioPara(vm.alumnoId) && t.lugar != Tarea.aulaTiempoLibre
+          ? t.lugar
+          : null,
       onEscuchar: () => vm.readAloud(
         '${t.nombre}, ${TramoHorarioPictograma.textoHablado(t.horaInicio, t.horaFinal)}',
       ),

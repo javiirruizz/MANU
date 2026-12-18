@@ -211,7 +211,7 @@ service cloud.firestore {
       allow update: if puedeUsarTiempoLibre()
         && resource.data.creadaPor == request.auth.uid
         && request.resource.data.creadaPor == request.auth.uid
-        && soloCambia(['nombre', 'aulaId', 'esTiempoLibre', 'pasos', 'alumnoIds'])
+        && soloCambia(['nombre', 'aulaId', 'ubicacion', 'esTiempoLibre', 'pasos', 'alumnoIds'])
         && request.auth.uid in request.resource.data.alumnoIds
         && request.resource.data.get('alumnoIds', []).toSet()
              .difference(resource.data.get('alumnoIds', []).toSet())

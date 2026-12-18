@@ -669,9 +669,8 @@ void main() {
         await tester.tap(find.text('Editar'));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));
-        // Sale como ventana encima (igual que Nueva tarea), sin scroll
+        // Sale como ventana encima (igual que Nueva tarea)
         expect(find.byType(Dialog), findsOneWidget);
-        expect(find.byType(SingleChildScrollView), findsNothing);
 
         await tester.enterText(find.byType(TextField).first, 'Ir al cine');
         await tester.pump(const Duration(milliseconds: 650));
@@ -761,13 +760,11 @@ void main() {
         await tester.pump(const Duration(milliseconds: 300));
         // Sale como ventana encima (igual que Nueva tarea), sin scroll
         expect(find.byType(Dialog), findsOneWidget);
-        expect(find.byType(SingleChildScrollView), findsNothing);
+        expect(find.text('¿Dónde? (si quieres)'), findsOneWidget);
 
-        // Selector horario inline sin popups (saltos de 15 min)
-        await tester.tap(find.byTooltip('Sumar 15 minutos al inicio'));
-        await tester.pump();
-        expect(find.text('16:15'), findsOneWidget);
-        expect(find.text('17:15'), findsOneWidget);
+        // Horas como en Nueva tarea: Empieza y Termina
+        expect(find.text('16:00'), findsOneWidget);
+        expect(find.text('17:00'), findsOneWidget);
         // Sin otra ventana encima: solo la de la actividad
         expect(find.byType(Dialog), findsOneWidget);
 

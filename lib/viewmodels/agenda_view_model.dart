@@ -278,6 +278,7 @@ class AgendaViewModel extends ChangeNotifier {
 
   Future<String?> crearTareaOcio({
     required String nombre,
+    String ubicacion = '',
     String descripcion = '',
     required DateTime fecha,
     required DateTime horaInicio,
@@ -309,6 +310,7 @@ class AgendaViewModel extends ChangeNotifier {
       creadaPor: alumnoId,
       alumnoIds: [alumnoId],
       pasos: pasos,
+      ubicacion: ubicacion.trim(),
     );
 
     try {

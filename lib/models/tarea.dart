@@ -104,6 +104,7 @@ class Tarea {
     this.valoracionesPlanB = const {},
     this.requiereAutorizacion = false,
     this.autorizaciones = const {},
+    this.ubicacion = '',
     bool esTiempoLibre = false,
   }) : _esTiempoLibre = esTiempoLibre;
 
@@ -201,6 +202,9 @@ class Tarea {
   autorizaciones; // idAlumno -> consentimiento familiar (HU 42)
   final bool _esTiempoLibre;
 
+  /// Dónde es una actividad de Mi tiempo libre (un parque, casa de un amigo...).
+  final String ubicacion;
+
   bool get esFueraDeHorarioEscolar =>
       esFueraHorarioEscolar(horaInicio, horaFinal);
 
@@ -212,14 +216,15 @@ class Tarea {
       esDeTiempoLibre && creadaPor == alumnoId;
 
   /// Dónde es la tarea (la sala, "Casa", un parque...), sin espacios.
-  String get lugar => aulaId.trim();
+  String get lugar =>
+      ubicacion.trim().isNotEmpty ? ubicacion.trim() : aulaId.trim();
 
   /// HU 40: una actividad de ocio o tiempo libre de [idAlumno]: la que se ha
   /// puesto él mismo, la que cae fuera del horario escolar, una colectiva que
   /// pide permiso a la familia o una de un aula "de ocio" o "libre". Las
   /// tareas de "Casa" son de la familia y no cuentan.
   bool esDeOcioPara(String idAlumno) {
-    final aula = lugar.toLowerCase();
+    final aula = aulaId.trim().toLowerCase();
     if (aula == 'casa') return false;
     return esFueraDeHorarioEscolar ||
         requiereAutorizacion ||
@@ -351,6 +356,7 @@ class Tarea {
     Map<String, Map<String, ValoracionPlanB>>? valoracionesPlanB,
     bool? requiereAutorizacion,
     Map<String, AutorizacionAlumno>? autorizaciones,
+    String? ubicacion,
     bool? esTiempoLibre,
   }) {
     return Tarea(
@@ -381,6 +387,7 @@ class Tarea {
       requiereAutorizacion: requiereAutorizacion ?? this.requiereAutorizacion,
       autorizaciones: autorizaciones ?? this.autorizaciones,
       esTiempoLibre: esTiempoLibre ?? _esTiempoLibre,
+      ubicacion: ubicacion ?? this.ubicacion,
     );
   }
 
@@ -521,6 +528,7 @@ class Tarea {
       requiereAutorizacion: m['requiereAutorizacion'] as bool? ?? false,
       autorizaciones: autorizaciones,
       esTiempoLibre: m['esTiempoLibre'] == true,
+      ubicacion: m['ubicacion'] as String? ?? '',
     );
   }
 
@@ -673,6 +681,7 @@ class Tarea {
         for (final e in planesBPropuestos.entries) e.key: e.value.toMap(),
       },
     'requiereAutorizacion': requiereAutorizacion,
+    if (esDeTiempoLibre) 'ubicacion': ubicacion,
     'autorizaciones': {
       for (final e in autorizaciones.entries) e.key: e.value.toMap(),
     },
