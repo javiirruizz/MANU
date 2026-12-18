@@ -18,6 +18,7 @@ import '../widgets/activar_plan_b_dialog.dart';
 import '../../models/plan_b.dart';
 import '../../models/tarea_predefinida.dart';
 import '../../data/arasaac_service.dart';
+import '../../data/recursos_propios.dart';
 
 enum TipoAsignacion { individual, grupal, clase, recurrente }
 
@@ -175,6 +176,45 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
     ];
   }
 
+  /// Los menús se guardan solo con el nombre de cada plato y la pantalla busca
+  /// el pictograma al mostrarlo (primero los propios del colegio y, si no hay,
+  /// ARASAAC). Aquí se hace lo mismo para que también salgan en el PDF.
+  Future<Map<String, String>> _pictosPorNombre(
+    Iterable<PlatoPdf> platos,
+  ) async {
+    final nombres = {
+      for (final p in platos)
+        if ((p.pictogramaUrl ?? '').isEmpty && p.nombre.trim().isNotEmpty)
+          p.nombre.trim(),
+    };
+    final encontrados = <String, String>{};
+    await Future.wait(
+      nombres.map((n) async {
+        try {
+          final recursos = RecursosPropios.instance;
+          final propio = recursos.disponible
+              ? await recursos.buscarUrl(n)
+              : null;
+          if (propio != null) {
+            encontrados[n] = propio;
+            return;
+          }
+          final id = await ArasaacService.instance.buscarId(n);
+          if (id != null) encontrados[n] = ArasaacService.urlImagen(id);
+        } catch (e) {
+          debugPrint('Pictograma de "$n" no encontrado: $e');
+        }
+      }),
+    );
+    return encontrados;
+  }
+
+  PlatoPdf _conPicto(PlatoPdf p, Map<String, String> encontrados) {
+    final url = encontrados[p.nombre.trim()];
+    if ((p.pictogramaUrl ?? '').isNotEmpty || url == null) return p;
+    return PlatoPdf(etiqueta: p.etiqueta, nombre: p.nombre, pictogramaUrl: url);
+  }
+
   /// Menú del comedor de un mes entero para imprimirlo o guardarlo en PDF
   /// (lo reparte luego el alumno con la tarea "Repartir el menú del mes").
   Future<void> _menuDelMes() async {
@@ -259,37 +299,13 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
       const SnackBar(content: Text('Preparando el menú...')),
     );
 
-    // Platos sin pictograma: se busca en ARASAAC por su nombre, como en la
-    // agenda, para que lo entiendan también los que aún no leen
-    final nombres = {
-      for (final lista in platos.values)
-        for (final p in lista)
-          if ((p.pictogramaUrl ?? '').isEmpty && p.nombre.trim().isNotEmpty)
-            p.nombre.trim(),
-    };
-    final encontrados = <String, String>{};
-    await Future.wait(
-      nombres.map((n) async {
-        try {
-          final id = await ArasaacService.instance.buscarId(n);
-          if (id != null) encontrados[n] = ArasaacService.urlImagen(id);
-        } catch (e) {
-          debugPrint('Pictograma de "$n" no encontrado: $e');
-        }
-      }),
-    );
+    // Platos sin pictograma: se buscan por su nombre, como en la pantalla,
+    // para que lo entiendan también los que aún no leen
+    final encontrados = await _pictosPorNombre([
+      for (final lista in platos.values) ...lista,
+    ]);
     platos.updateAll(
-      (_, lista) => [
-        for (final p in lista)
-          (p.pictogramaUrl ?? '').isEmpty &&
-                  encontrados[p.nombre.trim()] != null
-              ? PlatoPdf(
-                  etiqueta: p.etiqueta,
-                  nombre: p.nombre,
-                  pictogramaUrl: encontrados[p.nombre.trim()],
-                )
-              : p,
-      ],
+      (_, lista) => [for (final p in lista) _conPicto(p, encontrados)],
     );
     try {
       final servicio = AgendaPdfService();
@@ -356,6 +372,11 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
       }
     }
 
+    // Pictogramas de los platos de toda la semana
+    final encontrados = await _pictosPorNombre([
+      for (final m in menus) ..._platosPdf(m),
+    ]);
+
     Menu? menuDe(DateTime d) => menus
         .where(
           (m) =>
@@ -383,7 +404,9 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
       dias.add(
         DiaPdf(
           fecha: dia,
-          menu: _platosPdf(menuDe(dia)),
+          menu: [
+            for (final p in _platosPdf(menuDe(dia))) _conPicto(p, encontrados),
+          ],
           tareas: [
             for (final t in delDia)
               TareaPdf(
@@ -2418,7 +2441,9 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
         if (!ok) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('No se pudo eliminar la tarea. Inténtalo de nuevo.'),
+              content: Text(
+                'No se pudo eliminar la tarea. Inténtalo de nuevo.',
+              ),
             ),
           );
           return;
