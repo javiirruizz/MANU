@@ -84,7 +84,11 @@ class _ChatPageState extends State<ChatPage> {
       appBar: AppBar(
         title: Row(
           children: [
-            AvatarUsuario(nombre: otro, fotoUrl: null, size: 44),
+            AvatarUsuario(
+              nombre: otro,
+              fotoUrl: widget.conversacion.otroFoto(widget.yo.id),
+              size: 44,
+            ),
             const SizedBox(width: 12),
             Flexible(
               child: Column(
