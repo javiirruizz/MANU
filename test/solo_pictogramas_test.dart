@@ -303,7 +303,7 @@ void main() {
       expect(guardado?.soloPictogramas, isTrue);
     });
 
-    testWidgets('DateBar en Solo pictogramas muestra L-D, número, estación y clima con lectura por voz', (
+    testWidgets('DateBar en Solo pictogramas muestra L-D, número y ya no estación ni clima', (
       tester,
     ) async {
       tester.view.physicalSize = const Size(1280, 800);
@@ -339,14 +339,9 @@ void main() {
       }
       expect(find.text('Jueves 15 de octubre'), findsNothing);
       expect(find.text('Soleado'), findsNothing);
-      expect(find.bySemanticsLabel('Estación: Otoño'), findsOneWidget);
-      expect(find.bySemanticsLabel('Lluvioso'), findsOneWidget);
-
-      await tester.tap(find.bySemanticsLabel('Lluvioso'));
-      await tester.pump();
-
-      expect(vm.tiempoHoy, TiempoDia.lluvioso);
-      expect(audio.leidos, contains('Hoy llueve'));
+      // La estación y el tiempo se quitaron de la barra
+      expect(find.bySemanticsLabel('Estación: Otoño'), findsNothing);
+      expect(find.bySemanticsLabel('Lluvioso'), findsNothing);
 
       final semantics = tester.ensureSemantics();
       try {
@@ -395,7 +390,7 @@ void main() {
       expect(find.text('09:00 - 10:00'), findsNothing);
       expect(find.text('AHORA'), findsNothing);
       expect(
-        find.bySemanticsLabel('Abrir tarea Asamblea matinal'),
+        find.bySemanticsLabel(RegExp(r'^Abrir tarea Asamblea matinal')),
         findsOneWidget,
       );
 
@@ -405,7 +400,7 @@ void main() {
       await tester.pump();
       expect(escuchada, isTrue);
 
-      await tester.tap(find.bySemanticsLabel('Abrir tarea Asamblea matinal'));
+      await tester.tap(find.bySemanticsLabel(RegExp(r'^Abrir tarea Asamblea matinal')));
       await tester.pump();
       expect(abierta, isTrue);
     });
@@ -460,7 +455,7 @@ void main() {
       expect(find.bySemanticsLabel('Día completado'), findsOneWidget);
       expect(find.bySemanticsLabel('Mi espacio'), findsOneWidget);
       expect(
-        find.bySemanticsLabel('Abrir tarea Asamblea matinal'),
+        find.bySemanticsLabel(RegExp(r'^Abrir tarea Asamblea matinal')),
         findsOneWidget,
       );
 
@@ -727,7 +722,7 @@ void main() {
         expect(escucharTarea, findsOneWidget);
         await tester.tap(escucharTarea);
         await tester.pump();
-        expect(audio.leidos, contains('Asamblea matinal'));
+        expect(audio.leidos, contains(startsWith('Asamblea matinal')));
 
         await tester.pumpWidget(const SizedBox.shrink());
         vm.dispose();

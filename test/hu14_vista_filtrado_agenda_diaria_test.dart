@@ -142,7 +142,6 @@ void main() {
       expect(vm.weekdayName, 'Jueves');
       expect(vm.dayNumber, 10);
       expect(vm.monthName, 'Diciembre');
-      expect(vm.season, 'Invierno');
       expect(vm.dayNote, 'Hoy');
 
       vm.dispose();

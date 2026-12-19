@@ -289,7 +289,7 @@ void main() {
         await tester.pump();
 
         expect(find.text('Panel de administración'), findsOneWidget);
-        expect(find.text('Biblioteca de pictogramas'), findsOneWidget);
+        expect(find.text('Biblioteca de pictogramas'), findsNothing); // se quitó del panel
         expect(find.text('Gestión de usuarios'), findsOneWidget);
         expect(find.text('Roles y permisos'), findsOneWidget);
         expect(find.text('Menú semanal'), findsOneWidget);
