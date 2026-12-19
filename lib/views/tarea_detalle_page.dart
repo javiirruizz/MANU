@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'widgets/accion_tarea_centro.dart';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -101,6 +102,10 @@ class _TareaDetalleState extends State<TareaDetalle> {
       children: [
         _Cabecera(tarea: tarea, vm: vm, onVolver: widget.onCerrar),
         const SizedBox(height: 12),
+        if (AccionTareaCentro.tieneAccion(tarea)) ...[
+          AccionTareaCentro(tarea: tarea),
+          const SizedBox(height: 12),
+        ],
         Expanded(
           child: tarea.tienePasos
               ? _pasos(context, vm, tarea)
@@ -309,8 +314,7 @@ class _TareaDetalleState extends State<TareaDetalle> {
       numero: indice + 1,
       hecho: tarea.pasoHecho(vm.alumnoId, paso.id),
       toca: paso.id == siguiente?.id,
-      onEscuchar: () =>
-          vm.readAloud('Paso ${indice + 1}. ${paso.descripcion}'),
+      onEscuchar: () => vm.readAloud('Paso ${indice + 1}. ${paso.descripcion}'),
       onMarcar: () => vm.marcarPaso(tarea.id, paso.id),
       onDesmarcar: paso.id == ultimo?.id
           ? () => vm.desmarcarPaso(tarea.id, paso.id)

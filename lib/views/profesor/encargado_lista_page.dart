@@ -84,7 +84,7 @@ class _EncargadoListaPageState extends State<EncargadoListaPage> {
       backgroundColor: p.background,
       appBar: AppBar(
         title: Text(
-          'Encargado de pasar lista',
+          'Quién sabe pasar lista',
           style: TextStyle(color: p.primary, fontWeight: FontWeight.w800),
         ),
       ),
@@ -108,9 +108,9 @@ class _EncargadoListaPageState extends State<EncargadoListaPage> {
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: Text(
-                          'El alumno que actives verá en su agenda el botón '
-                          '«Pasar lista». Tendrá que cerrar sesión y volver a '
-                          'entrar para que le aparezca.',
+                          'Activa a los alumnos que saben pasar lista. Solo a '
+                          'ellos se les puede asignar la tarea «Pasar lista»; '
+                          'el botón para pasarla les sale dentro de esa tarea.',
                           style: TextStyle(fontSize: 17, color: p.textDark),
                         ),
                       ),
@@ -152,7 +152,7 @@ class _EncargadoListaPageState extends State<EncargadoListaPage> {
                   ),
                 ),
                 Text(
-                  activo ? 'Pasa lista' : 'No pasa lista',
+                  activo ? 'Sabe pasar lista' : 'No pasa lista',
                   style: TextStyle(
                     fontSize: 15,
                     color: activo ? p.greenDark : p.textSoft,

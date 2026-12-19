@@ -471,6 +471,18 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
 
   /// Rellena el formulario con una tarea del centro ya hecha (reprografía,
   /// guía de la visita). Solo falta elegir alumnos y hora.
+  /// Si la tarea que se está creando es "Pasar lista".
+  bool get _esPasarLista =>
+      TareaPredefinida.es(TareaPredefinida.pasarLista, _nombreCtrl.text);
+
+  /// Alumnos a los que se puede asignar la tarea: para "Pasar lista", solo
+  /// los que el profesor ha marcado que saben pasar lista.
+  List<Usuario> get _alumnosElegibles => _esPasarLista
+      ? widget.alumnos
+            .where((a) => a.tienePermiso(PermisoUsuario.pasarLista))
+            .toList()
+      : widget.alumnos;
+
   void _usarPredefinida(TareaPredefinida t) {
     final base = DateTime.now().microsecondsSinceEpoch;
     setState(() {
@@ -1334,6 +1346,15 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
                 },
               ),
               const SizedBox(height: 16),
+              if (_esPasarLista)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Text(
+                    'Solo salen los alumnos que saben pasar lista (se eligen en '
+                    '«Quién sabe pasar lista»).',
+                    style: TextStyle(fontSize: 15, color: p.textSoft),
+                  ),
+                ),
               _buildSelectorAlumnos(),
               const SizedBox(height: 16),
               if (_tipoAsignacion == TipoAsignacion.recurrente) ...[
@@ -1907,7 +1928,7 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
         initialValue: _alumnoSeleccionadoId,
         style: TextStyle(fontSize: 18, color: p.textDark),
         decoration: _deco(p, 'Selecciona al Alumno *'),
-        items: widget.alumnos
+        items: _alumnosElegibles
             .map((a) => DropdownMenuItem(value: a.id, child: Text(a.nombre)))
             .toList(),
         onChanged: (val) => setState(() => _alumnoSeleccionadoId = val),
@@ -1932,7 +1953,7 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
 
       final alumnosEnClase = _claseSeleccionadaId == null
           ? <Usuario>[]
-          : widget.alumnos
+          : _alumnosElegibles
                 .where((a) => a.claseId == _claseSeleccionadaId)
                 .toList();
 
@@ -1980,7 +2001,7 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
         Wrap(
           spacing: 10,
           runSpacing: 8,
-          children: widget.alumnos.map((a) {
+          children: _alumnosElegibles.map((a) {
             final seleccionado = _alumnosGrupalesIds.contains(a.id);
             return FilterChip(
               label: Text(a.nombre),

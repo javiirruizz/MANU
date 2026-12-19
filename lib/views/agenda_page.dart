@@ -16,7 +16,6 @@ import 'widgets/top_bar.dart';
 import 'widgets/vista_semanal.dart';
 import '../models/franja_dia.dart';
 import 'alumno/galeria_page.dart';
-import 'alumno/pasar_lista_page.dart';
 
 /// Pantalla "Día a día" para tablet en horizontal.
 /// El cuerpo es solo el horario; el menú y el fin de día están en su cabecera.
@@ -33,11 +32,6 @@ class AgendaPage extends StatelessWidget {
     final esVistaPreviaGestion =
         usuario != null &&
         (usuario.esAdministrador || usuario.rol == RolUsuario.profesor);
-
-    final esAlumnoEncargado =
-        usuario != null &&
-        usuario.rol == RolUsuario.alumno &&
-        usuario.tienePermiso(PermisoUsuario.pasarLista);
 
     return ChangeNotifierProvider(
       create: (ctx) => AgendaViewModel(
@@ -122,25 +116,19 @@ class AgendaPage extends StatelessWidget {
                       Row(
                         children: [
                           const Expanded(child: DateBar()),
-                          if (tardeLibre || esAlumnoEncargado) ...[
+                          // Por la tarde, su galería. Pasar lista ya no va
+                          // aquí: sale dentro de la tarea "Pasar lista".
+                          if (tardeLibre) ...[
                             // Mismo ancho y separación que la columna de
                             // botones de abajo, para que quede alineado
                             const SizedBox(width: 12),
                             SizedBox(
                               width: context.medida(190),
-                              // Por la tarde, en vez de Pasar lista, su galería
-                              child: tardeLibre
-                                  ? _BotonCabecera(
-                                      icono: Icons.photo_library_outlined,
-                                      texto: 'Mi galería',
-                                      destino: (_) => GaleriaPage(yo: usuario),
-                                    )
-                                  : _BotonCabecera(
-                                      icono: Icons.fact_check_outlined,
-                                      texto: 'Pasar lista',
-                                      destino: (_) =>
-                                          PasarListaPage(yo: usuario),
-                                    ),
+                              child: _BotonCabecera(
+                                icono: Icons.photo_library_outlined,
+                                texto: 'Mi galería',
+                                destino: (_) => GaleriaPage(yo: usuario),
+                              ),
                             ),
                           ],
                         ],

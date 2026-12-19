@@ -48,5 +48,23 @@ class TareaPredefinida {
     ],
   );
 
-  static const todas = [reprografia, guiaVisita];
+  /// Pasar lista: el alumno encargado va por las aulas apuntando quién se
+  /// queda al comedor. Dentro de la tarea le sale el botón "Pasar lista".
+  static const pasarLista = TareaPredefinida(
+    nombre: 'Pasar lista',
+    descripcion: 'Ir por las clases apuntando quién se queda al comedor.',
+    aula: 'Aulas',
+    pasos: [
+      'Pulsar el botón "Pasar lista"',
+      'Ir a la primera clase y saludar',
+      'Marcar quién se queda al comedor y su menú',
+      'Ir a la clase siguiente hasta terminar',
+    ],
+  );
+
+  static const todas = [reprografia, guiaVisita, pasarLista];
+
+  /// Si [nombre] es el de la tarea del centro [t] (sin mirar mayúsculas).
+  static bool es(TareaPredefinida t, String nombre) =>
+      nombre.trim().toLowerCase() == t.nombre.toLowerCase();
 }

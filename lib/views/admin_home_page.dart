@@ -266,8 +266,8 @@ class AdminHomePage extends StatelessWidget {
       if (user.tienePermiso(PermisoUsuario.gestionarTareas))
         AccesoPanel(
           icono: Icons.how_to_reg_outlined,
-          titulo: 'Encargado de pasar lista',
-          detalle: 'Elegir qué alumno pasa lista',
+          titulo: 'Quién sabe pasar lista',
+          detalle: 'Alumnos que pueden hacer la tarea',
           fondo: p.cardTint,
           color: p.primary,
           onTap: () => Navigator.of(
