@@ -187,7 +187,7 @@ class _PropuestaPlanBDialogState extends State<_PropuestaPlanBDialog> {
                                 child: Text(
                                   '¿POR QUÉ CAMBIAMOS?',
                                   style: TextStyle(
-                                    fontSize: 13,
+                                    fontSize: context.letra(Letra.detalle),
                                     fontWeight: FontWeight.w800,
                                     color: p.primary,
                                   ),
@@ -246,10 +246,10 @@ class _PropuestaPlanBDialogState extends State<_PropuestaPlanBDialog> {
                                   color: p.green,
                                   borderRadius: BorderRadius.circular(10),
                                 ),
-                                child: const Text(
+                                child: Text(
                                   'NUEVA ACTIVIDAD (PLAN B)',
                                   style: TextStyle(
-                                    fontSize: 13,
+                                    fontSize: context.letra(Letra.detalle),
                                     fontWeight: FontWeight.w800,
                                     color: Colors.white,
                                   ),
@@ -307,8 +307,8 @@ class _PropuestaPlanBDialogState extends State<_PropuestaPlanBDialog> {
                     _aceptando
                         ? 'CARGANDO NUEVA ACTIVIDAD...'
                         : '¡VALE! EMPEZAR NUEVA ACTIVIDAD',
-                    style: const TextStyle(
-                      fontSize: 22,
+                    style: TextStyle(
+                      fontSize: context.letra(Letra.normal),
                       fontWeight: FontWeight.w800,
                     ),
                   ),

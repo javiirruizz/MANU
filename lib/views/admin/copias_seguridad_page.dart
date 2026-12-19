@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../core/tamanos.dart';
 
 import '../../core/app_theme.dart';
 import '../../data/copia_seguridad_repository.dart';
@@ -212,12 +213,7 @@ class _CopiasSeguridadPageState extends State<CopiasSeguridadPage> {
 
     return Scaffold(
       backgroundColor: p.background,
-      appBar: AppBar(
-        title: Text(
-          'Copias de seguridad',
-          style: TextStyle(color: p.primary, fontWeight: FontWeight.w800),
-        ),
-      ),
+      appBar: AppBar(title: Text('Copias de seguridad', style: null)),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 900),
@@ -262,7 +258,7 @@ class _CopiasSeguridadPageState extends State<CopiasSeguridadPage> {
               Text(
                 'Restaurar',
                 style: TextStyle(
-                  fontSize: 20,
+                  fontSize: context.letra(Letra.normal),
                   fontWeight: FontWeight.w800,
                   color: p.textDark,
                 ),
@@ -293,7 +289,7 @@ class _CopiasSeguridadPageState extends State<CopiasSeguridadPage> {
               Text(
                 'Registro de copias',
                 style: TextStyle(
-                  fontSize: 20,
+                  fontSize: context.letra(Letra.normal),
                   fontWeight: FontWeight.w800,
                   color: p.textDark,
                 ),

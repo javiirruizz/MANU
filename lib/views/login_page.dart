@@ -746,7 +746,9 @@ class _LoginPageState extends State<LoginPage> {
                               controller: _passCtrl,
                               obscureText: _ocultar,
                               onSubmitted: (_) => _entrarConPerfil(perfil),
-                              style: const TextStyle(fontSize: 26),
+                              style: TextStyle(
+                                fontSize: context.letra(Letra.destacado),
+                              ),
                               decoration: _decoracion(
                                 'Contraseña',
                                 Icons.lock_outline,
@@ -769,9 +771,9 @@ class _LoginPageState extends State<LoginPage> {
                             const SizedBox(height: 10),
                             Text(
                               error,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 color: Colors.red,
-                                fontSize: 18,
+                                fontSize: context.letra(Letra.detalle),
                                 fontWeight: FontWeight.w600,
                               ),
                               textAlign: TextAlign.center,
@@ -941,7 +943,9 @@ class _LoginPageState extends State<LoginPage> {
                               controller: _passCtrl,
                               obscureText: _ocultar,
                               onSubmitted: (_) => _entrarManual(),
-                              style: const TextStyle(fontSize: 24),
+                              style: TextStyle(
+                                fontSize: context.letra(Letra.normal),
+                              ),
                               decoration: _decoracion(
                                 'Contraseña',
                                 Icons.lock_outline,
@@ -965,9 +969,9 @@ class _LoginPageState extends State<LoginPage> {
                             const SizedBox(height: 10),
                             Text(
                               error,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 color: Colors.red,
-                                fontSize: 18,
+                                fontSize: context.letra(Letra.detalle),
                                 fontWeight: FontWeight.w600,
                               ),
                               textAlign: TextAlign.center,
@@ -1510,7 +1514,10 @@ class _BotonCambiarClase extends StatelessWidget {
                 Icon(Icons.arrow_back_rounded, color: p.textDark),
                 const SizedBox(width: 6),
                 if (animal != null)
-                  Text(animal.dibujo, style: const TextStyle(fontSize: 30))
+                  Text(
+                    animal.dibujo,
+                    style: TextStyle(fontSize: context.letra(Letra.destacado)),
+                  )
                 else
                   Icon(Icons.groups_rounded, color: p.textSoft, size: 30),
                 const SizedBox(width: 8),

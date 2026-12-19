@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../core/tamanos.dart';
 
 import '../../core/app_theme.dart';
 import '../../models/tarea.dart';
@@ -138,7 +139,7 @@ class _ValoracionPlanBDialogState extends State<_ValoracionPlanBDialog> {
                             'En lugar de «${widget.tarea.nombre}» hizo '
                             '«${propuesta?.planB.tituloVisible ?? ''}»',
                             style: TextStyle(
-                              fontSize: 17,
+                              fontSize: context.letra(Letra.detalle),
                               fontWeight: FontWeight.w800,
                               color: p.textDark,
                             ),
@@ -147,7 +148,10 @@ class _ValoracionPlanBDialogState extends State<_ValoracionPlanBDialog> {
                             const SizedBox(height: 4),
                             Text(
                               'Motivo: ${propuesta.motivo}',
-                              style: TextStyle(fontSize: 15, color: p.textSoft),
+                              style: TextStyle(
+                                fontSize: context.letra(Letra.detalle),
+                                color: p.textSoft,
+                              ),
                             ),
                           ],
                         ],
@@ -161,7 +165,7 @@ class _ValoracionPlanBDialogState extends State<_ValoracionPlanBDialog> {
                 Text(
                   'Lo que han valorado otros',
                   style: TextStyle(
-                    fontSize: 17,
+                    fontSize: context.letra(Letra.detalle),
                     fontWeight: FontWeight.w800,
                     color: p.textDark,
                   ),
@@ -172,7 +176,7 @@ class _ValoracionPlanBDialogState extends State<_ValoracionPlanBDialog> {
               Text(
                 '¿Ha funcionado el Plan B?',
                 style: TextStyle(
-                  fontSize: 18,
+                  fontSize: context.letra(Letra.detalle),
                   fontWeight: FontWeight.w800,
                   color: p.textDark,
                 ),
@@ -197,7 +201,7 @@ class _ValoracionPlanBDialogState extends State<_ValoracionPlanBDialog> {
                     child: Text(
                       ValoracionPlanB.etiquetas[_puntuacion] ?? '',
                       style: TextStyle(
-                        fontSize: 16,
+                        fontSize: context.letra(Letra.detalle),
                         fontWeight: FontWeight.w700,
                         color: p.textSoft,
                       ),
@@ -209,7 +213,7 @@ class _ValoracionPlanBDialogState extends State<_ValoracionPlanBDialog> {
               TextField(
                 controller: _observacionesCtrl,
                 maxLines: 3,
-                style: const TextStyle(fontSize: 17),
+                style: TextStyle(fontSize: context.letra(Letra.detalle)),
                 decoration: InputDecoration(
                   labelText: '¿Cómo se adaptó al cambio? (opcional)',
                   hintText:
@@ -226,14 +230,17 @@ class _ValoracionPlanBDialogState extends State<_ValoracionPlanBDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancelar', style: TextStyle(fontSize: 17)),
+          child: Text(
+            'Cancelar',
+            style: TextStyle(fontSize: context.letra(Letra.detalle)),
+          ),
         ),
         FilledButton.icon(
           onPressed: _puntuacion == 0 || _guardando ? null : _guardar,
           icon: const Icon(Icons.save_outlined),
           label: Text(
             _mia == null ? 'Guardar valoración' : 'Actualizar valoración',
-            style: const TextStyle(fontSize: 17),
+            style: TextStyle(fontSize: context.letra(Letra.detalle)),
           ),
         ),
       ],
@@ -272,7 +279,7 @@ class _FichaLeida extends StatelessWidget {
                 child: Text(
                   '${v.autorNombre} · ${v.esDeFamilia ? 'Familia' : 'Colegio'}',
                   style: TextStyle(
-                    fontSize: 15,
+                    fontSize: context.letra(Letra.detalle),
                     fontWeight: FontWeight.w800,
                     color: p.textDark,
                   ),

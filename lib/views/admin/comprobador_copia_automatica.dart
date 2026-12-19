@@ -6,7 +6,12 @@ import '../../models/usuario.dart';
 /// HU 47: al abrir el panel un administrador, se borran las copias de más de
 /// un año y, si toca (cada 15 días), se hace la copia automática sin esperar.
 class ComprobadorCopiaAutomatica extends StatefulWidget {
-  const ComprobadorCopiaAutomatica({super.key, required this.usuario, required this.child, this.repositorio});
+  const ComprobadorCopiaAutomatica({
+    super.key,
+    required this.usuario,
+    required this.child,
+    this.repositorio,
+  });
 
   final Usuario usuario;
   final Widget child;
@@ -15,10 +20,12 @@ class ComprobadorCopiaAutomatica extends StatefulWidget {
   final CopiaSeguridadRepository? repositorio;
 
   @override
-  State<ComprobadorCopiaAutomatica> createState() => _ComprobadorCopiaAutomaticaState();
+  State<ComprobadorCopiaAutomatica> createState() =>
+      _ComprobadorCopiaAutomaticaState();
 }
 
-class _ComprobadorCopiaAutomaticaState extends State<ComprobadorCopiaAutomatica> {
+class _ComprobadorCopiaAutomaticaState
+    extends State<ComprobadorCopiaAutomatica> {
   @override
   void initState() {
     super.initState();

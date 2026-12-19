@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../widgets/formulario_tarea.dart';
+import '../../core/tamanos.dart';
 
 import '../../core/app_colors.dart';
 import '../../data/clase_repository.dart';
@@ -420,8 +421,8 @@ class _IncidenciasPageState extends State<IncidenciasPage> {
                               ),
                               Text(
                                 _pictogramaMotivo,
-                                style: const TextStyle(
-                                  fontSize: 13,
+                                style: TextStyle(
+                                  fontSize: context.letra(Letra.detalle),
                                   color: AppColors.textSoft,
                                 ),
                               ),
@@ -510,10 +511,10 @@ class _IncidenciasPageState extends State<IncidenciasPage> {
                           ),
                         ),
                         const SizedBox(height: 4),
-                        const Text(
+                        Text(
                           'Si una tarea afectada ya tiene su propio Plan B preventivo (HU 25), se usará ese; para el resto se aplicará este.',
                           style: TextStyle(
-                            fontSize: 12,
+                            fontSize: context.letra(Letra.detalle),
                             color: AppColors.textSoft,
                           ),
                         ),

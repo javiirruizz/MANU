@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import '../../core/tamanos.dart';
 
 import '../../core/app_theme.dart';
 import '../../data/consentimiento_repository.dart';
@@ -64,10 +65,9 @@ class _PrivacidadFamiliarPageState extends State<PrivacidadFamiliarPage> {
     }
 
     final todos = await _usuarioRepo.getAlumnos(soloActivos: false);
-    final asignados = todos
-        .where((a) => familiar.alumnoIds.contains(a.id))
-        .toList()
-      ..sort((a, b) => a.nombre.compareTo(b.nombre));
+    final asignados =
+        todos.where((a) => familiar.alumnoIds.contains(a.id)).toList()
+          ..sort((a, b) => a.nombre.compareTo(b.nombre));
 
     if (!mounted) return;
     setState(() {
@@ -134,8 +134,8 @@ class _PrivacidadFamiliarPageState extends State<PrivacidadFamiliarPage> {
       final mensaje = !conceder && tipo == TipoConsentimiento.redSocial
           ? 'Acceso a red social revocado. El alumno ya no participa en Mi tiempo libre ni recibirá invitaciones.'
           : conceder
-              ? 'Permiso "${tipo.nombre}" activado.'
-              : 'Permiso "${tipo.nombre}" desactivado.';
+          ? 'Permiso "${tipo.nombre}" activado.'
+          : 'Permiso "${tipo.nombre}" desactivado.';
 
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
@@ -159,7 +159,9 @@ class _PrivacidadFamiliarPageState extends State<PrivacidadFamiliarPage> {
     }
   }
 
-  ({IconData icono, String detalleExtra}) _infoPermiso(TipoConsentimiento tipo) {
+  ({IconData icono, String detalleExtra}) _infoPermiso(
+    TipoConsentimiento tipo,
+  ) {
     switch (tipo) {
       case TipoConsentimiento.redSocial:
         return (
@@ -217,7 +219,7 @@ class _PrivacidadFamiliarPageState extends State<PrivacidadFamiliarPage> {
                 Text(
                   'Protección de datos y privacidad (LOPDGDD / RGPD)',
                   style: TextStyle(
-                    fontSize: 16,
+                    fontSize: context.letra(Letra.detalle),
                     fontWeight: FontWeight.w800,
                     color: p.primary,
                   ),
@@ -227,7 +229,7 @@ class _PrivacidadFamiliarPageState extends State<PrivacidadFamiliarPage> {
                   'Por seguridad, cualquier casilla desmarcada se considera denegada por defecto. '
                   'Los cambios se aplican al instante y quedan registrados en el historial del centro.',
                   style: TextStyle(
-                    fontSize: 14,
+                    fontSize: context.letra(Letra.detalle),
                     fontWeight: FontWeight.w600,
                     color: p.textDark,
                   ),
@@ -260,7 +262,7 @@ class _PrivacidadFamiliarPageState extends State<PrivacidadFamiliarPage> {
           Text(
             'Alumno:',
             style: TextStyle(
-              fontSize: 18,
+              fontSize: context.letra(Letra.detalle),
               fontWeight: FontWeight.w800,
               color: p.textDark,
             ),
@@ -271,7 +273,7 @@ class _PrivacidadFamiliarPageState extends State<PrivacidadFamiliarPage> {
                 ? Text(
                     alumno.nombre,
                     style: TextStyle(
-                      fontSize: 20,
+                      fontSize: context.letra(Letra.normal),
                       fontWeight: FontWeight.w800,
                       color: p.primary,
                     ),
@@ -281,7 +283,7 @@ class _PrivacidadFamiliarPageState extends State<PrivacidadFamiliarPage> {
                     isExpanded: true,
                     underline: const SizedBox(),
                     style: TextStyle(
-                      fontSize: 20,
+                      fontSize: context.letra(Letra.normal),
                       fontWeight: FontWeight.w800,
                       color: p.primary,
                     ),
@@ -319,10 +321,10 @@ class _PrivacidadFamiliarPageState extends State<PrivacidadFamiliarPage> {
         onTap: guardando
             ? null
             : () => _alternarPermiso(
-                  alumno: alumno,
-                  tipo: tipo,
-                  conceder: !concedido,
-                ),
+                alumno: alumno,
+                tipo: tipo,
+                conceder: !concedido,
+              ),
         child: Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
@@ -358,7 +360,7 @@ class _PrivacidadFamiliarPageState extends State<PrivacidadFamiliarPage> {
                           child: Text(
                             tipo.nombre,
                             style: TextStyle(
-                              fontSize: 18,
+                              fontSize: context.letra(Letra.detalle),
                               fontWeight: FontWeight.w800,
                               color: p.textDark,
                             ),
@@ -376,7 +378,7 @@ class _PrivacidadFamiliarPageState extends State<PrivacidadFamiliarPage> {
                           child: Text(
                             concedido ? 'Autorizado' : 'Desactivado',
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: context.letra(Letra.detalle),
                               fontWeight: FontWeight.w800,
                               color: concedido ? p.greenDark : p.orange,
                             ),
@@ -388,7 +390,7 @@ class _PrivacidadFamiliarPageState extends State<PrivacidadFamiliarPage> {
                     Text(
                       tipo.descripcion,
                       style: TextStyle(
-                        fontSize: 15,
+                        fontSize: context.letra(Letra.detalle),
                         fontWeight: FontWeight.w700,
                         color: p.textDark,
                       ),
@@ -396,7 +398,10 @@ class _PrivacidadFamiliarPageState extends State<PrivacidadFamiliarPage> {
                     const SizedBox(height: 4),
                     Text(
                       info.detalleExtra,
-                      style: TextStyle(fontSize: 14, color: p.textSoft),
+                      style: TextStyle(
+                        fontSize: context.letra(Letra.detalle),
+                        color: p.textSoft,
+                      ),
                     ),
                   ],
                 ),
@@ -459,7 +464,7 @@ class _PrivacidadFamiliarPageState extends State<PrivacidadFamiliarPage> {
               '${alumno.nombre} tiene perfil de exalumno autónomo y gestiona '
               'directamente su propia privacidad sin requerir consentimiento familiar.',
               style: TextStyle(
-                fontSize: 16,
+                fontSize: context.letra(Letra.detalle),
                 fontWeight: FontWeight.w600,
                 color: p.textDark,
               ),
@@ -491,7 +496,7 @@ class _PrivacidadFamiliarPageState extends State<PrivacidadFamiliarPage> {
                   'No tienes ningún alumno asignado a tu cuenta.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    fontSize: 22,
+                    fontSize: context.letra(Letra.normal),
                     fontWeight: FontWeight.w800,
                     color: p.textDark,
                   ),
@@ -500,7 +505,10 @@ class _PrivacidadFamiliarPageState extends State<PrivacidadFamiliarPage> {
                 Text(
                   'Contacta con la administración del colegio para que vinculen tu cuenta con el estudiante.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 17, color: p.textSoft),
+                  style: TextStyle(
+                    fontSize: context.letra(Letra.detalle),
+                    color: p.textSoft,
+                  ),
                 ),
               ],
             ),
@@ -516,95 +524,96 @@ class _PrivacidadFamiliarPageState extends State<PrivacidadFamiliarPage> {
 
     return Scaffold(
       backgroundColor: p.background,
-      appBar: AppBar(
-        title: Text(
-          'Privacidad y permisos',
-          style: TextStyle(color: p.primary, fontWeight: FontWeight.w800),
-        ),
-      ),
+      appBar: AppBar(title: Text('Privacidad y permisos', style: null)),
       body: SafeArea(
         child: _cargando
             ? Center(child: CircularProgressIndicator(color: p.primary))
             : _alumnosAsignados.isEmpty
-                ? _sinAlumnos(p)
-                : Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 860),
-                      child: Builder(
-                        builder: (context) {
-                          final alumno = _alumnoActual!;
+            ? _sinAlumnos(p)
+            : Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 860),
+                  child: Builder(
+                    builder: (context) {
+                      final alumno = _alumnoActual!;
 
-                          return StreamBuilder<ConsentimientosAlumno>(
-                            key: ValueKey(alumno.id),
-                            stream: _consentimientoRepo.streamDe(alumno.id),
-                            builder: (context, snapshot) {
-                              final consentimientos =
-                                  snapshot.data ??
-                                  ConsentimientosAlumno(alumnoId: alumno.id);
+                      return StreamBuilder<ConsentimientosAlumno>(
+                        key: ValueKey(alumno.id),
+                        stream: _consentimientoRepo.streamDe(alumno.id),
+                        builder: (context, snapshot) {
+                          final consentimientos =
+                              snapshot.data ??
+                              ConsentimientosAlumno(alumnoId: alumno.id);
 
-                              return ListView(
-                                padding: const EdgeInsets.all(16),
-                                children: [
-                                  _bannerLopdgdd(p),
-                                  const SizedBox(height: 12),
-                                  _selectorAlumno(p),
-                                  const SizedBox(height: 16),
-                                  if (!alumno.necesitaConsentimientoFamiliar)
-                                    _avisoExalumno(alumno, p)
+                          return SingleChildScrollView(
+                            padding: const EdgeInsets.all(16),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                _bannerLopdgdd(p),
+                                const SizedBox(height: 12),
+                                _selectorAlumno(p),
+                                const SizedBox(height: 16),
+                                if (!alumno.necesitaConsentimientoFamiliar)
+                                  _avisoExalumno(alumno, p)
+                                else ...[
+                                  if (snapshot.connectionState ==
+                                          ConnectionState.waiting &&
+                                      !snapshot.hasData)
+                                    Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 32,
+                                      ),
+                                      child: Center(
+                                        child: CircularProgressIndicator(
+                                          color: p.primary,
+                                        ),
+                                      ),
+                                    )
                                   else ...[
-                                    if (snapshot.connectionState ==
-                                            ConnectionState.waiting &&
-                                        !snapshot.hasData)
+                                    ...TipoConsentimiento.values.map(
+                                      (tipo) => Padding(
+                                        padding: const EdgeInsets.only(
+                                          bottom: 12,
+                                        ),
+                                        child: _tarjetaCasillaPermiso(
+                                          alumno: alumno,
+                                          tipo: tipo,
+                                          concedido: consentimientos.concedido(
+                                            tipo,
+                                          ),
+                                          p: p,
+                                        ),
+                                      ),
+                                    ),
+                                    if (consentimientos.actualizadoEn != null)
                                       Padding(
-                                        padding: const EdgeInsets.symmetric(
-                                          vertical: 32,
+                                        padding: const EdgeInsets.only(
+                                          top: 4,
+                                          left: 4,
                                         ),
-                                        child: Center(
-                                          child: CircularProgressIndicator(
-                                            color: p.primary,
-                                          ),
-                                        ),
-                                      )
-                                    else ...[
-                                      ...TipoConsentimiento.values.map(
-                                        (tipo) => Padding(
-                                          padding: const EdgeInsets.only(
-                                            bottom: 12,
-                                          ),
-                                          child: _tarjetaCasillaPermiso(
-                                            alumno: alumno,
-                                            tipo: tipo,
-                                            concedido: consentimientos
-                                                .concedido(tipo),
-                                            p: p,
+                                        child: Text(
+                                          'Última actualización: ${_formatearFechaHora(consentimientos.actualizadoEn!)}',
+                                          style: TextStyle(
+                                            fontSize: context.letra(
+                                              Letra.detalle,
+                                            ),
+                                            fontStyle: FontStyle.italic,
+                                            color: p.textSoft,
                                           ),
                                         ),
                                       ),
-                                      if (consentimientos.actualizadoEn != null)
-                                        Padding(
-                                          padding: const EdgeInsets.only(
-                                            top: 4,
-                                            left: 4,
-                                          ),
-                                          child: Text(
-                                            'Última actualización: ${_formatearFechaHora(consentimientos.actualizadoEn!)}',
-                                            style: TextStyle(
-                                              fontSize: 13,
-                                              fontStyle: FontStyle.italic,
-                                              color: p.textSoft,
-                                            ),
-                                          ),
-                                        ),
-                                    ],
                                   ],
                                 ],
-                              );
-                            },
+                              ],
+                            ),
                           );
                         },
-                      ),
-                    ),
+                      );
+                    },
                   ),
+                ),
+              ),
       ),
     );
   }

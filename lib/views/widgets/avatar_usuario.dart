@@ -36,7 +36,9 @@ class AvatarUsuario extends StatelessWidget {
         style: TextStyle(
           fontSize: size * 0.45,
           fontWeight: FontWeight.w800,
-          color: context.palette.primary,
+          color: AppTheme.colorLegible(context.palette.primary, [
+            context.palette.badge,
+          ]),
         ),
       ),
     );

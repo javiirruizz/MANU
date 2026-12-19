@@ -579,7 +579,7 @@ class _TareaOcioPageState extends State<TareaOcioPage> {
                               child: Text(
                                 '$h:00',
                                 style: TextStyle(
-                                  fontSize: 18,
+                                  fontSize: context.letra(Letra.detalle),
                                   fontWeight: FontWeight.w800,
                                   color:
                                       _horaInicio.hour == h &&

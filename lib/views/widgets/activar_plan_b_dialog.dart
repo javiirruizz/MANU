@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../core/tamanos.dart';
 
 import '../../core/app_theme.dart';
 import '../../models/plan_b.dart';
@@ -82,7 +83,7 @@ class _ActivarPlanBDialogState extends State<_ActivarPlanBDialog> {
                       child: Text(
                         'Los alumnos harán: ${widget.plan.tituloVisible}',
                         style: TextStyle(
-                          fontSize: 17,
+                          fontSize: context.letra(Letra.detalle),
                           fontWeight: FontWeight.w800,
                           color: p.textDark,
                         ),
@@ -94,7 +95,10 @@ class _ActivarPlanBDialogState extends State<_ActivarPlanBDialog> {
               const SizedBox(height: 16),
               Text(
                 '¿Por qué se cambia? Se lo explicamos al alumno con un dibujo.',
-                style: TextStyle(fontSize: 16, color: p.textSoft),
+                style: TextStyle(
+                  fontSize: context.letra(Letra.detalle),
+                  color: p.textSoft,
+                ),
               ),
               const SizedBox(height: 10),
               Wrap(
@@ -120,7 +124,7 @@ class _ActivarPlanBDialogState extends State<_ActivarPlanBDialog> {
               TextField(
                 controller: _otroCtrl,
                 onChanged: (_) => setState(() {}),
-                style: const TextStyle(fontSize: 17),
+                style: TextStyle(fontSize: context.letra(Letra.detalle)),
                 decoration: InputDecoration(
                   labelText: 'Otro motivo',
                   border: OutlineInputBorder(
@@ -135,14 +139,20 @@ class _ActivarPlanBDialogState extends State<_ActivarPlanBDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancelar', style: TextStyle(fontSize: 17)),
+          child: Text(
+            'Cancelar',
+            style: TextStyle(fontSize: context.letra(Letra.detalle)),
+          ),
         ),
         FilledButton.icon(
           onPressed: _resultado == null
               ? null
               : () => Navigator.of(context).pop(_resultado),
           icon: const Icon(Icons.alt_route_rounded),
-          label: const Text('Activar', style: TextStyle(fontSize: 17)),
+          label: Text(
+            'Activar',
+            style: TextStyle(fontSize: context.letra(Letra.detalle)),
+          ),
         ),
       ],
     );

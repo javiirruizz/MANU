@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../core/tamanos.dart';
 
 import '../../core/app_theme.dart';
 import '../../models/ajustes_motricidad.dart';
@@ -121,7 +122,10 @@ class _AjustesMotricidadDialogState extends State<_AjustesMotricidadDialog> {
       actions: [
         FilledButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cerrar', style: TextStyle(fontSize: 18)),
+          child: Text(
+            'Cerrar',
+            style: TextStyle(fontSize: context.letra(Letra.detalle)),
+          ),
         ),
       ],
     );
@@ -156,7 +160,7 @@ class _Grupo<T> extends StatelessWidget {
           Text(
             titulo,
             style: TextStyle(
-              fontSize: 19,
+              fontSize: context.letra(Letra.detalle),
               fontWeight: FontWeight.w800,
               color: p.textDark,
             ),
@@ -192,7 +196,10 @@ class _Ayuda extends StatelessWidget {
       padding: const EdgeInsets.only(top: 2),
       child: Text(
         texto,
-        style: TextStyle(fontSize: 15, color: context.palette.textSoft),
+        style: TextStyle(
+          fontSize: context.letra(Letra.detalle),
+          color: context.palette.textSoft,
+        ),
       ),
     );
   }
@@ -246,7 +253,7 @@ class _OpcionAjuste extends StatelessWidget {
                 Text(
                   texto,
                   style: TextStyle(
-                    fontSize: 17,
+                    fontSize: context.letra(Letra.detalle),
                     fontWeight: FontWeight.w700,
                     color: elegida ? Colors.white : p.textDark,
                   ),

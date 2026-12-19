@@ -37,7 +37,8 @@ class _MenuSectionState extends State<MenuSection> {
   late final Stream<Menu?> _hoy = _repo.watchMenuDeHoy(widget.comedorId);
   AudioService? _audioOwned;
 
-  AudioService get _audio => widget.audioService ?? (_audioOwned ??= AudioService());
+  AudioService get _audio =>
+      widget.audioService ?? (_audioOwned ??= AudioService());
 
   @override
   void dispose() {
@@ -474,8 +475,11 @@ class _MenuSemanaDialog extends StatelessWidget {
                             child: _DiaSemana(
                               diaSemana: d,
                               inicial: _iniciales[d - 1],
-                              diaNumero:
-                                  DateTime(lunes.year, lunes.month, lunes.day + d - 1).day,
+                              diaNumero: DateTime(
+                                lunes.year,
+                                lunes.month,
+                                lunes.day + d - 1,
+                              ).day,
                               titulo:
                                   '${_nombresDias[d - 1]} ${DateTime(lunes.year, lunes.month, lunes.day + d - 1).day}',
                               esHoy: d == hoy.weekday,
@@ -533,8 +537,9 @@ class _CategoriaColumna extends StatelessWidget {
             child: LayoutBuilder(
               builder: (context, c) {
                 final lado = soloPicto
-                    ? math.min(c.maxWidth - 12, c.maxHeight - 12)
-                        .clamp(32.0, context.medida(96))
+                    ? math
+                          .min(c.maxWidth - 12, c.maxHeight - 12)
+                          .clamp(32.0, context.medida(96))
                     : (c.maxHeight - 26).clamp(28.0, context.medida(76));
                 return Column(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -746,7 +751,8 @@ class _DiaSemana extends StatelessWidget {
               onTap: onLeer,
               child: LayoutBuilder(
                 builder: (context, c) {
-                  final lado = math.min(c.maxWidth - 10, c.maxHeight - 10)
+                  final lado = math
+                      .min(c.maxWidth - 10, c.maxHeight - 10)
                       .clamp(28.0, context.medida(115));
                   return Center(child: imagen(lado));
                 },

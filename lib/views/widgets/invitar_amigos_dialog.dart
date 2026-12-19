@@ -93,7 +93,7 @@ class _InvitarAmigosPageState extends State<InvitarAmigosPage> {
                 style: TextStyle(
                   color: p.primary,
                   fontWeight: FontWeight.w800,
-                  fontSize: 26,
+                  fontSize: context.letra(Letra.destacado),
                 ),
               ),
       ),
@@ -213,7 +213,9 @@ class _InvitarAmigosPageState extends State<InvitarAmigosPage> {
                             child: OutlinedButton(
                               onPressed: () => Navigator.of(context).pop(),
                               style: OutlinedButton.styleFrom(
-                                minimumSize: Size.fromHeight(context.medida(64)),
+                                minimumSize: Size.fromHeight(
+                                  context.medida(64),
+                                ),
                               ),
                               child: const Icon(Icons.close_rounded, size: 34),
                             ),

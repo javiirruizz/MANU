@@ -1,5 +1,6 @@
 import 'dart:async';
 import '../widgets/formulario_tarea.dart';
+import '../../core/tamanos.dart';
 
 import 'package:material_ui/material_ui.dart';
 
@@ -215,12 +216,7 @@ class _SeguimientoPageState extends State<SeguimientoPage> {
 
     if (widget.incrustado) return contenido;
     return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          'Panel de seguimiento',
-          style: TextStyle(color: p.primary, fontWeight: FontWeight.w800),
-        ),
-      ),
+      appBar: AppBar(title: Text('Panel de seguimiento', style: null)),
       body: SafeArea(child: contenido),
     );
   }
@@ -258,7 +254,7 @@ class _SeguimientoPageState extends State<SeguimientoPage> {
                       child: Text(
                         a.nombre,
                         style: TextStyle(
-                          fontSize: 19,
+                          fontSize: context.letra(Letra.detalle),
                           fontWeight: FontWeight.w700,
                           color: p.textDark,
                         ),
@@ -295,7 +291,7 @@ class _SeguimientoPageState extends State<SeguimientoPage> {
               _textoSemana,
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 19,
+                fontSize: context.letra(Letra.detalle),
                 fontWeight: FontWeight.w800,
                 color: p.textDark,
               ),
@@ -445,7 +441,7 @@ class _SeguimientoPageState extends State<SeguimientoPage> {
             child: Text(
               alumno.nombre,
               style: TextStyle(
-                fontSize: 30,
+                fontSize: context.letra(Letra.destacado),
                 fontWeight: FontWeight.w800,
                 color: p.textDark,
               ),
@@ -478,7 +474,12 @@ class _SeguimientoPageState extends State<SeguimientoPage> {
         color: p.surface,
         borderRadius: BorderRadius.circular(16),
       ),
-      child: ListView(children: [...cabecera, ...hijos]),
+      child: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [...cabecera, ...hijos],
+        ),
+      ),
     );
 
     if (_cargandoHistorial) {
@@ -491,7 +492,12 @@ class _SeguimientoPageState extends State<SeguimientoPage> {
     }
     if (_error != null) {
       return caja([
-        Center(child: Text(_error!, style: const TextStyle(fontSize: 18))),
+        Center(
+          child: Text(
+            _error!,
+            style: TextStyle(fontSize: context.letra(Letra.detalle)),
+          ),
+        ),
       ]);
     }
 
@@ -582,7 +588,7 @@ class _SeguimientoPageState extends State<SeguimientoPage> {
                 child: Text(
                   texto,
                   style: TextStyle(
-                    fontSize: 17,
+                    fontSize: context.letra(Letra.detalle),
                     fontWeight: FontWeight.w600,
                     color: p.textDark,
                   ),
@@ -596,7 +602,7 @@ class _SeguimientoPageState extends State<SeguimientoPage> {
       Text(
         'Emociones registradas',
         style: TextStyle(
-          fontSize: 22,
+          fontSize: context.letra(Letra.normal),
           fontWeight: FontWeight.w800,
           color: p.textDark,
         ),
@@ -605,7 +611,10 @@ class _SeguimientoPageState extends State<SeguimientoPage> {
       if (conteo.isEmpty)
         Text(
           'Esta semana todavía no ha registrado ninguna emoción.',
-          style: TextStyle(fontSize: 17, color: p.textSoft),
+          style: TextStyle(
+            fontSize: context.letra(Letra.detalle),
+            color: p.textSoft,
+          ),
         )
       else
         Wrap(
@@ -627,7 +636,7 @@ class _SeguimientoPageState extends State<SeguimientoPage> {
                     Text(
                       '${ValoracionTarea.etiquetaEmocion(e.key)}  ×${e.value}',
                       style: TextStyle(
-                        fontSize: 18,
+                        fontSize: context.letra(Letra.detalle),
                         fontWeight: FontWeight.w800,
                         color: p.textDark,
                       ),
@@ -641,7 +650,7 @@ class _SeguimientoPageState extends State<SeguimientoPage> {
       Text(
         'Tareas de la semana',
         style: TextStyle(
-          fontSize: 22,
+          fontSize: context.letra(Letra.normal),
           fontWeight: FontWeight.w800,
           color: p.textDark,
         ),
@@ -650,7 +659,10 @@ class _SeguimientoPageState extends State<SeguimientoPage> {
       if (_historial.isEmpty)
         Text(
           'No tiene tareas esta semana.',
-          style: TextStyle(fontSize: 17, color: p.textSoft),
+          style: TextStyle(
+            fontSize: context.letra(Letra.detalle),
+            color: p.textSoft,
+          ),
         ),
       ..._filasHistorial(p, alumno.id),
     ]);
@@ -709,7 +721,7 @@ class _SeguimientoPageState extends State<SeguimientoPage> {
                 Text(
                   '${_dias[d.weekday - 1]} ${d.day}/$mes',
                   style: TextStyle(
-                    fontSize: 18,
+                    fontSize: context.letra(Letra.detalle),
                     fontWeight: FontWeight.w800,
                     color: p.primary,
                   ),
@@ -760,7 +772,7 @@ class _ValoracionDiaChip extends StatelessWidget {
           Text(
             'Día: ${v.emocionEtiqueta}',
             style: TextStyle(
-              fontSize: 15,
+              fontSize: context.letra(Letra.detalle),
               fontWeight: FontWeight.w800,
               color: p.textDark,
             ),
@@ -793,6 +805,8 @@ class _Dato extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // El color oscurecido lo justo para leerse bien sobre su fondo
+    final texto = AppTheme.colorLegible(color, [fondo]);
     return Expanded(
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 14),
@@ -805,17 +819,17 @@ class _Dato extends StatelessWidget {
             Text(
               valor,
               style: TextStyle(
-                fontSize: 38,
+                fontSize: context.letra(Letra.titulo),
                 fontWeight: FontWeight.w800,
-                color: color,
+                color: texto,
               ),
             ),
             Text(
               etiqueta,
               style: TextStyle(
-                fontSize: 16,
+                fontSize: context.letra(Letra.detalle),
                 fontWeight: FontWeight.w700,
-                color: color,
+                color: texto,
               ),
             ),
           ],
@@ -871,14 +885,17 @@ class _FilaTarea extends StatelessWidget {
                 Text(
                   tarea.nombre,
                   style: TextStyle(
-                    fontSize: 19,
+                    fontSize: context.letra(Letra.detalle),
                     fontWeight: FontWeight.w800,
                     color: p.textDark,
                   ),
                 ),
                 Text(
                   '${_h(tarea.horaInicio)} - ${_h(tarea.horaFinal)}',
-                  style: TextStyle(fontSize: 15, color: p.textSoft),
+                  style: TextStyle(
+                    fontSize: context.letra(Letra.detalle),
+                    color: p.textSoft,
+                  ),
                 ),
                 const SizedBox(height: 4),
                 Wrap(
@@ -935,7 +952,7 @@ class _FilaTarea extends StatelessWidget {
                   Text(
                     v.emocionEtiqueta,
                     style: TextStyle(
-                      fontSize: 16,
+                      fontSize: context.letra(Letra.detalle),
                       fontWeight: FontWeight.w800,
                       color: p.textDark,
                     ),
@@ -973,7 +990,7 @@ class _FilaTarea extends StatelessWidget {
                 Text(
                   hecha ? 'Hecha' : 'Pendiente',
                   style: TextStyle(
-                    fontSize: 16,
+                    fontSize: context.letra(Letra.detalle),
                     fontWeight: FontWeight.w800,
                     color: hecha ? p.greenDark : p.orange,
                   ),
@@ -1000,6 +1017,11 @@ class _Etiqueta extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final fondo = Color.alphaBlend(
+      color.withValues(alpha: 0.1),
+      context.palette.surface,
+    );
+    final colorTexto = AppTheme.colorLegible(color, [fondo]);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
@@ -1011,12 +1033,15 @@ class _Etiqueta extends StatelessWidget {
         children: [
           Icon(icono, size: 16, color: color),
           const SizedBox(width: 4),
-          Text(
-            texto,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w800,
-              color: color,
+          Flexible(
+            child: Text(
+              texto,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: context.letra(Letra.detalle),
+                fontWeight: FontWeight.w800,
+                color: colorTexto,
+              ),
             ),
           ),
         ],

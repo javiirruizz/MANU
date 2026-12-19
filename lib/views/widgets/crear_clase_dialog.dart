@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../core/tamanos.dart';
 
 import '../../core/app_colors.dart';
 import '../../core/app_theme.dart';
@@ -150,21 +151,24 @@ class _CrearClaseDialogState extends State<CrearClaseDialog> {
             child: Icon(Icons.school_outlined, color: p.primary, size: 26),
           ),
           const SizedBox(width: 12),
-          const Expanded(
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   'Crear y Gestionar Clases',
                   style: TextStyle(
-                    fontSize: 18,
+                    fontSize: context.letra(Letra.detalle),
                     fontWeight: FontWeight.bold,
                     color: AppColors.textDark,
                   ),
                 ),
                 Text(
                   'Crea nuevas clases o aulas y consulta las existentes',
-                  style: TextStyle(fontSize: 13, color: AppColors.textSoft),
+                  style: TextStyle(
+                    fontSize: context.letra(Letra.detalle),
+                    color: AppColors.textSoft,
+                  ),
                 ),
               ],
             ),
@@ -202,10 +206,10 @@ class _CrearClaseDialogState extends State<CrearClaseDialog> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         'Nueva Clase',
                         style: TextStyle(
-                          fontSize: 16,
+                          fontSize: context.letra(Letra.detalle),
                           fontWeight: FontWeight.bold,
                           color: AppColors.textDark,
                         ),
@@ -252,10 +256,10 @@ class _CrearClaseDialogState extends State<CrearClaseDialog> {
                           color: AppColors.textDark,
                         ),
                       ),
-                      const Text(
+                      Text(
                         'Solo para clases: los alumnos no pueden ponérselo de avatar.',
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: context.letra(Letra.detalle),
                           color: AppColors.textSoft,
                         ),
                       ),
@@ -272,7 +276,9 @@ class _CrearClaseDialogState extends State<CrearClaseDialog> {
                               child: ChoiceChip(
                                 label: Text(
                                   a.dibujo,
-                                  style: const TextStyle(fontSize: 22),
+                                  style: TextStyle(
+                                    fontSize: context.letra(Letra.normal),
+                                  ),
                                 ),
                                 selected: _animal == a.id,
                                 selectedColor: a.fondo,
@@ -332,11 +338,11 @@ class _CrearClaseDialogState extends State<CrearClaseDialog> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Flexible(
+                            Flexible(
                               child: Text(
                                 'Clases registradas',
                                 style: TextStyle(
-                                  fontSize: 16,
+                                  fontSize: context.letra(Letra.detalle),
                                   fontWeight: FontWeight.bold,
                                   color: AppColors.textDark,
                                 ),
@@ -354,7 +360,7 @@ class _CrearClaseDialogState extends State<CrearClaseDialog> {
                               child: Text(
                                 '${clases.length} clase(s)',
                                 style: TextStyle(
-                                  fontSize: 12,
+                                  fontSize: context.letra(Letra.detalle),
                                   fontWeight: FontWeight.bold,
                                   color: p.primary,
                                 ),
@@ -369,7 +375,7 @@ class _CrearClaseDialogState extends State<CrearClaseDialog> {
                               ? 'Todos los alumnos tienen clase.'
                               : 'Alumnos sin clase: $sinClase de ${alumnos.length}',
                           style: TextStyle(
-                            fontSize: 13,
+                            fontSize: context.letra(Letra.detalle),
                             fontWeight: FontWeight.w700,
                             color: sinClase == 0
                                 ? AppColors.green
@@ -389,11 +395,13 @@ class _CrearClaseDialogState extends State<CrearClaseDialog> {
                                         color: p.primary.withValues(alpha: 0.4),
                                       ),
                                       const SizedBox(height: 8),
-                                      const Text(
+                                      Text(
                                         'No hay clases creadas todavía.',
                                         style: TextStyle(
                                           color: AppColors.textSoft,
-                                          fontSize: 13,
+                                          fontSize: context.letra(
+                                            Letra.detalle,
+                                          ),
                                         ),
                                       ),
                                     ],
@@ -423,8 +431,10 @@ class _CrearClaseDialogState extends State<CrearClaseDialog> {
                                           child: animal != null
                                               ? Text(
                                                   animal.dibujo,
-                                                  style: const TextStyle(
-                                                    fontSize: 20,
+                                                  style: TextStyle(
+                                                    fontSize: context.letra(
+                                                      Letra.normal,
+                                                    ),
                                                   ),
                                                 )
                                               : Icon(

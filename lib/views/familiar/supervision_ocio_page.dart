@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import '../../core/tamanos.dart';
 
 import '../../core/app_theme.dart';
 import '../../data/tarea_repository.dart';
@@ -166,7 +167,7 @@ class _SupervisionOcioPageState extends State<SupervisionOcioPage> {
               'Vista de solo lectura: puedes consultar la red de amigos aprobados '
               'y sus experiencias de ocio sin alterar la agenda del alumno.',
               style: TextStyle(
-                fontSize: 15,
+                fontSize: context.letra(Letra.detalle),
                 fontWeight: FontWeight.w700,
                 color: p.primary,
               ),
@@ -191,7 +192,7 @@ class _SupervisionOcioPageState extends State<SupervisionOcioPage> {
           Text(
             'Alumno:',
             style: TextStyle(
-              fontSize: 18,
+              fontSize: context.letra(Letra.detalle),
               fontWeight: FontWeight.w800,
               color: p.textDark,
             ),
@@ -202,7 +203,7 @@ class _SupervisionOcioPageState extends State<SupervisionOcioPage> {
                 ? Text(
                     _alumnosAsignados.first.nombre,
                     style: TextStyle(
-                      fontSize: 21,
+                      fontSize: context.letra(Letra.normal),
                       fontWeight: FontWeight.w800,
                       color: p.primary,
                     ),
@@ -212,7 +213,7 @@ class _SupervisionOcioPageState extends State<SupervisionOcioPage> {
                     isExpanded: true,
                     underline: const SizedBox(),
                     style: TextStyle(
-                      fontSize: 20,
+                      fontSize: context.letra(Letra.normal),
                       fontWeight: FontWeight.w800,
                       color: p.primary,
                     ),
@@ -263,14 +264,17 @@ class _SupervisionOcioPageState extends State<SupervisionOcioPage> {
                     Text(
                       'Red de amigos aprobados',
                       style: TextStyle(
-                        fontSize: 20,
+                        fontSize: context.letra(Letra.normal),
                         fontWeight: FontWeight.w800,
                         color: p.textDark,
                       ),
                     ),
                     Text(
                       'Compañeros autorizados en su círculo de confianza',
-                      style: TextStyle(fontSize: 14, color: p.textSoft),
+                      style: TextStyle(
+                        fontSize: context.letra(Letra.detalle),
+                        color: p.textSoft,
+                      ),
                     ),
                   ],
                 ),
@@ -287,7 +291,7 @@ class _SupervisionOcioPageState extends State<SupervisionOcioPage> {
                 child: Text(
                   '${amigos.length}',
                   style: TextStyle(
-                    fontSize: 16,
+                    fontSize: context.letra(Letra.detalle),
                     fontWeight: FontWeight.w800,
                     color: p.greenDark,
                   ),
@@ -315,7 +319,10 @@ class _SupervisionOcioPageState extends State<SupervisionOcioPage> {
                   Expanded(
                     child: Text(
                       'Este alumno aún no tiene amigos aprobados en su lista.',
-                      style: TextStyle(fontSize: 16, color: p.textSoft),
+                      style: TextStyle(
+                        fontSize: context.letra(Letra.detalle),
+                        color: p.textSoft,
+                      ),
                     ),
                   ),
                 ],
@@ -352,7 +359,7 @@ class _SupervisionOcioPageState extends State<SupervisionOcioPage> {
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
-                                    fontSize: 17,
+                                    fontSize: context.letra(Letra.detalle),
                                     fontWeight: FontWeight.w800,
                                     color: p.textDark,
                                   ),
@@ -363,7 +370,7 @@ class _SupervisionOcioPageState extends State<SupervisionOcioPage> {
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
-                                      fontSize: 14,
+                                      fontSize: context.letra(Letra.detalle),
                                       color: p.textSoft,
                                     ),
                                   ),
@@ -379,7 +386,7 @@ class _SupervisionOcioPageState extends State<SupervisionOcioPage> {
                                     Text(
                                       'Amigo aprobado',
                                       style: TextStyle(
-                                        fontSize: 12,
+                                        fontSize: context.letra(Letra.detalle),
                                         fontWeight: FontWeight.w700,
                                         color: p.greenDark,
                                       ),
@@ -416,7 +423,7 @@ class _SupervisionOcioPageState extends State<SupervisionOcioPage> {
             Text(
               'Sin valoración emocional registrada',
               style: TextStyle(
-                fontSize: 14,
+                fontSize: context.letra(Letra.detalle),
                 fontStyle: FontStyle.italic,
                 color: p.textSoft,
               ),
@@ -439,7 +446,10 @@ class _SupervisionOcioPageState extends State<SupervisionOcioPage> {
       ),
       child: Row(
         children: [
-          Text(estilo.emoji, style: const TextStyle(fontSize: 22)),
+          Text(
+            estilo.emoji,
+            style: TextStyle(fontSize: context.letra(Letra.normal)),
+          ),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
@@ -448,7 +458,7 @@ class _SupervisionOcioPageState extends State<SupervisionOcioPage> {
                 Text(
                   'Se sintió: ${val.emocionEtiqueta}',
                   style: TextStyle(
-                    fontSize: 15,
+                    fontSize: context.letra(Letra.detalle),
                     fontWeight: FontWeight.w800,
                     color: estilo.color,
                   ),
@@ -457,7 +467,7 @@ class _SupervisionOcioPageState extends State<SupervisionOcioPage> {
                   Text(
                     'Conviene conversar con calma sobre cómo fue esta actividad.',
                     style: TextStyle(
-                      fontSize: 13,
+                      fontSize: context.letra(Letra.detalle),
                       fontWeight: FontWeight.w600,
                       color: p.textDark,
                     ),
@@ -527,10 +537,10 @@ class _SupervisionOcioPageState extends State<SupervisionOcioPage> {
                           ),
                           child: Text(
                             '${_formatearFecha(t.fecha)} · ${Tarea.hhmm(t.horaInicio)} - ${Tarea.hhmm(t.horaFinal)}',
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: Colors.white,
                               fontWeight: FontWeight.w800,
-                              fontSize: 13,
+                              fontSize: context.letra(Letra.detalle),
                             ),
                           ),
                         ),
@@ -548,7 +558,7 @@ class _SupervisionOcioPageState extends State<SupervisionOcioPage> {
                                 ? 'Participó / Completada'
                                 : 'Programada',
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: context.letra(Letra.detalle),
                               fontWeight: FontWeight.w800,
                               color: completada ? p.greenDark : p.orange,
                             ),
@@ -560,7 +570,7 @@ class _SupervisionOcioPageState extends State<SupervisionOcioPage> {
                     Text(
                       t.nombre,
                       style: TextStyle(
-                        fontSize: 19,
+                        fontSize: context.letra(Letra.detalle),
                         fontWeight: FontWeight.w800,
                         color: p.textDark,
                       ),
@@ -570,7 +580,10 @@ class _SupervisionOcioPageState extends State<SupervisionOcioPage> {
                         padding: const EdgeInsets.only(top: 4),
                         child: Text(
                           t.descripcion,
-                          style: TextStyle(fontSize: 15, color: p.textSoft),
+                          style: TextStyle(
+                            fontSize: context.letra(Letra.detalle),
+                            color: p.textSoft,
+                          ),
                         ),
                       ),
                   ],
@@ -605,7 +618,7 @@ class _SupervisionOcioPageState extends State<SupervisionOcioPage> {
                   'No tienes ningún alumno asignado a tu cuenta.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    fontSize: 22,
+                    fontSize: context.letra(Letra.normal),
                     fontWeight: FontWeight.w800,
                     color: p.textDark,
                   ),
@@ -614,7 +627,10 @@ class _SupervisionOcioPageState extends State<SupervisionOcioPage> {
                 Text(
                   'Contacta con la administración del colegio para que vinculen tu cuenta con el estudiante.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 17, color: p.textSoft),
+                  style: TextStyle(
+                    fontSize: context.letra(Letra.detalle),
+                    color: p.textSoft,
+                  ),
                 ),
               ],
             ),
@@ -630,12 +646,7 @@ class _SupervisionOcioPageState extends State<SupervisionOcioPage> {
 
     return Scaffold(
       backgroundColor: p.background,
-      appBar: AppBar(
-        title: Text(
-          'Supervisión de Ocio',
-          style: TextStyle(color: p.primary, fontWeight: FontWeight.w800),
-        ),
-      ),
+      appBar: AppBar(title: Text('Supervisión de Ocio', style: null)),
       body: SafeArea(
         child: _cargando
             ? Center(child: CircularProgressIndicator(color: p.primary))
@@ -680,7 +691,7 @@ class _SupervisionOcioPageState extends State<SupervisionOcioPage> {
                                 child: Text(
                                   'Planes de ocio y emociones',
                                   style: TextStyle(
-                                    fontSize: 20,
+                                    fontSize: context.letra(Letra.normal),
                                     fontWeight: FontWeight.w800,
                                     color: p.textDark,
                                   ),
@@ -733,7 +744,7 @@ class _SupervisionOcioPageState extends State<SupervisionOcioPage> {
                                         : 'No hay actividades recientes registradas.',
                                     textAlign: TextAlign.center,
                                     style: TextStyle(
-                                      fontSize: 17,
+                                      fontSize: context.letra(Letra.detalle),
                                       color: p.textSoft,
                                     ),
                                   ),

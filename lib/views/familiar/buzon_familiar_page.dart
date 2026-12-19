@@ -2,6 +2,7 @@ import 'package:provider/provider.dart';
 import 'package:material_ui/material_ui.dart';
 import '../widgets/menu_mensual_dialog.dart';
 import '../../viewmodels/auth_view_model.dart';
+import '../../core/tamanos.dart';
 
 import '../../core/app_theme.dart';
 import '../../data/notificacion_repository.dart';
@@ -79,12 +80,7 @@ class _BuzonFamiliarPageState extends State<BuzonFamiliarPage> {
 
     return Scaffold(
       backgroundColor: p.background,
-      appBar: AppBar(
-        title: Text(
-          'Buzón de avisos',
-          style: TextStyle(color: p.primary, fontWeight: FontWeight.w800),
-        ),
-      ),
+      appBar: AppBar(title: Text('Buzón de avisos', style: null)),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -96,7 +92,10 @@ class _BuzonFamiliarPageState extends State<BuzonFamiliarPage> {
                   return Center(
                     child: Text(
                       'No se pudieron cargar los avisos.',
-                      style: TextStyle(fontSize: 18, color: p.textSoft),
+                      style: TextStyle(
+                        fontSize: context.letra(Letra.detalle),
+                        color: p.textSoft,
+                      ),
                     ),
                   );
                 }
@@ -124,7 +123,7 @@ class _BuzonFamiliarPageState extends State<BuzonFamiliarPage> {
                             'No tienes avisos en tu buzón.',
                             textAlign: TextAlign.center,
                             style: TextStyle(
-                              fontSize: 20,
+                              fontSize: context.letra(Letra.normal),
                               fontWeight: FontWeight.w700,
                               color: p.textSoft,
                             ),
@@ -231,7 +230,9 @@ class _BuzonFamiliarPageState extends State<BuzonFamiliarPage> {
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
                                             style: TextStyle(
-                                              fontSize: 19,
+                                              fontSize: context.letra(
+                                                Letra.detalle,
+                                              ),
                                               fontWeight: destacado
                                                   ? FontWeight.w800
                                                   : FontWeight.w700,
@@ -254,7 +255,9 @@ class _BuzonFamiliarPageState extends State<BuzonFamiliarPage> {
                                           child: Text(
                                             textoEstado,
                                             style: TextStyle(
-                                              fontSize: 13,
+                                              fontSize: context.letra(
+                                                Letra.detalle,
+                                              ),
                                               fontWeight: FontWeight.w800,
                                               color: colorBadgeText,
                                             ),
@@ -268,7 +271,9 @@ class _BuzonFamiliarPageState extends State<BuzonFamiliarPage> {
                                       Text(
                                         'Alumno: ${n.alumnoObjetivoNombre}',
                                         style: TextStyle(
-                                          fontSize: 14,
+                                          fontSize: context.letra(
+                                            Letra.detalle,
+                                          ),
                                           fontWeight: FontWeight.w700,
                                           color: p.primary,
                                         ),
@@ -281,7 +286,9 @@ class _BuzonFamiliarPageState extends State<BuzonFamiliarPage> {
                                         maxLines: 2,
                                         overflow: TextOverflow.ellipsis,
                                         style: TextStyle(
-                                          fontSize: 16,
+                                          fontSize: context.letra(
+                                            Letra.detalle,
+                                          ),
                                           color: p.textDark,
                                         ),
                                       ),
@@ -306,7 +313,9 @@ class _BuzonFamiliarPageState extends State<BuzonFamiliarPage> {
                                             '${n.emisorNombre ?? 'Administración'} · ${_formatearFechaHora(n.fecha)}',
                                             overflow: TextOverflow.ellipsis,
                                             style: TextStyle(
-                                              fontSize: 14,
+                                              fontSize: context.letra(
+                                                Letra.detalle,
+                                              ),
                                               color: p.textSoft,
                                             ),
                                           ),
@@ -516,7 +525,7 @@ class _DetalleAvisoFamiliarState extends State<_DetalleAvisoFamiliar> {
             child: Text(
               widget.noti.titulo,
               style: TextStyle(
-                fontSize: 22,
+                fontSize: context.letra(Letra.normal),
                 fontWeight: FontWeight.w800,
                 color: p.textDark,
               ),
@@ -551,14 +560,17 @@ class _DetalleAvisoFamiliarState extends State<_DetalleAvisoFamiliar> {
                               widget.noti.emisorNombre ??
                               'Administración',
                           style: TextStyle(
-                            fontSize: 16,
+                            fontSize: context.letra(Letra.detalle),
                             fontWeight: FontWeight.w700,
                             color: p.textDark,
                           ),
                         ),
                         Text(
                           widget.fechaFormateada,
-                          style: TextStyle(fontSize: 14, color: p.textSoft),
+                          style: TextStyle(
+                            fontSize: context.letra(Letra.detalle),
+                            color: p.textSoft,
+                          ),
                         ),
                       ],
                     ),
@@ -596,7 +608,7 @@ class _DetalleAvisoFamiliarState extends State<_DetalleAvisoFamiliar> {
                             Text(
                               'Estado de la actividad: ${_estado.etiqueta}',
                               style: TextStyle(
-                                fontSize: 16,
+                                fontSize: context.letra(Letra.detalle),
                                 fontWeight: FontWeight.w800,
                                 color: colorEstadoText,
                               ),
@@ -605,7 +617,7 @@ class _DetalleAvisoFamiliarState extends State<_DetalleAvisoFamiliar> {
                               Text(
                                 'Alumno: ${widget.noti.alumnoObjetivoNombre}',
                                 style: TextStyle(
-                                  fontSize: 14,
+                                  fontSize: context.letra(Letra.detalle),
                                   fontWeight: FontWeight.w600,
                                   color: p.textDark,
                                 ),
@@ -614,7 +626,7 @@ class _DetalleAvisoFamiliarState extends State<_DetalleAvisoFamiliar> {
                               Text(
                                 'Horario: ${_tarea!.tramoHorario}${_tarea!.aulaId.isNotEmpty ? ' · ${_tarea!.aulaId}' : ''}',
                                 style: TextStyle(
-                                  fontSize: 14,
+                                  fontSize: context.letra(Letra.detalle),
                                   color: p.textDark,
                                 ),
                               ),
@@ -638,7 +650,7 @@ class _DetalleAvisoFamiliarState extends State<_DetalleAvisoFamiliar> {
                       ? 'Sin contenido adicional.'
                       : widget.noti.mensaje,
                   style: TextStyle(
-                    fontSize: 17,
+                    fontSize: context.letra(Letra.detalle),
                     height: 1.4,
                     color: p.textDark,
                   ),
@@ -652,16 +664,22 @@ class _DetalleAvisoFamiliarState extends State<_DetalleAvisoFamiliar> {
         if (puedeAutorizar) ...[
           TextButton(
             onPressed: _procesando ? null : () => Navigator.of(context).pop(),
-            child: const Text('Cerrar', style: TextStyle(fontSize: 16)),
+            child: Text(
+              'Cerrar',
+              style: TextStyle(fontSize: context.letra(Letra.detalle)),
+            ),
           ),
           OutlinedButton.icon(
             onPressed: _procesando
                 ? null
                 : () => _responder(EstadoAutorizacion.denegado),
             icon: const Icon(Icons.close),
-            label: const Text(
+            label: Text(
               'No autorizar',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+              style: TextStyle(
+                fontSize: context.letra(Letra.detalle),
+                fontWeight: FontWeight.w700,
+              ),
             ),
             style: OutlinedButton.styleFrom(
               foregroundColor: Colors.red.shade700,
@@ -685,9 +703,12 @@ class _DetalleAvisoFamiliarState extends State<_DetalleAvisoFamiliar> {
                     ),
                   )
                 : const Icon(Icons.check_circle_outline),
-            label: const Text(
+            label: Text(
               'Autorizar',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+              style: TextStyle(
+                fontSize: context.letra(Letra.detalle),
+                fontWeight: FontWeight.w800,
+              ),
             ),
             style: FilledButton.styleFrom(
               backgroundColor: p.greenDark,
@@ -707,9 +728,12 @@ class _DetalleAvisoFamiliarState extends State<_DetalleAvisoFamiliar> {
                 borderRadius: BorderRadius.circular(14),
               ),
             ),
-            child: const Text(
+            child: Text(
               'Cerrar',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+              style: TextStyle(
+                fontSize: context.letra(Letra.detalle),
+                fontWeight: FontWeight.w800,
+              ),
             ),
           ),
       ],

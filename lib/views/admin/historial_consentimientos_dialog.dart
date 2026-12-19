@@ -5,7 +5,11 @@ import '../../models/cambio_consentimiento.dart';
 
 /// HU 46: últimos cambios de consentimientos (quién, qué y cuándo).
 class HistorialConsentimientosDialog extends StatelessWidget {
-  const HistorialConsentimientosDialog({super.key, required this.repositorio, this.nombres = const {}});
+  const HistorialConsentimientosDialog({
+    super.key,
+    required this.repositorio,
+    this.nombres = const {},
+  });
 
   final ConsentimientoRepository repositorio;
 
@@ -41,8 +45,12 @@ class HistorialConsentimientosDialog extends StatelessWidget {
                 final c = cambios[i];
                 return ListTile(
                   leading: Icon(c.concedido ? Icons.check_circle : Icons.block),
-                  title: Text('${c.tipo.nombre}: ${c.concedido ? 'concedido' : 'revocado'}'),
-                  subtitle: Text('${nombres[c.alumnoId] ?? c.alumnoId} · por ${c.porNombre} · ${_fecha(c.fecha)}'),
+                  title: Text(
+                    '${c.tipo.nombre}: ${c.concedido ? 'concedido' : 'revocado'}',
+                  ),
+                  subtitle: Text(
+                    '${nombres[c.alumnoId] ?? c.alumnoId} · por ${c.porNombre} · ${_fecha(c.fecha)}',
+                  ),
                 );
               },
             );
@@ -50,7 +58,10 @@ class HistorialConsentimientosDialog extends StatelessWidget {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cerrar')),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cerrar'),
+        ),
       ],
     );
   }

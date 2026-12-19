@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import '../../core/tamanos.dart';
 
 import '../../core/app_theme.dart';
 import '../../data/asistencia_repository.dart';
@@ -83,10 +84,10 @@ class _TarjetaPasarListaState extends State<TarjetaPasarLista> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
+                          Text(
                             'Te toca pasar lista',
                             style: TextStyle(
-                              fontSize: 24,
+                              fontSize: context.letra(Letra.normal),
                               fontWeight: FontWeight.w800,
                               color: Colors.white,
                             ),
@@ -94,8 +95,8 @@ class _TarjetaPasarListaState extends State<TarjetaPasarLista> {
                           const SizedBox(height: 4),
                           Text(
                             detalle,
-                            style: const TextStyle(
-                              fontSize: 18,
+                            style: TextStyle(
+                              fontSize: context.letra(Letra.detalle),
                               color: Colors.white70,
                             ),
                           ),

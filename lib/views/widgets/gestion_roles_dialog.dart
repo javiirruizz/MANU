@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../core/tamanos.dart';
 
 import '../../core/app_colors.dart';
 import '../../data/usuario_repository.dart';
@@ -92,21 +93,24 @@ class _GestionRolesDialogState extends State<GestionRolesDialog> {
                 ),
               ),
               const SizedBox(width: 12),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       'Control de Accesos: Roles y Permisos (HU 03)',
                       style: TextStyle(
-                        fontSize: 18,
+                        fontSize: context.letra(Letra.detalle),
                         fontWeight: FontWeight.bold,
                         color: AppColors.textDark,
                       ),
                     ),
                     Text(
                       'Gestión de perfiles de usuario y privacidad de la información',
-                      style: TextStyle(fontSize: 13, color: AppColors.textSoft),
+                      style: TextStyle(
+                        fontSize: context.letra(Letra.detalle),
+                        color: AppColors.textSoft,
+                      ),
                     ),
                   ],
                 ),
@@ -257,9 +261,11 @@ class _GestionRolesDialogState extends State<GestionRolesDialog> {
                                               children: [
                                                 Text(
                                                   u.nombre,
-                                                  style: const TextStyle(
+                                                  style: TextStyle(
                                                     fontWeight: FontWeight.bold,
-                                                    fontSize: 13,
+                                                    fontSize: context.letra(
+                                                      Letra.detalle,
+                                                    ),
                                                     color: AppColors.textDark,
                                                   ),
                                                   maxLines: 1,
@@ -347,7 +353,9 @@ class _GestionRolesDialogState extends State<GestionRolesDialog> {
                                       child: Text(
                                         _vm.mensajeError!,
                                         style: TextStyle(
-                                          fontSize: 12,
+                                          fontSize: context.letra(
+                                            Letra.detalle,
+                                          ),
                                           color: Colors.red.shade900,
                                           fontWeight: FontWeight.w600,
                                         ),
@@ -377,8 +385,10 @@ class _GestionRolesDialogState extends State<GestionRolesDialog> {
                                     Expanded(
                                       child: Text(
                                         _vm.mensajeExito!,
-                                        style: const TextStyle(
-                                          fontSize: 12,
+                                        style: TextStyle(
+                                          fontSize: context.letra(
+                                            Letra.detalle,
+                                          ),
                                           color: AppColors.greenDark,
                                           fontWeight: FontWeight.w600,
                                         ),
@@ -413,16 +423,20 @@ class _GestionRolesDialogState extends State<GestionRolesDialog> {
                                       children: [
                                         Text(
                                           uSel.nombre,
-                                          style: const TextStyle(
-                                            fontSize: 16,
+                                          style: TextStyle(
+                                            fontSize: context.letra(
+                                              Letra.detalle,
+                                            ),
                                             fontWeight: FontWeight.bold,
                                             color: AppColors.textDark,
                                           ),
                                         ),
                                         Text(
                                           'DNI: ${uSel.dni ?? '-'} | Teléfono: ${uSel.telefonoContacto ?? '-'}',
-                                          style: const TextStyle(
-                                            fontSize: 12,
+                                          style: TextStyle(
+                                            fontSize: context.letra(
+                                              Letra.detalle,
+                                            ),
                                             color: AppColors.textSoft,
                                           ),
                                         ),
@@ -468,7 +482,9 @@ class _GestionRolesDialogState extends State<GestionRolesDialog> {
                                                     style: TextStyle(
                                                       fontWeight:
                                                           FontWeight.bold,
-                                                      fontSize: 12,
+                                                      fontSize: context.letra(
+                                                        Letra.detalle,
+                                                      ),
                                                       color: _colorRol(r),
                                                     ),
                                                   ),
@@ -494,10 +510,10 @@ class _GestionRolesDialogState extends State<GestionRolesDialog> {
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                const Text(
+                                Text(
                                   'Permisos y control de acciones:',
                                   style: TextStyle(
-                                    fontSize: 14,
+                                    fontSize: context.letra(Letra.detalle),
                                     fontWeight: FontWeight.bold,
                                     color: AppColors.textDark,
                                   ),
@@ -515,9 +531,11 @@ class _GestionRolesDialogState extends State<GestionRolesDialog> {
                                   onPressed: () => _vm
                                       .restablecerPermisosPorDefecto(uSel.id),
                                   icon: const Icon(Icons.restore, size: 16),
-                                  label: const Text(
+                                  label: Text(
                                     'Restablecer por defecto',
-                                    style: TextStyle(fontSize: 12),
+                                    style: TextStyle(
+                                      fontSize: context.letra(Letra.detalle),
+                                    ),
                                   ),
                                 ),
                               ],
@@ -542,8 +560,8 @@ class _GestionRolesDialogState extends State<GestionRolesDialog> {
                                     ),
                                     title: Text(
                                       permiso.nombre,
-                                      style: const TextStyle(
-                                        fontSize: 13,
+                                      style: TextStyle(
+                                        fontSize: context.letra(Letra.detalle),
                                         fontWeight: FontWeight.w600,
                                         color: AppColors.textDark,
                                       ),

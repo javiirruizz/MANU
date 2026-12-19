@@ -138,7 +138,7 @@ class _ProponerAlternativaPageState extends State<ProponerAlternativaPage> {
           style: TextStyle(
             color: p.primary,
             fontWeight: FontWeight.w800,
-            fontSize: 26,
+            fontSize: context.letra(Letra.destacado),
           ),
         ),
       ),
@@ -242,11 +242,11 @@ class _ProponerAlternativaPageState extends State<ProponerAlternativaPage> {
                   ),
                 ],
               ),
-              ],
-            ),
+            ],
           ),
         ),
-      );
+      ),
+    );
   }
 
   Widget _buildSoloPictogramas(

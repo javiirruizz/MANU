@@ -242,7 +242,8 @@ class _RespuestaAvisoState extends State<_RespuestaAviso> {
         : (_esContrapropuesta
               ? Icons.swap_horiz_rounded
               : Icons.celebration_outlined);
-    final nombreEmisor = widget.emisor?.nombre ?? noti.emisorNombre ?? 'un amigo';
+    final nombreEmisor =
+        widget.emisor?.nombre ?? noti.emisorNombre ?? 'un amigo';
     final lectura = '$texto. Te lo envía $nombreEmisor.';
 
     // Sin scroll: si el contenido no cabe, se encoge lo justo
@@ -259,7 +260,7 @@ class _RespuestaAvisoState extends State<_RespuestaAviso> {
                 style: TextStyle(
                   color: p.primary,
                   fontWeight: FontWeight.w800,
-                  fontSize: 26,
+                  fontSize: context.letra(Letra.destacado),
                 ),
               ),
       ),
@@ -294,7 +295,7 @@ class _RespuestaAvisoState extends State<_RespuestaAviso> {
                             texto,
                             textAlign: TextAlign.center,
                             style: TextStyle(
-                              fontSize: 28,
+                              fontSize: context.letra(Letra.destacado),
                               fontWeight: FontWeight.w800,
                               color: p.textDark,
                             ),
@@ -308,7 +309,10 @@ class _RespuestaAvisoState extends State<_RespuestaAviso> {
                                   ? 'Tu plan: ${invitacion.tareaNombre}'
                                   : 'Tu plan: ${invitacion.tareaNombre} · ${invitacion.lugar}',
                               textAlign: TextAlign.center,
-                              style: TextStyle(fontSize: 20, color: p.textSoft),
+                              style: TextStyle(
+                                fontSize: context.letra(Letra.normal),
+                                color: p.textSoft,
+                              ),
                             ),
                           ],
                           const SizedBox(height: 12),
@@ -353,7 +357,7 @@ class _RespuestaAvisoState extends State<_RespuestaAviso> {
                               Text(
                                 noti.emisorNombre ?? '',
                                 style: TextStyle(
-                                  fontSize: 20,
+                                  fontSize: context.letra(Letra.normal),
                                   color: p.textSoft,
                                 ),
                               ),
@@ -377,8 +381,8 @@ class _RespuestaAvisoState extends State<_RespuestaAviso> {
                                             invitacion?.estaAceptada == true)
                                         ? Icons.check_circle_rounded
                                         : (invitacion?.estaContrapropuesta ==
-                                                      true &&
-                                                  !_esContrapropuesta)
+                                                  true &&
+                                              !_esContrapropuesta)
                                         ? Icons.hourglass_top_rounded
                                         : Icons.cancel_rounded,
                                     size: 52,
@@ -387,8 +391,8 @@ class _RespuestaAvisoState extends State<_RespuestaAviso> {
                                             invitacion?.estaAceptada == true)
                                         ? p.greenDark
                                         : (invitacion?.estaContrapropuesta ==
-                                                      true &&
-                                                  !_esContrapropuesta)
+                                                  true &&
+                                              !_esContrapropuesta)
                                         ? p.orange
                                         : p.textSoft,
                                   ),
@@ -427,7 +431,7 @@ class _RespuestaAvisoState extends State<_RespuestaAviso> {
                               contestado,
                               textAlign: TextAlign.center,
                               style: TextStyle(
-                                fontSize: 22,
+                                fontSize: context.letra(Letra.normal),
                                 fontWeight: FontWeight.w700,
                                 color: p.textSoft,
                               ),
@@ -450,7 +454,7 @@ class _RespuestaAvisoState extends State<_RespuestaAviso> {
                                 _error!,
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
-                                  fontSize: 19,
+                                  fontSize: context.letra(Letra.detalle),
                                   color: Colors.red.shade700,
                                 ),
                               ),
@@ -567,9 +571,11 @@ class _RespuestaAvisoState extends State<_RespuestaAviso> {
                                       Icons.volume_up_outlined,
                                       size: 28,
                                     ),
-                                    label: const Text(
+                                    label: Text(
                                       'Escuchar',
-                                      style: TextStyle(fontSize: 20),
+                                      style: TextStyle(
+                                        fontSize: context.letra(Letra.normal),
+                                      ),
                                     ),
                                     style: OutlinedButton.styleFrom(
                                       minimumSize: const Size.fromHeight(58),
@@ -594,10 +600,10 @@ class _RespuestaAvisoState extends State<_RespuestaAviso> {
                                         Icons.swap_horiz_rounded,
                                         size: 30,
                                       ),
-                                      label: const Text(
+                                      label: Text(
                                         'PROPONER OTRA COSA',
                                         style: TextStyle(
-                                          fontSize: 22,
+                                          fontSize: context.letra(Letra.normal),
                                           fontWeight: FontWeight.w800,
                                         ),
                                       ),
@@ -647,9 +653,12 @@ class _RespuestaAvisoState extends State<_RespuestaAviso> {
         backgroundColor: p.primary,
         minimumSize: const Size.fromHeight(52),
       ),
-      child: const Text(
+      child: Text(
         'ENTENDIDO',
-        style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+        style: TextStyle(
+          fontSize: context.letra(Letra.normal),
+          fontWeight: FontWeight.w800,
+        ),
       ),
     );
   }
@@ -721,8 +730,8 @@ class _BotonSemaforoRespuesta extends StatelessWidget {
                         Text(
                           titulo,
                           textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            fontSize: 21,
+                          style: TextStyle(
+                            fontSize: context.letra(Letra.normal),
                             fontWeight: FontWeight.w900,
                             color: Colors.white,
                           ),
@@ -731,8 +740,8 @@ class _BotonSemaforoRespuesta extends StatelessWidget {
                         Text(
                           subtitulo,
                           textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            fontSize: 15,
+                          style: TextStyle(
+                            fontSize: context.letra(Letra.detalle),
                             fontWeight: FontWeight.w700,
                             color: Colors.white,
                           ),

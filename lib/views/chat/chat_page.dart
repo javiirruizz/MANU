@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../core/tamanos.dart';
 
 import '../../core/app_theme.dart';
 import '../../data/audio_service.dart';
@@ -98,14 +99,17 @@ class _ChatPageState extends State<ChatPage> {
                     otro,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 20,
+                      fontSize: context.letra(Letra.normal),
                       fontWeight: FontWeight.w800,
                       color: p.primary,
                     ),
                   ),
                   Text(
                     rolOtro,
-                    style: TextStyle(fontSize: 14, color: p.textSoft),
+                    style: TextStyle(
+                      fontSize: context.letra(Letra.detalle),
+                      color: p.textSoft,
+                    ),
                   ),
                 ],
               ),
@@ -127,7 +131,10 @@ class _ChatPageState extends State<ChatPage> {
                         return Center(
                           child: Text(
                             'No se pudieron cargar los mensajes.',
-                            style: TextStyle(fontSize: 18, color: p.textSoft),
+                            style: TextStyle(
+                              fontSize: context.letra(Letra.detalle),
+                              color: p.textSoft,
+                            ),
                           ),
                         );
                       }
@@ -146,7 +153,10 @@ class _ChatPageState extends State<ChatPage> {
                             child: Text(
                               'Escribe el primer mensaje a $otro.',
                               textAlign: TextAlign.center,
-                              style: TextStyle(fontSize: 20, color: p.textSoft),
+                              style: TextStyle(
+                                fontSize: context.letra(Letra.normal),
+                                color: p.textSoft,
+                              ),
                             ),
                           ),
                         );
@@ -200,20 +210,29 @@ class _ChatPageState extends State<ChatPage> {
             Text(
               '${mio ? 'Tú' : otro} · ${formatoHoraChat(m.fecha)}',
               style: TextStyle(
-                fontSize: 14,
+                fontSize: context.letra(Letra.detalle),
                 fontWeight: FontWeight.w700,
                 color: colorSuave,
               ),
             ),
             const SizedBox(height: 4),
-            Text(m.texto, style: TextStyle(fontSize: 20, color: colorTexto)),
+            Text(
+              m.texto,
+              style: TextStyle(
+                fontSize: context.letra(Letra.normal),
+                color: colorTexto,
+              ),
+            ),
             if (!mio)
               TextButton.icon(
                 onPressed: () => _audio.leerTexto(m.texto),
                 icon: const Icon(Icons.volume_up, size: 24),
-                label: const Text(
+                label: Text(
                   'Escuchar',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                  style: TextStyle(
+                    fontSize: context.letra(Letra.detalle),
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
           ],
@@ -236,7 +255,7 @@ class _ChatPageState extends State<ChatPage> {
               maxLines: 4,
               keyboardType: TextInputType.multiline,
               textCapitalization: TextCapitalization.sentences,
-              style: const TextStyle(fontSize: 20),
+              style: TextStyle(fontSize: context.letra(Letra.normal)),
               decoration: InputDecoration(
                 hintText: 'Escribe tu mensaje...',
                 filled: true,
@@ -263,8 +282,8 @@ class _ChatPageState extends State<ChatPage> {
                 backgroundColor: p.primary,
                 minimumSize: const Size(0, 60),
                 padding: const EdgeInsets.symmetric(horizontal: 22),
-                textStyle: const TextStyle(
-                  fontSize: 20,
+                textStyle: TextStyle(
+                  fontSize: context.letra(Letra.normal),
                   fontWeight: FontWeight.w800,
                 ),
                 shape: RoundedRectangleBorder(

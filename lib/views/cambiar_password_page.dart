@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import '../core/tamanos.dart';
 
 import '../core/app_colors.dart';
 import '../models/pictograma_clave.dart';
@@ -95,7 +96,7 @@ class _CambiarPasswordPageState extends State<CambiarPasswordPage> {
 
   InputDecoration _decoracion(String etiqueta) => InputDecoration(
     labelText: etiqueta,
-    labelStyle: const TextStyle(fontSize: 22),
+    labelStyle: TextStyle(fontSize: context.letra(Letra.normal)),
     prefixIcon: const Icon(Icons.lock_outline, size: 32),
     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
     border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
@@ -146,8 +147,8 @@ class _CambiarPasswordPageState extends State<CambiarPasswordPage> {
                                   _confirmandoSecuencia
                                       ? 'Repite tus 4 pictogramas'
                                       : 'Elige tus 4 pictogramas',
-                                  style: const TextStyle(
-                                    fontSize: 30,
+                                  style: TextStyle(
+                                    fontSize: context.letra(Letra.destacado),
                                     fontWeight: FontWeight.w800,
                                   ),
                                 ),
@@ -155,8 +156,8 @@ class _CambiarPasswordPageState extends State<CambiarPasswordPage> {
                                   _confirmandoSecuencia
                                       ? 'Pulsa otra vez los mismos 4 dibujos para confirmar.'
                                       : 'Elige 4 dibujos fáciles de recordar para entrar en tu agenda.',
-                                  style: const TextStyle(
-                                    fontSize: 16,
+                                  style: TextStyle(
+                                    fontSize: context.letra(Letra.detalle),
                                     color: AppColors.textSoft,
                                   ),
                                 ),
@@ -174,20 +175,20 @@ class _CambiarPasswordPageState extends State<CambiarPasswordPage> {
                         ),
                       ),
                       const SizedBox(height: 16),
-                      const Text(
+                      Text(
                         'Crea tu contraseña',
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          fontSize: 40,
+                          fontSize: context.letra(Letra.titulo),
                           fontWeight: FontWeight.w800,
                         ),
                       ),
                       const SizedBox(height: 8),
-                      const Text(
+                      Text(
                         'Es tu primer acceso. Cambia la contraseña temporal por una tuya.',
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          fontSize: 22,
+                          fontSize: context.letra(Letra.normal),
                           color: AppColors.textSoft,
                         ),
                       ),
@@ -211,7 +212,9 @@ class _CambiarPasswordPageState extends State<CambiarPasswordPage> {
                       TextField(
                         controller: _nuevaCtrl,
                         obscureText: true,
-                        style: const TextStyle(fontSize: 26),
+                        style: TextStyle(
+                          fontSize: context.letra(Letra.destacado),
+                        ),
                         decoration: _decoracion('Nueva contraseña'),
                       ),
                       const SizedBox(height: 20),
@@ -219,7 +222,9 @@ class _CambiarPasswordPageState extends State<CambiarPasswordPage> {
                         controller: _repetirCtrl,
                         obscureText: true,
                         onSubmitted: (_) => _guardar(false),
-                        style: const TextStyle(fontSize: 26),
+                        style: TextStyle(
+                          fontSize: context.letra(Letra.destacado),
+                        ),
                         decoration: _decoracion('Repite la contraseña'),
                       ),
                     ],
@@ -227,9 +232,9 @@ class _CambiarPasswordPageState extends State<CambiarPasswordPage> {
                       const SizedBox(height: 10),
                       Text(
                         error,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: Colors.red,
-                          fontSize: 18,
+                          fontSize: context.letra(Letra.detalle),
                           fontWeight: FontWeight.w600,
                         ),
                         textAlign: TextAlign.center,
@@ -273,9 +278,11 @@ class _CambiarPasswordPageState extends State<CambiarPasswordPage> {
                                     _errorLocal = null;
                                   }),
                             icon: const Icon(Icons.arrow_back),
-                            label: const Text(
+                            label: Text(
                               'Volver a elegir',
-                              style: TextStyle(fontSize: 17),
+                              style: TextStyle(
+                                fontSize: context.letra(Letra.detalle),
+                              ),
                             ),
                           ),
                           const SizedBox(width: 16),
@@ -283,9 +290,11 @@ class _CambiarPasswordPageState extends State<CambiarPasswordPage> {
                         TextButton(
                           onPressed: () =>
                               context.read<AuthViewModel>().cerrarSesion(),
-                          child: const Text(
+                          child: Text(
                             'Cerrar sesión',
-                            style: TextStyle(fontSize: 18),
+                            style: TextStyle(
+                              fontSize: context.letra(Letra.detalle),
+                            ),
                           ),
                         ),
                       ],

@@ -112,7 +112,7 @@ class _NotificacionesPageState extends State<NotificacionesPage> {
                 style: TextStyle(
                   color: p.primary,
                   fontWeight: FontWeight.w800,
-                  fontSize: 26,
+                  fontSize: context.letra(Letra.destacado),
                 ),
               ),
       ),
@@ -131,9 +131,9 @@ class _NotificacionesPageState extends State<NotificacionesPage> {
                           color: p.orange,
                         ),
                       )
-                    : const Text(
+                    : Text(
                         'No se pudieron cargar los avisos.',
-                        style: TextStyle(fontSize: 20),
+                        style: TextStyle(fontSize: context.letra(Letra.normal)),
                       ),
               );
             }
@@ -180,7 +180,10 @@ class _NotificacionesPageState extends State<NotificacionesPage> {
                     else
                       Text(
                         'No tienes avisos.',
-                        style: TextStyle(fontSize: 24, color: p.textSoft),
+                        style: TextStyle(
+                          fontSize: context.letra(Letra.normal),
+                          color: p.textSoft,
+                        ),
                       ),
                   ],
                 ),
@@ -393,7 +396,7 @@ class _FilaAviso extends StatelessWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 24,
+                        fontSize: context.letra(Letra.normal),
                         fontWeight: leida ? FontWeight.w600 : FontWeight.w800,
                         color: p.textDark,
                       ),
@@ -414,7 +417,10 @@ class _FilaAviso extends StatelessWidget {
                           child: Text(
                             noti.emisorNombre ?? 'Tu profesor',
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontSize: 18, color: p.textSoft),
+                            style: TextStyle(
+                              fontSize: context.letra(Letra.detalle),
+                              color: p.textSoft,
+                            ),
                           ),
                         ),
                       ],
@@ -443,7 +449,7 @@ class _FilaAviso extends StatelessWidget {
                     Text(
                       leida ? 'Leído' : 'No leído',
                       style: TextStyle(
-                        fontSize: 18,
+                        fontSize: context.letra(Letra.detalle),
                         fontWeight: FontWeight.w800,
                         color: leida ? p.greenDark : Colors.white,
                       ),
@@ -488,7 +494,7 @@ class _ChipTipoAviso extends StatelessWidget {
           Text(
             texto,
             style: TextStyle(
-              fontSize: 16,
+              fontSize: context.letra(Letra.detalle),
               fontWeight: FontWeight.w800,
               color: colorTexto,
             ),
@@ -532,7 +538,7 @@ class _DetalleAvisoPage extends StatelessWidget {
                 style: TextStyle(
                   color: p.primary,
                   fontWeight: FontWeight.w800,
-                  fontSize: 26,
+                  fontSize: context.letra(Letra.destacado),
                 ),
               ),
       ),
@@ -566,7 +572,7 @@ class _DetalleAvisoPage extends StatelessWidget {
                             _textoAviso(noti),
                             textAlign: TextAlign.center,
                             style: TextStyle(
-                              fontSize: 30,
+                              fontSize: context.letra(Letra.destacado),
                               fontWeight: FontWeight.w800,
                               color: p.textDark,
                             ),
@@ -587,7 +593,7 @@ class _DetalleAvisoPage extends StatelessWidget {
                               Text(
                                 noti.emisorNombre ?? 'Tu profesor',
                                 style: TextStyle(
-                                  fontSize: 20,
+                                  fontSize: context.letra(Letra.normal),
                                   color: p.textSoft,
                                 ),
                               ),
@@ -613,7 +619,9 @@ class _DetalleAvisoPage extends StatelessWidget {
                                         ),
                                         style: OutlinedButton.styleFrom(
                                           backgroundColor: p.greenSoft,
-                                          minimumSize: const Size.fromHeight(62),
+                                          minimumSize: const Size.fromHeight(
+                                            62,
+                                          ),
                                         ),
                                         child: Icon(
                                           Icons.volume_up_rounded,
@@ -630,9 +638,11 @@ class _DetalleAvisoPage extends StatelessWidget {
                                         Icons.volume_up_outlined,
                                         size: 28,
                                       ),
-                                      label: const Text(
+                                      label: Text(
                                         'Escuchar',
-                                        style: TextStyle(fontSize: 20),
+                                        style: TextStyle(
+                                          fontSize: context.letra(Letra.normal),
+                                        ),
                                       ),
                                       style: OutlinedButton.styleFrom(
                                         minimumSize: const Size.fromHeight(62),
@@ -653,7 +663,9 @@ class _DetalleAvisoPage extends StatelessWidget {
                                             Navigator.of(context).pop(),
                                         style: FilledButton.styleFrom(
                                           backgroundColor: p.primary,
-                                          minimumSize: const Size.fromHeight(62),
+                                          minimumSize: const Size.fromHeight(
+                                            62,
+                                          ),
                                         ),
                                         child: const Icon(
                                           Icons.check_rounded,
@@ -668,10 +680,10 @@ class _DetalleAvisoPage extends StatelessWidget {
                                         backgroundColor: p.primary,
                                         minimumSize: const Size.fromHeight(62),
                                       ),
-                                      child: const Text(
+                                      child: Text(
                                         'ENTENDIDO',
                                         style: TextStyle(
-                                          fontSize: 22,
+                                          fontSize: context.letra(Letra.normal),
                                           fontWeight: FontWeight.w800,
                                         ),
                                       ),

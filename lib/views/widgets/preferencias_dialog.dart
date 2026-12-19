@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../core/tamanos.dart';
 
 import '../../core/app_theme.dart';
 import '../../models/ajustes_letra.dart';
@@ -288,7 +289,10 @@ class _PreferenciasDialogState extends State<_PreferenciasDialog> {
       actions: [
         FilledButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cerrar', style: TextStyle(fontSize: 18)),
+          child: Text(
+            'Cerrar',
+            style: TextStyle(fontSize: context.letra(Letra.detalle)),
+          ),
         ),
       ],
     );
@@ -310,7 +314,7 @@ class _Seccion extends StatelessWidget {
           Text(
             texto,
             style: TextStyle(
-              fontSize: 22,
+              fontSize: context.letra(Letra.normal),
               fontWeight: FontWeight.w900,
               color: p.primary,
             ),
@@ -349,7 +353,7 @@ class _Interruptor extends StatelessWidget {
         title: Text(
           titulo,
           style: TextStyle(
-            fontSize: 19,
+            fontSize: context.letra(Letra.detalle),
             fontWeight: FontWeight.w800,
             color: p.textDark,
           ),
@@ -397,13 +401,19 @@ class _Grupo<T> extends StatelessWidget {
           Text(
             titulo,
             style: TextStyle(
-              fontSize: 19,
+              fontSize: context.letra(Letra.detalle),
               fontWeight: FontWeight.w800,
               color: p.textDark,
             ),
           ),
           if (ayuda != null)
-            Text(ayuda!, style: TextStyle(fontSize: 15, color: p.textSoft)),
+            Text(
+              ayuda!,
+              style: TextStyle(
+                fontSize: context.letra(Letra.detalle),
+                color: p.textSoft,
+              ),
+            ),
           const SizedBox(height: 8),
           Wrap(
             spacing: 10,

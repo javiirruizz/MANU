@@ -47,12 +47,7 @@ class _EscanearQrPageState extends State<EscanearQrPage> {
     final p = context.palette;
     return Scaffold(
       backgroundColor: p.background,
-      appBar: AppBar(
-        title: Text(
-          'Escanear QR',
-          style: TextStyle(color: p.primary, fontWeight: FontWeight.w800),
-        ),
-      ),
+      appBar: AppBar(title: Text('Escanear QR', style: null)),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(20),

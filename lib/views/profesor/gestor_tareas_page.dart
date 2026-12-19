@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import '../../core/tamanos.dart';
 
 import 'dart:async';
 
@@ -613,7 +614,7 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
     bool compacto = false,
   }) => InputDecoration(
     labelText: etiqueta,
-    labelStyle: const TextStyle(fontSize: 16),
+    labelStyle: TextStyle(fontSize: context.letra(Letra.detalle)),
     hintText: hint,
     prefixIcon: icono == null ? null : Icon(icono, size: 26),
     filled: true,
@@ -629,7 +630,10 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
   ButtonStyle get _estiloSecundario => OutlinedButton.styleFrom(
     minimumSize: const Size(0, 54),
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-    textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+    textStyle: TextStyle(
+      fontSize: context.letra(Letra.detalle),
+      fontWeight: FontWeight.w700,
+    ),
   );
 
   @override
@@ -640,10 +644,7 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
     return Scaffold(
       backgroundColor: p.background,
       appBar: AppBar(
-        title: Text(
-          'Planificador y Asignación de Tareas',
-          style: TextStyle(color: p.primary, fontWeight: FontWeight.w800),
-        ),
+        title: Text('Planificador y Asignación de Tareas', style: null),
         actions: [
           IconButton(
             icon: Icon(Icons.print_outlined, color: p.primary, size: 28),
@@ -679,7 +680,7 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
               child: Text(
                 '${_fechaSeleccionada.day.toString().padLeft(2, '0')}/${_fechaSeleccionada.month.toString().padLeft(2, '0')}/${_fechaSeleccionada.year}',
                 style: TextStyle(
-                  fontSize: 17,
+                  fontSize: context.letra(Letra.detalle),
                   fontWeight: FontWeight.w800,
                   color: p.textDark,
                 ),
@@ -751,7 +752,7 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
           Text(
             'Jornada Escolar',
             style: TextStyle(
-              fontSize: 22,
+              fontSize: context.letra(Letra.normal),
               fontWeight: FontWeight.w800,
               color: p.textDark,
             ),
@@ -766,7 +767,7 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
                 width: 220,
                 child: TextField(
                   controller: _filtroAulaCtrl,
-                  style: const TextStyle(fontSize: 16),
+                  style: TextStyle(fontSize: context.letra(Letra.detalle)),
                   decoration: InputDecoration(
                     hintText: 'Buscar aula...',
                     prefixIcon: Icon(Icons.search, color: p.textSoft),
@@ -806,12 +807,12 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
                 child: DropdownButton<String?>(
                   value: _filtroAlumnoId,
                   underline: const SizedBox(),
-                  hint: const Text(
+                  hint: Text(
                     'Todos los alumnos',
-                    style: TextStyle(fontSize: 16),
+                    style: TextStyle(fontSize: context.letra(Letra.detalle)),
                   ),
                   style: TextStyle(
-                    fontSize: 16,
+                    fontSize: context.letra(Letra.detalle),
                     fontWeight: FontWeight.w600,
                     color: p.textDark,
                   ),
@@ -869,7 +870,7 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
                             style: TextStyle(
                               fontWeight: FontWeight.w800,
                               color: p.textDark,
-                              fontSize: 19,
+                              fontSize: context.letra(Letra.detalle),
                             ),
                           ),
                         ],
@@ -891,10 +892,10 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
                         widget.onFechaCambiada!(fechaActual);
                       }
                     },
-                    child: const Text(
+                    child: Text(
                       'Hoy',
                       style: TextStyle(
-                        fontSize: 16,
+                        fontSize: context.letra(Letra.detalle),
                         fontWeight: FontWeight.w800,
                       ),
                     ),
@@ -919,7 +920,10 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
                         Text(
                           'No hay tareas asignadas con estos filtros.',
                           textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 17, color: p.textSoft),
+                          style: TextStyle(
+                            fontSize: context.letra(Letra.detalle),
+                            color: p.textSoft,
+                          ),
                         ),
                       ],
                     ),
@@ -965,23 +969,30 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
                                   children: [
                                     Row(
                                       children: [
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 10,
-                                            vertical: 4,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            color: p.primary,
-                                            borderRadius: BorderRadius.circular(
-                                              10,
+                                        Flexible(
+                                          child: Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 10,
+                                              vertical: 4,
                                             ),
-                                          ),
-                                          child: Text(
-                                            horaStr,
-                                            style: const TextStyle(
-                                              color: Colors.white,
-                                              fontWeight: FontWeight.w800,
-                                              fontSize: 14,
+                                            decoration: BoxDecoration(
+                                              color: p.primary,
+                                              borderRadius:
+                                                  BorderRadius.circular(10),
+                                            ),
+                                            // Si no cabe, la hora se encoge
+                                            child: FittedBox(
+                                              fit: BoxFit.scaleDown,
+                                              child: Text(
+                                                horaStr,
+                                                style: TextStyle(
+                                                  color: Colors.white,
+                                                  fontWeight: FontWeight.w800,
+                                                  fontSize: context.letra(
+                                                    Letra.detalle,
+                                                  ),
+                                                ),
+                                              ),
                                             ),
                                           ),
                                         ),
@@ -1040,7 +1051,9 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
                                                   Text(
                                                     '${tarea.pasos.length}',
                                                     style: TextStyle(
-                                                      fontSize: 13,
+                                                      fontSize: context.letra(
+                                                        Letra.detalle,
+                                                      ),
                                                       fontWeight:
                                                           FontWeight.w800,
                                                       color: p.primary,
@@ -1057,7 +1070,7 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
                                       tarea.nombre,
                                       style: TextStyle(
                                         fontWeight: FontWeight.w800,
-                                        fontSize: 19,
+                                        fontSize: context.letra(Letra.detalle),
                                         color: p.textDark,
                                       ),
                                     ),
@@ -1068,7 +1081,9 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
                                         overflow: TextOverflow.ellipsis,
                                         style: TextStyle(
                                           color: p.textSoft,
-                                          fontSize: 15,
+                                          fontSize: context.letra(
+                                            Letra.detalle,
+                                          ),
                                         ),
                                       ),
                                     const SizedBox(height: 4),
@@ -1077,7 +1092,9 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
                                         'Autorizados: ${tarea.totalAutorizados} de ${tarea.alumnosInvitadosIds.length} · Pendientes: ${tarea.totalPendientesAutorizacion} | Aula: ${tarea.aulaId.isEmpty ? 'Sin aula' : tarea.aulaId}',
                                         style: TextStyle(
                                           color: p.primary,
-                                          fontSize: 14,
+                                          fontSize: context.letra(
+                                            Letra.detalle,
+                                          ),
                                           fontWeight: FontWeight.w700,
                                         ),
                                       ),
@@ -1120,7 +1137,9 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
                                             child: Text(
                                               '$nombreAlumno: ${auth.estado.etiqueta}',
                                               style: TextStyle(
-                                                fontSize: 12,
+                                                fontSize: context.letra(
+                                                  Letra.detalle,
+                                                ),
                                                 fontWeight: FontWeight.w800,
                                                 color: fg,
                                               ),
@@ -1133,7 +1152,9 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
                                         'Alumnos: ${tarea.alumnoIds.length} asignados | Aula: ${tarea.aulaId.isEmpty ? 'Sin aula' : tarea.aulaId}',
                                         style: TextStyle(
                                           color: p.textSoft,
-                                          fontSize: 14,
+                                          fontSize: context.letra(
+                                            Letra.detalle,
+                                          ),
                                         ),
                                       ),
                                     const SizedBox(height: 6),
@@ -1175,7 +1196,9 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
                                                   ? 'Completada por $hechos de ${ids.length}'
                                                   : 'Pendiente',
                                               style: TextStyle(
-                                                fontSize: 15,
+                                                fontSize: context.letra(
+                                                  Letra.detalle,
+                                                ),
                                                 fontWeight: FontWeight.w800,
                                                 color: todas
                                                     ? p.greenDark
@@ -1240,7 +1263,7 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
       child: Text(
         texto,
         style: TextStyle(
-          fontSize: 17,
+          fontSize: context.letra(Letra.detalle),
           fontWeight: FontWeight.w800,
           color: p.textDark,
         ),
@@ -1265,7 +1288,7 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
                   Text(
                     esEdicion ? 'Editar Tarea' : 'Planificar Nueva Tarea',
                     style: TextStyle(
-                      fontSize: 22,
+                      fontSize: context.letra(Letra.normal),
                       fontWeight: FontWeight.w800,
                       color: p.textDark,
                     ),
@@ -1273,9 +1296,11 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
                   if (esEdicion)
                     TextButton.icon(
                       icon: const Icon(Icons.cancel_outlined, size: 22),
-                      label: const Text(
+                      label: Text(
                         'Cancelar edición',
-                        style: TextStyle(fontSize: 16),
+                        style: TextStyle(
+                          fontSize: context.letra(Letra.detalle),
+                        ),
                       ),
                       onPressed: _limpiarFormulario,
                     ),
@@ -1293,8 +1318,8 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
                         avatar: Icon(Icons.auto_awesome, color: p.primary),
                         label: Text(
                           t.nombre,
-                          style: const TextStyle(
-                            fontSize: 16,
+                          style: TextStyle(
+                            fontSize: context.letra(Letra.detalle),
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -1352,7 +1377,10 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
                   child: Text(
                     'Solo salen los alumnos que saben pasar lista (se eligen en '
                     '«Pasar lista» del panel).',
-                    style: TextStyle(fontSize: 15, color: p.textSoft),
+                    style: TextStyle(
+                      fontSize: context.letra(Letra.detalle),
+                      color: p.textSoft,
+                    ),
                   ),
                 ),
               _buildSelectorAlumnos(),
@@ -1361,7 +1389,10 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
                 etiqueta('Frecuencia de repetición:'),
                 DropdownButtonFormField<FrecuenciaRecurrencia>(
                   initialValue: _frecuencia,
-                  style: TextStyle(fontSize: 17, color: p.textDark),
+                  style: TextStyle(
+                    fontSize: context.letra(Letra.detalle),
+                    color: p.textDark,
+                  ),
                   decoration: _deco(p, '', compacto: true),
                   items: const [
                     DropdownMenuItem(
@@ -1414,7 +1445,7 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
               ],
               TextFormField(
                 controller: _nombreCtrl,
-                style: const TextStyle(fontSize: 18),
+                style: TextStyle(fontSize: context.letra(Letra.detalle)),
                 decoration: _deco(
                   p,
                   'Nombre de la tarea *',
@@ -1428,13 +1459,13 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
               TextFormField(
                 controller: _descCtrl,
                 maxLines: 2,
-                style: const TextStyle(fontSize: 17),
+                style: TextStyle(fontSize: context.letra(Letra.detalle)),
                 decoration: _deco(p, 'Descripción / Instrucciones'),
               ),
               const SizedBox(height: 12),
               TextFormField(
                 controller: _aulaCtrl,
-                style: const TextStyle(fontSize: 17),
+                style: TextStyle(fontSize: context.letra(Letra.detalle)),
                 decoration: _deco(
                   p,
                   'Aula / Espacio escolar',
@@ -1450,9 +1481,12 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
                   onChanged: (v) => setState(() => _cierreAutomatico = v),
                   contentPadding: EdgeInsets.zero,
                   secondary: Icon(Icons.timer_outlined, color: p.primary),
-                  title: const Text(
+                  title: Text(
                     'Cierre automático',
-                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+                    style: TextStyle(
+                      fontSize: context.letra(Letra.detalle),
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                   subtitle: const Text(
                     'Se da por terminada al acabar su hora, sin que el alumno la marque.',
@@ -1465,7 +1499,7 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
               etiqueta('Plan B, por si algo falla (Opcional):'),
               TextFormField(
                 controller: _planBNombreCtrl,
-                style: const TextStyle(fontSize: 17),
+                style: TextStyle(fontSize: context.letra(Letra.detalle)),
                 decoration: _deco(
                   p,
                   'Actividad alternativa',
@@ -1477,7 +1511,7 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
               TextFormField(
                 controller: _planBDescCtrl,
                 maxLines: 2,
-                style: const TextStyle(fontSize: 17),
+                style: TextStyle(fontSize: context.letra(Letra.detalle)),
                 decoration: _deco(
                   p,
                   'Qué hará el alumno en su lugar',
@@ -1490,7 +1524,7 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
               etiqueta('Recursos Multimedia (Opcional):'),
               TextFormField(
                 controller: _enlaceWebCtrl,
-                style: const TextStyle(fontSize: 17),
+                style: TextStyle(fontSize: context.letra(Letra.detalle)),
                 decoration: _deco(
                   p,
                   'Enlace web (YouTube, Drive, recurso externo...)',
@@ -1508,7 +1542,10 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
                       const SizedBox(height: 6),
                       Text(
                         'Subiendo archivo a Firebase...',
-                        style: TextStyle(fontSize: 14, color: p.textSoft),
+                        style: TextStyle(
+                          fontSize: context.letra(Letra.detalle),
+                          color: p.textSoft,
+                        ),
                       ),
                     ],
                   ),
@@ -1647,7 +1684,7 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
                             Text(
                               'Solapamiento detectado',
                               style: TextStyle(
-                                fontSize: 17,
+                                fontSize: context.letra(Letra.detalle),
                                 fontWeight: FontWeight.w800,
                                 color: p.orange,
                               ),
@@ -1655,7 +1692,10 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
                             const SizedBox(height: 4),
                             Text(
                               'Existe conflicto con ${solapamientos.length} tarea(s) en este horario: "${solapamientos.first.nombre}". Modifica la hora o los alumnos asignados para evitar cruces.',
-                              style: TextStyle(fontSize: 15, color: p.textDark),
+                              style: TextStyle(
+                                fontSize: context.letra(Letra.detalle),
+                                color: p.textDark,
+                              ),
                             ),
                           ],
                         ),
@@ -1686,7 +1726,7 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
                           'Horario escolar libre de solapamientos.',
                           style: TextStyle(
                             color: p.greenDark,
-                            fontSize: 15,
+                            fontSize: context.letra(Letra.detalle),
                             fontWeight: FontWeight.w800,
                           ),
                         ),
@@ -1719,7 +1759,7 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
                             Text(
                               'Autorización familiar requerida',
                               style: TextStyle(
-                                fontSize: 16,
+                                fontSize: context.letra(Letra.detalle),
                                 fontWeight: FontWeight.w800,
                                 color: p.primary,
                               ),
@@ -1727,7 +1767,10 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
                             const SizedBox(height: 4),
                             Text(
                               'Al ser una actividad grupal fuera del horario escolar (L-V 08:30-14:00), los alumnos quedarán pendientes y no se añadirán hasta que su familiar pulse "Autorizar" en su buzón de avisos.',
-                              style: TextStyle(fontSize: 14, color: p.textDark),
+                              style: TextStyle(
+                                fontSize: context.letra(Letra.detalle),
+                                color: p.textDark,
+                              ),
                             ),
                           ],
                         ),
@@ -1752,8 +1795,8 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
                         ? Colors.grey
                         : p.primary,
                     foregroundColor: Colors.white,
-                    textStyle: const TextStyle(
-                      fontSize: 20,
+                    textStyle: TextStyle(
+                      fontSize: context.letra(Letra.normal),
                       fontWeight: FontWeight.w800,
                     ),
                     shape: RoundedRectangleBorder(
@@ -1781,7 +1824,7 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
         Text(
           'Lista de verificación / Paso a paso (Opcional):',
           style: TextStyle(
-            fontSize: 17,
+            fontSize: context.letra(Letra.detalle),
             fontWeight: FontWeight.w800,
             color: p.textDark,
           ),
@@ -1792,7 +1835,7 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
             Expanded(
               child: TextField(
                 controller: _nuevoPasoCtrl,
-                style: const TextStyle(fontSize: 17),
+                style: TextStyle(fontSize: context.letra(Letra.detalle)),
                 decoration: _deco(
                   p,
                   'Añadir paso...',
@@ -1815,7 +1858,10 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
         if (_pasos.isEmpty)
           Text(
             'Sin pasos. Añade pasos y ordénalos para guiar al alumno.',
-            style: TextStyle(fontSize: 15, color: p.textSoft),
+            style: TextStyle(
+              fontSize: context.letra(Letra.detalle),
+              color: p.textSoft,
+            ),
           )
         else
           ReorderableListView.builder(
@@ -1844,9 +1890,9 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
                       backgroundColor: p.primary,
                       child: Text(
                         '${index + 1}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: Colors.white,
-                          fontSize: 14,
+                          fontSize: context.letra(Letra.detalle),
                           fontWeight: FontWeight.w800,
                         ),
                       ),
@@ -1856,7 +1902,7 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
                       child: Text(
                         paso.descripcion,
                         style: TextStyle(
-                          fontSize: 16,
+                          fontSize: context.letra(Letra.detalle),
                           fontWeight: FontWeight.w600,
                           color: p.textDark,
                         ),
@@ -1918,7 +1964,10 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
         ),
         child: Text(
           'No hay alumnos cargados en la base de datos.',
-          style: TextStyle(color: p.textSoft, fontSize: 15),
+          style: TextStyle(
+            color: p.textSoft,
+            fontSize: context.letra(Letra.detalle),
+          ),
         ),
       );
     }
@@ -1926,7 +1975,10 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
     if (_tipoAsignacion == TipoAsignacion.individual) {
       return DropdownButtonFormField<String>(
         initialValue: _alumnoSeleccionadoId,
-        style: TextStyle(fontSize: 18, color: p.textDark),
+        style: TextStyle(
+          fontSize: context.letra(Letra.detalle),
+          color: p.textDark,
+        ),
         decoration: _deco(p, 'Selecciona al Alumno *'),
         items: _alumnosElegibles
             .map((a) => DropdownMenuItem(value: a.id, child: Text(a.nombre)))
@@ -1946,7 +1998,10 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
           ),
           child: Text(
             'No hay clases cargadas en la base de datos.',
-            style: TextStyle(color: p.textSoft, fontSize: 15),
+            style: TextStyle(
+              color: p.textSoft,
+              fontSize: context.letra(Letra.detalle),
+            ),
           ),
         );
       }
@@ -1962,7 +2017,10 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
         children: [
           DropdownButtonFormField<String>(
             initialValue: _claseSeleccionadaId,
-            style: TextStyle(fontSize: 18, color: p.textDark),
+            style: TextStyle(
+              fontSize: context.letra(Letra.detalle),
+              color: p.textDark,
+            ),
             decoration: _deco(p, 'Selecciona la Clase *'),
             items: _clases
                 .map(
@@ -1979,7 +2037,10 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
               alumnosEnClase.isEmpty
                   ? 'Esta clase no tiene alumnos asignados.'
                   : 'Se asignará a ${alumnosEnClase.length} alumno(s): ${alumnosEnClase.map((a) => a.nombre).join(', ')}',
-              style: TextStyle(fontSize: 14, color: p.textSoft),
+              style: TextStyle(
+                fontSize: context.letra(Letra.detalle),
+                color: p.textSoft,
+              ),
             ),
           ],
         ],
@@ -1992,7 +2053,7 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
         Text(
           'Seleccionar Alumnos del Grupo:',
           style: TextStyle(
-            fontSize: 17,
+            fontSize: context.letra(Letra.detalle),
             fontWeight: FontWeight.w800,
             color: p.textDark,
           ),
@@ -2005,8 +2066,8 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
             final seleccionado = _alumnosGrupalesIds.contains(a.id);
             return FilterChip(
               label: Text(a.nombre),
-              labelStyle: const TextStyle(
-                fontSize: 16,
+              labelStyle: TextStyle(
+                fontSize: context.letra(Letra.detalle),
                 fontWeight: FontWeight.w600,
               ),
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
@@ -2128,7 +2189,7 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
               Text(
                 'Plan B: ${tarea.planB!.tituloVisible}',
                 style: TextStyle(
-                  fontSize: 14,
+                  fontSize: context.letra(Letra.detalle),
                   fontWeight: FontWeight.w800,
                   color: p.orange,
                 ),
@@ -2136,14 +2197,17 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
               if (activadas > 0)
                 Text(
                   '· Activo: $aceptadas de $activadas lo han aceptado',
-                  style: TextStyle(fontSize: 14, color: p.textDark),
+                  style: TextStyle(
+                    fontSize: context.letra(Letra.detalle),
+                    color: p.textDark,
+                  ),
                 ),
               if (media != null)
                 Text(
                   '· ★ ${media.toStringAsFixed(1).replaceAll('.', ',')} '
                   '($numValoraciones)',
                   style: TextStyle(
-                    fontSize: 14,
+                    fontSize: context.letra(Letra.detalle),
                     fontWeight: FontWeight.w800,
                     color: p.textDark,
                   ),
@@ -2234,7 +2298,10 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
               ? Text(
                   'Todavía no hay valoraciones de este Plan B. Las hacen el '
                   'tutor y la familia desde el seguimiento, después de usarlo.',
-                  style: TextStyle(fontSize: 16, color: p.textSoft),
+                  style: TextStyle(
+                    fontSize: context.letra(Letra.detalle),
+                    color: p.textSoft,
+                  ),
                 )
               : ListView(
                   shrinkWrap: true,
@@ -2245,7 +2312,7 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
                         child: Text(
                           nombreDe(e.key),
                           style: TextStyle(
-                            fontSize: 17,
+                            fontSize: context.letra(Letra.detalle),
                             fontWeight: FontWeight.w800,
                             color: p.primary,
                           ),
@@ -2602,7 +2669,7 @@ class _EditarPasoDialogState extends State<_EditarPasoDialog> {
       content: TextField(
         controller: _ctrl,
         autofocus: true,
-        style: const TextStyle(fontSize: 18),
+        style: TextStyle(fontSize: context.letra(Letra.detalle)),
         decoration: InputDecoration(
           labelText: 'Descripción del paso',
           filled: true,
@@ -2614,12 +2681,18 @@ class _EditarPasoDialogState extends State<_EditarPasoDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancelar', style: TextStyle(fontSize: 16)),
+          child: Text(
+            'Cancelar',
+            style: TextStyle(fontSize: context.letra(Letra.detalle)),
+          ),
         ),
         FilledButton(
           onPressed: _guardar,
           style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
-          child: const Text('Guardar', style: TextStyle(fontSize: 16)),
+          child: Text(
+            'Guardar',
+            style: TextStyle(fontSize: context.letra(Letra.detalle)),
+          ),
         ),
       ],
     );

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import '../../core/tamanos.dart';
 
 import '../../core/app_theme.dart';
 import '../../data/menu_repository.dart';
@@ -53,12 +54,7 @@ class _PlanificarTareasPageState extends State<PlanificarTareasPage> {
     if (!_tieneAcceso(user)) {
       return Scaffold(
         backgroundColor: p.background,
-        appBar: AppBar(
-          title: Text(
-            'Planificar tareas',
-            style: TextStyle(color: p.primary, fontWeight: FontWeight.w800),
-          ),
-        ),
+        appBar: AppBar(title: Text('Planificar tareas', style: null)),
         body: SafeArea(
           child: Center(
             child: ConstrainedBox(
@@ -79,7 +75,7 @@ class _PlanificarTareasPageState extends State<PlanificarTareasPage> {
                       Text(
                         'Acceso denegado',
                         style: TextStyle(
-                          fontSize: 28,
+                          fontSize: context.letra(Letra.destacado),
                           fontWeight: FontWeight.w800,
                           color: p.textDark,
                         ),
@@ -88,7 +84,10 @@ class _PlanificarTareasPageState extends State<PlanificarTareasPage> {
                       Text(
                         'La planificación de tareas es exclusiva para el profesorado.',
                         textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 19, color: p.textSoft),
+                        style: TextStyle(
+                          fontSize: context.letra(Letra.detalle),
+                          color: p.textSoft,
+                        ),
                       ),
                     ],
                   ),

@@ -161,7 +161,7 @@ class _ValoracionTareaPageState extends State<ValoracionTareaPage> {
                 style: TextStyle(
                   color: p.primary,
                   fontWeight: FontWeight.w800,
-                  fontSize: 26,
+                  fontSize: context.letra(Letra.destacado),
                 ),
               ),
       ),

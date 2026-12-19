@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:material_ui/material_ui.dart';
+import '../../core/tamanos.dart';
 
 class ReproductorAudioWidget extends StatefulWidget {
   final String url;
@@ -96,7 +97,7 @@ class _ReproductorAudioWidgetState extends State<ReproductorAudioWidget> {
             ),
             Text(
               '${_posicion.inMinutes}:${(_posicion.inSeconds % 60).toString().padLeft(2, '0')}',
-              style: const TextStyle(fontSize: 12),
+              style: TextStyle(fontSize: context.letra(Letra.detalle)),
             ),
           ],
         ),

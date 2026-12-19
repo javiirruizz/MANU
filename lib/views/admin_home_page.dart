@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import '../core/tamanos.dart';
 
 import '../core/app_theme.dart';
 import '../data/menu_repository.dart';
@@ -45,13 +46,13 @@ class AdminHomePage extends StatelessWidget {
         (!user.esAdministrador && user.rol != RolUsuario.profesor)) {
       return Scaffold(
         appBar: AppBar(title: const Text('Panel de gestión')),
-        body: const Center(
+        body: Center(
           child: Padding(
             padding: EdgeInsets.all(24),
             child: Text(
               'Acceso denegado: este panel de gestión es exclusivo para profesorado y administración.',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 18),
+              style: TextStyle(fontSize: context.letra(Letra.detalle)),
             ),
           ),
         ),
@@ -238,7 +239,7 @@ class AdminHomePage extends StatelessWidget {
           user.esAdministrador
               ? 'Panel de administración'
               : 'Panel del profesor',
-          style: TextStyle(color: p.primary, fontWeight: FontWeight.w800),
+          style: null,
         ),
         actions: [
           TextButton.icon(

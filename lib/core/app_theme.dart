@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'tamanos.dart';
 
 /// Temas de color disponibles para el alumno (todos en tonos pastel)
 enum TemaColor {
@@ -463,15 +464,61 @@ class AppTheme {
       // Estilo global de tarjetas (añade borde negro grueso en alto contraste)
       cardTheme: CardThemeData(
         color: palette.surface,
-        elevation: altoContraste ? 0 : 1,
+        elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(18),
           side: altoContraste
               ? BorderSide(
                   color: palette.borderColor,
                   width: palette.borderWidth,
                 )
               : BorderSide.none,
+        ),
+      ),
+
+      // Las pantallas de gestión se ven como la agenda del alumno: mismos
+      // colores, esquinas redondeadas, letra grande y en negrita
+      appBarTheme: AppBarTheme(
+        backgroundColor: palette.background,
+        foregroundColor: colorTextoAccion,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        titleTextStyle: TextStyle(
+          fontFamily: familiaLetra,
+          fontSize: Letra.destacado,
+          fontWeight: FontWeight.w800,
+          color: colorTextoAccion,
+        ),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: palette.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        titleTextStyle: TextStyle(
+          fontFamily: familiaLetra,
+          fontSize: Letra.destacado,
+          fontWeight: FontWeight.w800,
+          color: palette.textDark,
+        ),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: palette.surface,
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 16,
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          minimumSize: const Size(64, 56),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+          ),
+          textStyle: const TextStyle(
+            fontSize: Letra.detalle,
+            fontWeight: FontWeight.w800,
+          ),
         ),
       ),
 
@@ -494,12 +541,23 @@ class AppTheme {
         style: TextButton.styleFrom(
           foregroundColor: colorTextoAccion,
           minimumSize: minimoPulsable,
+          textStyle: const TextStyle(
+            fontSize: Letra.detalle,
+            fontWeight: FontWeight.w800,
+          ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: colorTextoAccion,
           minimumSize: minimoPulsable,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+          ),
+          textStyle: const TextStyle(
+            fontSize: Letra.detalle,
+            fontWeight: FontWeight.w800,
+          ),
           side: BorderSide(
             color: altoContraste ? Colors.black : colorTextoAccion,
             width: altoContraste ? 2 : 1,
@@ -518,10 +576,12 @@ class AppTheme {
       // Tipografía adaptada
       textTheme: TextTheme(
         bodyLarge: TextStyle(
+          fontSize: Letra.detalle,
           color: palette.textDark,
           fontWeight: altoContraste ? FontWeight.w600 : FontWeight.normal,
         ),
         bodyMedium: TextStyle(
+          fontSize: Letra.detalle,
           color: palette.textDark,
           fontWeight: altoContraste ? FontWeight.w500 : FontWeight.normal,
         ),
@@ -530,6 +590,7 @@ class AppTheme {
           fontWeight: altoContraste ? FontWeight.w600 : FontWeight.normal,
         ),
         titleMedium: TextStyle(
+          fontSize: Letra.normal,
           color: palette.textDark,
           fontWeight: altoContraste ? FontWeight.w800 : FontWeight.w600,
         ),

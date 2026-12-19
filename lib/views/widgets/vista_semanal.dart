@@ -232,7 +232,10 @@ class _BotonDia extends StatelessWidget {
                               decoration: BoxDecoration(
                                 color: Colors.white,
                                 borderRadius: BorderRadius.circular(8),
-                                border: Border.all(color: p.primary, width: 1.5),
+                                border: Border.all(
+                                  color: p.primary,
+                                  width: 1.5,
+                                ),
                               ),
                               child: Text(
                                 '${dia.day}',
@@ -257,12 +260,13 @@ class _BotonDia extends StatelessWidget {
                                   horizontal: 2,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: seleccionado ? Colors.white : p.primary,
+                                  color: seleccionado
+                                      ? Colors.white
+                                      : p.primary,
                                   shape: BoxShape.circle,
                                 ),
                               ),
-                            if (numTareas == 0)
-                              const SizedBox(height: 10),
+                            if (numTareas == 0) const SizedBox(height: 10),
                           ],
                         ),
                       ],

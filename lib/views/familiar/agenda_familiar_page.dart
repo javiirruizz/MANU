@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../widgets/formulario_tarea.dart';
+import '../../core/tamanos.dart';
 
 import '../../core/app_theme.dart';
 import '../../data/tarea_repository.dart';
@@ -82,7 +83,7 @@ class _AgendaFamiliarPageState extends State<AgendaFamiliarPage> {
   InputDecoration _deco(AppPalette p, String etiqueta, {String? hint}) =>
       InputDecoration(
         labelText: etiqueta,
-        labelStyle: const TextStyle(fontSize: 16),
+        labelStyle: TextStyle(fontSize: context.letra(Letra.detalle)),
         hintText: hint,
         filled: true,
         fillColor: p.background,
@@ -158,7 +159,7 @@ class _AgendaFamiliarPageState extends State<AgendaFamiliarPage> {
                   ? 'Editar tarea familiar'
                   : 'Nueva tarea doméstica / en casa',
               style: TextStyle(
-                fontSize: 24,
+                fontSize: context.letra(Letra.normal),
                 fontWeight: FontWeight.w800,
                 color: p.textDark,
               ),
@@ -175,7 +176,7 @@ class _AgendaFamiliarPageState extends State<AgendaFamiliarPage> {
                         'Sugerencias rápidas:',
                         style: TextStyle(
                           fontWeight: FontWeight.w800,
-                          fontSize: 17,
+                          fontSize: context.letra(Letra.detalle),
                           color: p.textDark,
                         ),
                       ),
@@ -187,8 +188,8 @@ class _AgendaFamiliarPageState extends State<AgendaFamiliarPage> {
                             .map(
                               (s) => ActionChip(
                                 label: Text(s),
-                                labelStyle: const TextStyle(
-                                  fontSize: 16,
+                                labelStyle: TextStyle(
+                                  fontSize: context.letra(Letra.detalle),
                                   fontWeight: FontWeight.w600,
                                 ),
                                 backgroundColor: p.cardTint,
@@ -206,7 +207,7 @@ class _AgendaFamiliarPageState extends State<AgendaFamiliarPage> {
                     ],
                     TextField(
                       controller: nombreCtrl,
-                      style: const TextStyle(fontSize: 18),
+                      style: TextStyle(fontSize: context.letra(Letra.detalle)),
                       decoration: _deco(
                         p,
                         'Nombre de la tarea *',
@@ -217,14 +218,14 @@ class _AgendaFamiliarPageState extends State<AgendaFamiliarPage> {
                     TextField(
                       controller: descCtrl,
                       maxLines: 2,
-                      style: const TextStyle(fontSize: 17),
+                      style: TextStyle(fontSize: context.letra(Letra.detalle)),
                       decoration: _deco(p, 'Indicaciones (opcional)'),
                     ),
                     const SizedBox(height: 16),
                     Text(
                       'Horario:',
                       style: TextStyle(
-                        fontSize: 17,
+                        fontSize: context.letra(Letra.detalle),
                         fontWeight: FontWeight.w800,
                         color: p.textDark,
                       ),
@@ -242,14 +243,17 @@ class _AgendaFamiliarPageState extends State<AgendaFamiliarPage> {
             actions: [
               TextButton(
                 onPressed: () => Navigator.of(ctx).pop(),
-                child: const Text('Cancelar', style: TextStyle(fontSize: 17)),
+                child: Text(
+                  'Cancelar',
+                  style: TextStyle(fontSize: context.letra(Letra.detalle)),
+                ),
               ),
               FilledButton.icon(
                 style: FilledButton.styleFrom(
                   backgroundColor: p.primary,
                   minimumSize: const Size(0, 52),
-                  textStyle: const TextStyle(
-                    fontSize: 18,
+                  textStyle: TextStyle(
+                    fontSize: context.letra(Letra.detalle),
                     fontWeight: FontWeight.w800,
                   ),
                   shape: RoundedRectangleBorder(
@@ -360,20 +364,26 @@ class _AgendaFamiliarPageState extends State<AgendaFamiliarPage> {
           ),
           content: Text(
             '¿Seguro que deseas eliminar "${tarea.nombre}" de la agenda?',
-            style: TextStyle(fontSize: 18, color: p.textDark),
+            style: TextStyle(
+              fontSize: context.letra(Letra.detalle),
+              color: p.textDark,
+            ),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(false),
-              child: const Text('Cancelar', style: TextStyle(fontSize: 17)),
+              child: Text(
+                'Cancelar',
+                style: TextStyle(fontSize: context.letra(Letra.detalle)),
+              ),
             ),
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(true),
-              child: const Text(
+              child: Text(
                 'Eliminar',
                 style: TextStyle(
                   color: Colors.red,
-                  fontSize: 17,
+                  fontSize: context.letra(Letra.detalle),
                   fontWeight: FontWeight.w800,
                 ),
               ),
@@ -411,7 +421,7 @@ class _AgendaFamiliarPageState extends State<AgendaFamiliarPage> {
               Text(
                 'Agenda de:',
                 style: TextStyle(
-                  fontSize: 18,
+                  fontSize: context.letra(Letra.detalle),
                   fontWeight: FontWeight.w800,
                   color: p.textDark,
                 ),
@@ -424,7 +434,7 @@ class _AgendaFamiliarPageState extends State<AgendaFamiliarPage> {
                     ? Text(
                         _alumnosAsignados.first.nombre,
                         style: TextStyle(
-                          fontSize: 22,
+                          fontSize: context.letra(Letra.normal),
                           fontWeight: FontWeight.w800,
                           color: p.primary,
                         ),
@@ -434,7 +444,7 @@ class _AgendaFamiliarPageState extends State<AgendaFamiliarPage> {
                         isExpanded: true,
                         underline: const SizedBox(),
                         style: TextStyle(
-                          fontSize: 20,
+                          fontSize: context.letra(Letra.normal),
                           fontWeight: FontWeight.w800,
                           color: p.primary,
                         ),
@@ -485,7 +495,7 @@ class _AgendaFamiliarPageState extends State<AgendaFamiliarPage> {
                             '${_fechaSeleccionada.day.toString().padLeft(2, '0')}/${_fechaSeleccionada.month.toString().padLeft(2, '0')}/${_fechaSeleccionada.year}',
                             style: TextStyle(
                               fontWeight: FontWeight.w800,
-                              fontSize: 20,
+                              fontSize: context.letra(Letra.normal),
                               color: p.textDark,
                             ),
                           ),
@@ -540,10 +550,10 @@ class _AgendaFamiliarPageState extends State<AgendaFamiliarPage> {
                   ),
                   child: Text(
                     '${Tarea.hhmm(t.horaInicio)} - ${Tarea.hhmm(t.horaFinal)}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: Colors.white,
                       fontWeight: FontWeight.w800,
-                      fontSize: 14,
+                      fontSize: context.letra(Letra.detalle),
                     ),
                   ),
                 ),
@@ -551,7 +561,7 @@ class _AgendaFamiliarPageState extends State<AgendaFamiliarPage> {
                 Text(
                   t.nombre,
                   style: TextStyle(
-                    fontSize: 20,
+                    fontSize: context.letra(Letra.normal),
                     fontWeight: FontWeight.w800,
                     color: p.textDark,
                   ),
@@ -561,7 +571,10 @@ class _AgendaFamiliarPageState extends State<AgendaFamiliarPage> {
                     padding: const EdgeInsets.only(top: 2),
                     child: Text(
                       t.descripcion,
-                      style: TextStyle(fontSize: 16, color: p.textSoft),
+                      style: TextStyle(
+                        fontSize: context.letra(Letra.detalle),
+                        color: p.textSoft,
+                      ),
                     ),
                   ),
                 const SizedBox(height: 8),
@@ -577,7 +590,7 @@ class _AgendaFamiliarPageState extends State<AgendaFamiliarPage> {
                   child: Text(
                     esPropia ? 'Casa (Editable)' : 'Colegio (Solo lectura)',
                     style: TextStyle(
-                      fontSize: 13,
+                      fontSize: context.letra(Letra.detalle),
                       fontWeight: FontWeight.w800,
                       color: esPropia ? p.greenDark : p.primary,
                     ),
@@ -639,7 +652,7 @@ class _AgendaFamiliarPageState extends State<AgendaFamiliarPage> {
                   'No tienes ningún alumno asignado a tu cuenta.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    fontSize: 24,
+                    fontSize: context.letra(Letra.normal),
                     fontWeight: FontWeight.w800,
                     color: p.textDark,
                   ),
@@ -648,7 +661,10 @@ class _AgendaFamiliarPageState extends State<AgendaFamiliarPage> {
                 Text(
                   'Contacta con la administración del colegio para que vinculen tu cuenta con el estudiante.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 18, color: p.textSoft),
+                  style: TextStyle(
+                    fontSize: context.letra(Letra.detalle),
+                    color: p.textSoft,
+                  ),
                 ),
               ],
             ),
@@ -666,12 +682,7 @@ class _AgendaFamiliarPageState extends State<AgendaFamiliarPage> {
 
     return Scaffold(
       backgroundColor: p.background,
-      appBar: AppBar(
-        title: Text(
-          'Agenda',
-          style: TextStyle(color: p.primary, fontWeight: FontWeight.w800),
-        ),
-      ),
+      appBar: AppBar(title: Text('Agenda', style: null)),
       floatingActionButton: _alumnoSeleccionadoId == null
           ? null
           : FloatingActionButton.extended(
@@ -682,9 +693,12 @@ class _AgendaFamiliarPageState extends State<AgendaFamiliarPage> {
               backgroundColor: p.primary,
               foregroundColor: Colors.white,
               icon: const Icon(Icons.add, size: 28),
-              label: const Text(
+              label: Text(
                 'Añadir tarea en casa',
-                style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
+                style: TextStyle(
+                  fontSize: context.letra(Letra.detalle),
+                  fontWeight: FontWeight.w800,
+                ),
               ),
             ),
       body: SafeArea(
@@ -739,7 +753,9 @@ class _AgendaFamiliarPageState extends State<AgendaFamiliarPage> {
                                         'No hay actividades programadas para este día.',
                                         textAlign: TextAlign.center,
                                         style: TextStyle(
-                                          fontSize: 19,
+                                          fontSize: context.letra(
+                                            Letra.detalle,
+                                          ),
                                           color: p.textSoft,
                                         ),
                                       ),

@@ -34,9 +34,7 @@ class FocoAviso extends StatelessWidget {
     return FocusScope(
       autofocus: true,
       child: CallbackShortcuts(
-        bindings: {
-          const SingleActivator(LogicalKeyboardKey.escape): onCerrar,
-        },
+        bindings: {const SingleActivator(LogicalKeyboardKey.escape): onCerrar},
         child: Stack(
           children: [
             Semantics(

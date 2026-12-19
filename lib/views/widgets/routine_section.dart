@@ -797,7 +797,10 @@ class TareaCard extends StatelessWidget {
           FilledButton.icon(
             onPressed: () => Navigator.of(ctx).pop(),
             icon: const Icon(Icons.close),
-            label: const Text('Cerrar', style: TextStyle(fontSize: 18)),
+            label: Text(
+              'Cerrar',
+              style: TextStyle(fontSize: context.letra(Letra.detalle)),
+            ),
           ),
         ],
       ),

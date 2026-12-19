@@ -223,7 +223,7 @@ class _SubirFotoPageState extends State<SubirFotoPage> {
           style: TextStyle(
             color: p.primary,
             fontWeight: FontWeight.w800,
-            fontSize: 26,
+            fontSize: context.letra(Letra.destacado),
           ),
         ),
       ),

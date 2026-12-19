@@ -375,7 +375,9 @@ class _MiTiempoLibrePageState extends State<MiTiempoLibrePage> {
               ),
               Tab(
                 icon: Icon(Icons.groups_rounded),
-                text: peticiones > 0 ? 'Mis amigos ($peticiones)' : 'Mis amigos',
+                text: peticiones > 0
+                    ? 'Mis amigos ($peticiones)'
+                    : 'Mis amigos',
               ),
             ],
     );
@@ -429,7 +431,7 @@ class _MiTiempoLibrePageState extends State<MiTiempoLibrePage> {
                   style: TextStyle(
                     color: p.primary,
                     fontWeight: FontWeight.w800,
-                    fontSize: 26,
+                    fontSize: context.letra(Letra.destacado),
                   ),
                 ),
           bottom: pestanas,
@@ -813,8 +815,8 @@ class _MiTiempoLibrePageState extends State<MiTiempoLibrePage> {
                         style: FilledButton.styleFrom(
                           backgroundColor: p.greenDark,
                           minimumSize: const Size(0, 56),
-                          textStyle: const TextStyle(
-                            fontSize: 22,
+                          textStyle: TextStyle(
+                            fontSize: context.letra(Letra.normal),
                             fontWeight: FontWeight.w800,
                           ),
                         ),
@@ -824,8 +826,8 @@ class _MiTiempoLibrePageState extends State<MiTiempoLibrePage> {
                         onPressed: () => _responderAmistad(s, false),
                         style: OutlinedButton.styleFrom(
                           minimumSize: const Size(0, 56),
-                          textStyle: const TextStyle(
-                            fontSize: 22,
+                          textStyle: TextStyle(
+                            fontSize: context.letra(Letra.normal),
                             fontWeight: FontWeight.w800,
                           ),
                         ),
@@ -869,8 +871,8 @@ class _MiTiempoLibrePageState extends State<MiTiempoLibrePage> {
                       icon: const Icon(Icons.photo_library_rounded),
                       style: FilledButton.styleFrom(
                         minimumSize: const Size(0, 56),
-                        textStyle: const TextStyle(
-                          fontSize: 22,
+                        textStyle: TextStyle(
+                          fontSize: context.letra(Letra.normal),
                           fontWeight: FontWeight.w800,
                         ),
                       ),
@@ -930,8 +932,8 @@ class _MiTiempoLibrePageState extends State<MiTiempoLibrePage> {
                         icon: const Icon(Icons.photo_library_rounded),
                         style: OutlinedButton.styleFrom(
                           minimumSize: const Size(0, 56),
-                          textStyle: const TextStyle(
-                            fontSize: 22,
+                          textStyle: TextStyle(
+                            fontSize: context.letra(Letra.normal),
                             fontWeight: FontWeight.w800,
                           ),
                         ),
@@ -983,8 +985,8 @@ class _MiTiempoLibrePageState extends State<MiTiempoLibrePage> {
                         icon: const Icon(Icons.person_add_alt_1_rounded),
                         style: FilledButton.styleFrom(
                           minimumSize: const Size(0, 56),
-                          textStyle: const TextStyle(
-                            fontSize: 22,
+                          textStyle: TextStyle(
+                            fontSize: context.letra(Letra.normal),
                             fontWeight: FontWeight.w800,
                           ),
                         ),
@@ -1115,8 +1117,8 @@ class _Titulo extends StatelessWidget {
                 ),
                 child: Text(
                   '$contador',
-                  style: const TextStyle(
-                    fontSize: 18,
+                  style: TextStyle(
+                    fontSize: context.letra(Letra.detalle),
                     fontWeight: FontWeight.w800,
                     color: Colors.white,
                   ),
@@ -1524,7 +1526,9 @@ class _TarjetaPlan extends StatelessWidget {
                 id: plan.pictogramaId,
                 consulta: plan.nombre,
                 size: context.medida(
-                  alternativas.isNotEmpty ? (soloPicto ? 72 : 64) : (soloPicto ? 110 : 92),
+                  alternativas.isNotEmpty
+                      ? (soloPicto ? 72 : 64)
+                      : (soloPicto ? 110 : 92),
                 ),
                 iconoReserva: Icons.park_outlined,
               ),
@@ -1570,7 +1574,8 @@ class _TarjetaPlan extends StatelessWidget {
                 color: p.textDark,
               ),
             ),
-            if (plan.lugar.isNotEmpty && plan.lugar != Tarea.aulaTiempoLibre) ...[
+            if (plan.lugar.isNotEmpty &&
+                plan.lugar != Tarea.aulaTiempoLibre) ...[
               const SizedBox(height: 4),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -1960,8 +1965,8 @@ class _AlternativaPropuesta extends StatelessWidget {
                 style: FilledButton.styleFrom(
                   backgroundColor: p.greenDark,
                   minimumSize: const Size(0, 44),
-                  textStyle: const TextStyle(
-                    fontSize: 18,
+                  textStyle: TextStyle(
+                    fontSize: context.letra(Letra.detalle),
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -1971,8 +1976,8 @@ class _AlternativaPropuesta extends StatelessWidget {
                 onPressed: () => onResponder(false),
                 style: OutlinedButton.styleFrom(
                   minimumSize: const Size(0, 44),
-                  textStyle: const TextStyle(
-                    fontSize: 18,
+                  textStyle: TextStyle(
+                    fontSize: context.letra(Letra.detalle),
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -2011,7 +2016,7 @@ class _ConfirmarBorradoOcioPage extends StatelessWidget {
                 style: TextStyle(
                   color: p.primary,
                   fontWeight: FontWeight.w800,
-                  fontSize: 26,
+                  fontSize: context.letra(Letra.destacado),
                 ),
               ),
       ),
@@ -2209,7 +2214,10 @@ class PlanAbierto extends StatelessWidget {
       }
       avisos.showSnackBar(
         SnackBar(
-          content: Text(texto, style: const TextStyle(fontSize: 18)),
+          content: Text(
+            texto,
+            style: TextStyle(fontSize: context.letra(Letra.detalle)),
+          ),
           duration: const Duration(seconds: 4),
         ),
       );
@@ -2359,7 +2367,9 @@ class PlanAbierto extends StatelessWidget {
                   child: FilledButton.tonal(
                     key: const Key('plan_volver'),
                     onPressed: onCerrar,
-                    style: FilledButton.styleFrom(minimumSize: const Size(64, 60)),
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(64, 60),
+                    ),
                     child: const Icon(Icons.arrow_back_rounded, size: 30),
                   ),
                 )
@@ -2370,8 +2380,8 @@ class PlanAbierto extends StatelessWidget {
                   icon: const Icon(Icons.arrow_back_rounded, size: 28),
                   style: FilledButton.styleFrom(
                     minimumSize: const Size(0, 60),
-                    textStyle: const TextStyle(
-                      fontSize: 22,
+                    textStyle: TextStyle(
+                      fontSize: context.letra(Letra.normal),
                       fontWeight: FontWeight.w800,
                     ),
                   ),
@@ -2412,8 +2422,7 @@ class PlanAbierto extends StatelessWidget {
                   button: true,
                   label: 'Escuchar ${plan.nombre}',
                   excludeSemantics: true,
-                  onTap: () =>
-                      (audio ?? AudioService()).leerTexto(plan.nombre),
+                  onTap: () => (audio ?? AudioService()).leerTexto(plan.nombre),
                   child: Material(
                     color: p.green,
                     shape: const CircleBorder(),

@@ -144,19 +144,28 @@ class _PasarListaPageState extends State<PasarListaPage> {
           ),
           content: Text(
             '¿Los marcas como ausentes?',
-            style: TextStyle(fontSize: 20, color: p.textDark),
+            style: TextStyle(
+              fontSize: context.letra(Letra.normal),
+              color: p.textDark,
+            ),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(false),
-              child: const Text('Revisar', style: TextStyle(fontSize: 18)),
+              child: Text(
+                'Revisar',
+                style: TextStyle(fontSize: context.letra(Letra.detalle)),
+              ),
             ),
             FilledButton(
               onPressed: () => Navigator.of(ctx).pop(true),
               style: FilledButton.styleFrom(minimumSize: const Size(0, 52)),
-              child: const Text(
+              child: Text(
                 'Sí, ausentes',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                style: TextStyle(
+                  fontSize: context.letra(Letra.detalle),
+                  fontWeight: FontWeight.w800,
+                ),
               ),
             ),
           ],
@@ -202,13 +211,19 @@ class _PasarListaPageState extends State<PasarListaPage> {
         content: Text(
           'Presentes: $pres\nAusentes: $aus\n\n'
           'El profesorado y la administración ya lo ven.',
-          style: TextStyle(fontSize: 22, color: p.textDark),
+          style: TextStyle(
+            fontSize: context.letra(Letra.normal),
+            color: p.textDark,
+          ),
         ),
         actions: [
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(),
             style: FilledButton.styleFrom(minimumSize: const Size(0, 52)),
-            child: const Text('Hecho', style: TextStyle(fontSize: 18)),
+            child: Text(
+              'Hecho',
+              style: TextStyle(fontSize: context.letra(Letra.detalle)),
+            ),
           ),
         ],
       ),
@@ -254,7 +269,12 @@ class _PasarListaPageState extends State<PasarListaPage> {
                               color: p.orange,
                             ),
                           )
-                        : Text(_error!, style: const TextStyle(fontSize: 20)),
+                        : Text(
+                            _error!,
+                            style: TextStyle(
+                              fontSize: context.letra(Letra.normal),
+                            ),
+                          ),
                   )
                 : _grupos.isEmpty
                 ? Center(
@@ -269,7 +289,10 @@ class _PasarListaPageState extends State<PasarListaPage> {
                           )
                         : Text(
                             'Hoy no hay alumnos que registrar.',
-                            style: TextStyle(fontSize: 22, color: p.textSoft),
+                            style: TextStyle(
+                              fontSize: context.letra(Letra.normal),
+                              color: p.textSoft,
+                            ),
                           ),
                   )
                 : _contenido(p, soloPicto),
@@ -312,8 +335,8 @@ class _PasarListaPageState extends State<PasarListaPage> {
                       const SizedBox(width: 14),
                       Text(
                         '${_actual + 1}/${_grupos.length}',
-                        style: const TextStyle(
-                          fontSize: 28,
+                        style: TextStyle(
+                          fontSize: context.letra(Letra.destacado),
                           fontWeight: FontWeight.w900,
                           color: Colors.white,
                         ),
@@ -350,8 +373,8 @@ class _PasarListaPageState extends State<PasarListaPage> {
                     children: [
                       Text(
                         'Aula ${_actual + 1} de ${_grupos.length}',
-                        style: const TextStyle(
-                          fontSize: 16,
+                        style: TextStyle(
+                          fontSize: context.letra(Letra.detalle),
                           color: Colors.white70,
                         ),
                       ),
@@ -360,24 +383,24 @@ class _PasarListaPageState extends State<PasarListaPage> {
                         inicio == null
                             ? 'Alumnos sin aula hoy'
                             : (_actual == 0 ? 'Ve primero a:' : 'Ahora ve a:'),
-                        style: const TextStyle(
-                          fontSize: 22,
+                        style: TextStyle(
+                          fontSize: context.letra(Letra.normal),
                           color: Colors.white,
                         ),
                       ),
                       if (inicio != null) ...[
                         Text(
                           g.aula,
-                          style: const TextStyle(
-                            fontSize: 38,
+                          style: TextStyle(
+                            fontSize: context.letra(Letra.titulo),
                             fontWeight: FontWeight.w800,
                             color: Colors.white,
                           ),
                         ),
                         Text(
                           'Primera actividad: ${Tarea.hhmm(inicio)}',
-                          style: const TextStyle(
-                            fontSize: 16,
+                          style: TextStyle(
+                            fontSize: context.letra(Letra.detalle),
                             color: Colors.white70,
                           ),
                         ),
@@ -446,8 +469,8 @@ class _PasarListaPageState extends State<PasarListaPage> {
                     label: const Text('Anterior'),
                     style: OutlinedButton.styleFrom(
                       minimumSize: const Size(0, 60),
-                      textStyle: const TextStyle(
-                        fontSize: 18,
+                      textStyle: TextStyle(
+                        fontSize: context.letra(Letra.detalle),
                         fontWeight: FontWeight.w800,
                       ),
                     ),
@@ -485,8 +508,8 @@ class _PasarListaPageState extends State<PasarListaPage> {
                     backgroundColor: p.primary,
                     minimumSize: const Size(0, 60),
                     padding: const EdgeInsets.symmetric(horizontal: 22),
-                    textStyle: const TextStyle(
-                      fontSize: 20,
+                    textStyle: TextStyle(
+                      fontSize: context.letra(Letra.normal),
                       fontWeight: FontWeight.w800,
                     ),
                     shape: RoundedRectangleBorder(
@@ -559,7 +582,7 @@ class _PasarListaPageState extends State<PasarListaPage> {
               child: Text(
                 a.nombre,
                 style: TextStyle(
-                  fontSize: 22,
+                  fontSize: context.letra(Letra.normal),
                   fontWeight: FontWeight.w800,
                   color: p.textDark,
                 ),
@@ -636,7 +659,10 @@ class _PasarListaPageState extends State<PasarListaPage> {
               ),
       );
     }
-    const letra = TextStyle(fontSize: 18, fontWeight: FontWeight.w800);
+    final letra = TextStyle(
+      fontSize: context.letra(Letra.detalle),
+      fontWeight: FontWeight.w800,
+    );
     return activo
         ? FilledButton.icon(
             onPressed: onTap,

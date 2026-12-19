@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import '../../core/tamanos.dart';
 
 import '../../core/app_theme.dart';
 import '../../viewmodels/auth_view_model.dart';
@@ -17,17 +18,20 @@ Future<void> confirmarCerrarSesion(BuildContext context) async {
         textAlign: TextAlign.center,
         style: TextStyle(fontWeight: FontWeight.w800),
       ),
-      content: const Text(
+      content: Text(
         'Se cerrará tu sesión.',
         textAlign: TextAlign.center,
-        style: TextStyle(fontSize: 18),
+        style: TextStyle(fontSize: context.letra(Letra.detalle)),
       ),
       actionsAlignment: MainAxisAlignment.spaceEvenly,
       actions: [
         OutlinedButton(
           onPressed: () => Navigator.of(ctx).pop(false),
           style: OutlinedButton.styleFrom(minimumSize: const Size(130, 56)),
-          child: const Text('No, quedarme', style: TextStyle(fontSize: 18)),
+          child: Text(
+            'No, quedarme',
+            style: TextStyle(fontSize: context.letra(Letra.detalle)),
+          ),
         ),
         FilledButton(
           onPressed: () => Navigator.of(ctx).pop(true),
@@ -35,9 +39,12 @@ Future<void> confirmarCerrarSesion(BuildContext context) async {
             backgroundColor: Colors.red.shade700,
             minimumSize: const Size(130, 56),
           ),
-          child: const Text(
+          child: Text(
             'Sí, salir',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+            style: TextStyle(
+              fontSize: context.letra(Letra.detalle),
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ),
       ],

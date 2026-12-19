@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../core/tamanos.dart';
 
 import '../../core/app_theme.dart';
 import '../profesor/seguimiento_page.dart';
@@ -14,12 +15,7 @@ class ProgresoFamiliarPage extends StatelessWidget {
     final p = context.palette;
     return Scaffold(
       backgroundColor: p.background,
-      appBar: AppBar(
-        title: Text(
-          'Progreso / Historial',
-          style: TextStyle(color: p.primary, fontWeight: FontWeight.w800),
-        ),
-      ),
+      appBar: AppBar(title: Text('Progreso / Historial', style: null)),
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -40,7 +36,7 @@ class ProgresoFamiliarPage extends StatelessWidget {
                       'Solo lectura: las tareas del colegio las gestiona el '
                       'profesorado.',
                       style: TextStyle(
-                        fontSize: 16,
+                        fontSize: context.letra(Letra.detalle),
                         fontWeight: FontWeight.w700,
                         color: AppTheme.colorLegible(p.primary, [p.cardTint]),
                       ),

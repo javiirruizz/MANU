@@ -113,7 +113,7 @@ class _GaleriaPageState extends State<GaleriaPage> {
       style: TextStyle(
         color: p.primary,
         fontWeight: FontWeight.w800,
-        fontSize: 26,
+        fontSize: context.letra(Letra.destacado),
       ),
     );
 
@@ -327,50 +327,50 @@ class _Miniatura extends StatelessWidget {
           onTap: alPulsar,
           child: SizedBox(
             height: alto,
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(16),
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                Semantics(
-                  container: true,
-                  image: true,
-                  label: 'Foto',
-                  child: ExcludeSemantics(
-                    child: Image.network(
-                      foto.url,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => ColoredBox(
-                        color: p.surface,
-                        child: Icon(
-                          Icons.broken_image_rounded,
-                          color: p.textSoft,
-                          size: 48,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  Semantics(
+                    container: true,
+                    image: true,
+                    label: 'Foto',
+                    child: ExcludeSemantics(
+                      child: Image.network(
+                        foto.url,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => ColoredBox(
+                          color: p.surface,
+                          child: Icon(
+                            Icons.broken_image_rounded,
+                            color: p.textSoft,
+                            size: 48,
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
-                if (mostrarCandado)
-                  Positioned(
-                    top: 8,
-                    right: 8,
-                    child: CircleAvatar(
-                      radius: 18,
-                      backgroundColor: p.surface,
-                      child: Icon(
-                        foto.esCompartida
-                            ? Icons.people_alt_rounded
-                            : Icons.lock_rounded,
-                        size: 22,
-                        color: p.primary,
+                  if (mostrarCandado)
+                    Positioned(
+                      top: 8,
+                      right: 8,
+                      child: CircleAvatar(
+                        radius: 18,
+                        backgroundColor: p.surface,
+                        child: Icon(
+                          foto.esCompartida
+                              ? Icons.people_alt_rounded
+                              : Icons.lock_rounded,
+                          size: 22,
+                          color: p.primary,
+                        ),
                       ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
-        ),
         ),
       ),
     );
@@ -541,7 +541,7 @@ class _VisorFotoPageState extends State<VisorFotoPage> {
           style: TextStyle(
             color: p.primary,
             fontWeight: FontWeight.w800,
-            fontSize: 26,
+            fontSize: context.letra(Letra.destacado),
           ),
         ),
       ),

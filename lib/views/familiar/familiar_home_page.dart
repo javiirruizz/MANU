@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import '../../core/tamanos.dart';
 
 import '../../core/app_theme.dart';
 import '../../data/chat_repository.dart';
@@ -68,10 +69,7 @@ class FamiliarHomePage extends StatelessWidget {
     return Scaffold(
       backgroundColor: p.background,
       appBar: AppBar(
-        title: Text(
-          'Panel familiar',
-          style: TextStyle(color: p.primary, fontWeight: FontWeight.w800),
-        ),
+        title: Text('Panel familiar', style: null),
         actions: [
           TextButton.icon(
             onPressed: () => confirmarCerrarSesion(context),
@@ -131,7 +129,10 @@ class _InsigniaAvisosState extends State<_InsigniaAvisos> {
           offset: const Offset(-8, 8),
           label: Text(
             sinLeer > 99 ? '99+' : '$sinLeer',
-            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+            style: TextStyle(
+              fontSize: context.letra(Letra.detalle),
+              fontWeight: FontWeight.w800,
+            ),
           ),
           child: widget.child,
         );

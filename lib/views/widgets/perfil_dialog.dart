@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import '../../core/tamanos.dart';
 
 import '../../core/app_theme.dart';
 import '../../data/storage_repositoty.dart';
@@ -96,7 +97,7 @@ class _PerfilDialogState extends State<_PerfilDialog> {
                 usuario.nombre,
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontSize: 28,
+                  fontSize: context.letra(Letra.destacado),
                   fontWeight: FontWeight.w800,
                   color: p.textDark,
                 ),
@@ -106,7 +107,7 @@ class _PerfilDialogState extends State<_PerfilDialog> {
                 'Elige tu animal',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontSize: 22,
+                  fontSize: context.letra(Letra.normal),
                   fontWeight: FontWeight.w800,
                   color: p.primary,
                 ),
@@ -129,9 +130,12 @@ class _PerfilDialogState extends State<_PerfilDialog> {
               OutlinedButton.icon(
                 onPressed: _guardando ? null : _subirFoto,
                 icon: const Icon(Icons.photo_camera_outlined, size: 30),
-                label: const Text(
+                label: Text(
                   'O sube una foto',
-                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+                  style: TextStyle(
+                    fontSize: context.letra(Letra.normal),
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
                 style: OutlinedButton.styleFrom(
                   minimumSize: const Size.fromHeight(64),
@@ -147,7 +151,7 @@ class _PerfilDialogState extends State<_PerfilDialog> {
                   _mensaje!,
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    fontSize: 20,
+                    fontSize: context.letra(Letra.normal),
                     fontWeight: FontWeight.w700,
                     color: _mensaje!.startsWith('¡') ? p.greenDark : Colors.red,
                   ),
@@ -156,7 +160,10 @@ class _PerfilDialogState extends State<_PerfilDialog> {
               const SizedBox(height: 8),
               TextButton(
                 onPressed: () => Navigator.of(context).pop(),
-                child: const Text('Cerrar', style: TextStyle(fontSize: 20)),
+                child: Text(
+                  'Cerrar',
+                  style: TextStyle(fontSize: context.letra(Letra.normal)),
+                ),
               ),
             ],
           ),

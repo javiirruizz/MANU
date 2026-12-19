@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:material_ui/material_ui.dart';
+import '../../core/tamanos.dart';
 
 import '../../core/app_colors.dart';
 import '../../data/notificacion_repository.dart';
@@ -292,7 +293,7 @@ class _EnviarNotificacionDialogState extends State<EnviarNotificacionDialog> {
                               ? 'Este alumno no tiene familiares vinculados.'
                               : 'Destinatarios: ${familiaresVinculados.map((f) => f.nombre).join(', ')}',
                           style: TextStyle(
-                            fontSize: 13,
+                            fontSize: context.letra(Letra.detalle),
                             fontWeight: FontWeight.w600,
                             color: familiaresVinculados.isEmpty
                                 ? Colors.orange.shade900
@@ -304,11 +305,11 @@ class _EnviarNotificacionDialogState extends State<EnviarNotificacionDialog> {
                     const SizedBox(height: 14),
 
                     // 2. Mensajes rápidos adaptados al destino
-                    const Text(
+                    Text(
                       'Mensajes rápidos:',
                       style: TextStyle(
                         fontWeight: FontWeight.w700,
-                        fontSize: 13,
+                        fontSize: context.letra(Letra.detalle),
                       ),
                     ),
                     const SizedBox(height: 6),

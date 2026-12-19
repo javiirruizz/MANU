@@ -23,7 +23,9 @@ class SelectorTipoComida extends StatelessWidget {
   final ValueChanged<TipoComida> onCambiar;
   final double tamanoLetra;
 
-  static ({String consulta, IconData icono}) _visual(TipoComida t) => switch (t) {
+  static ({String consulta, IconData icono}) _visual(
+    TipoComida t,
+  ) => switch (t) {
     TipoComida.normal => (consulta: 'comida', icono: Icons.restaurant),
     TipoComida.vegetariano => (consulta: 'verdura', icono: Icons.eco_rounded),
     TipoComida.sinCerdo => (

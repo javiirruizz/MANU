@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'widgets/formulario_tarea.dart';
+import '../core/tamanos.dart';
 
 import '../core/app_colors.dart';
 import '../data/clase_repository.dart';
@@ -152,7 +153,10 @@ class _AltaUsuarioPageState extends State<AltaUsuarioPage> {
             const Text('Nombre de usuario:'),
             SelectableText(
               creado.usuario.nombreUsuario,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+              style: TextStyle(
+                fontSize: context.letra(Letra.detalle),
+                fontWeight: FontWeight.w700,
+              ),
             ),
             const SizedBox(height: 8),
             Text(
@@ -164,7 +168,10 @@ class _AltaUsuarioPageState extends State<AltaUsuarioPage> {
             ),
             SelectableText(
               usaPictos ? textoSecuencia : creado.passwordTemporal,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+              style: TextStyle(
+                fontSize: context.letra(Letra.detalle),
+                fontWeight: FontWeight.w700,
+              ),
             ),
             const SizedBox(height: 12),
             Text(
@@ -250,7 +257,7 @@ class _AltaUsuarioPageState extends State<AltaUsuarioPage> {
               Expanded(
                 child: Text(
                   'Asignar clase a ${u.nombre}',
-                  style: const TextStyle(fontSize: 18),
+                  style: TextStyle(fontSize: context.letra(Letra.detalle)),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
@@ -260,15 +267,21 @@ class _AltaUsuarioPageState extends State<AltaUsuarioPage> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'Selecciona la clase o aula a la que pertenece este alumno:',
-                style: TextStyle(fontSize: 13, color: AppColors.textSoft),
+                style: TextStyle(
+                  fontSize: context.letra(Letra.detalle),
+                  color: AppColors.textSoft,
+                ),
               ),
               const SizedBox(height: 16),
               if (_clases.isEmpty)
-                const Text(
+                Text(
                   'No hay clases creadas. Puedes crear clases desde el panel de administración.',
-                  style: TextStyle(color: AppColors.orange, fontSize: 13),
+                  style: TextStyle(
+                    color: AppColors.orange,
+                    fontSize: context.letra(Letra.detalle),
+                  ),
                 )
               else
                 DropdownButtonFormField<String?>(
@@ -430,13 +443,13 @@ class _AltaUsuarioPageState extends State<AltaUsuarioPage> {
     if (!vm.solicitante.tienePermiso(PermisoUsuario.gestionarUsuarios)) {
       return Scaffold(
         appBar: AppBar(title: const Text('Gestión de usuarios')),
-        body: const Center(
+        body: Center(
           child: Padding(
             padding: EdgeInsets.all(24),
             child: Text(
               'Acceso denegado: no tienes permiso para gestionar usuarios.',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 18),
+              style: TextStyle(fontSize: context.letra(Letra.detalle)),
             ),
           ),
         ),
@@ -729,20 +742,22 @@ class _AltaUsuarioPageState extends State<AltaUsuarioPage> {
                         }
                       }),
                       title: const Text('Agenda solo con pictogramas'),
-                      subtitle: const Text(
+                      subtitle: Text(
                         'Activa el modo visual sin texto y la entrada con 4 pictogramas.',
-                        style: TextStyle(fontSize: 13),
+                        style: TextStyle(
+                          fontSize: context.letra(Letra.detalle),
+                        ),
                       ),
                     ),
                   if (_modoLogin == ModoLogin.pictogramas) ...[
                     const SizedBox(height: 12),
                     Row(
                       children: [
-                        const Expanded(
+                        Expanded(
                           child: Text(
                             'Secuencia temporal inicial:',
                             style: TextStyle(
-                              fontSize: 13,
+                              fontSize: context.letra(Letra.detalle),
                               fontWeight: FontWeight.w700,
                               color: AppColors.primary,
                             ),
@@ -768,9 +783,11 @@ class _AltaUsuarioPageState extends State<AltaUsuarioPage> {
                       value: _pedirCambioPrimerAcceso,
                       onChanged: (v) =>
                           setState(() => _pedirCambioPrimerAcceso = v ?? true),
-                      title: const Text(
+                      title: Text(
                         'El alumno elegirá sus propios pictogramas en el primer acceso',
-                        style: TextStyle(fontSize: 13),
+                        style: TextStyle(
+                          fontSize: context.letra(Letra.detalle),
+                        ),
                       ),
                     ),
                   ],
@@ -829,10 +846,10 @@ class _AltaUsuarioPageState extends State<AltaUsuarioPage> {
                           ),
                           const SizedBox(height: 8),
                           if (vm.alumnos.isEmpty)
-                            const Text(
+                            Text(
                               'No hay alumnos registrados todavía. Crea primero la cuenta del alumno.',
                               style: TextStyle(
-                                fontSize: 13,
+                                fontSize: context.letra(Letra.detalle),
                                 color: AppColors.textSoft,
                               ),
                             )
@@ -1171,10 +1188,10 @@ class _EditarUsuarioDialogState extends State<_EditarUsuarioDialog> {
                       ),
                       const SizedBox(height: 8),
                       if (widget.alumnos.isEmpty)
-                        const Text(
+                        Text(
                           'No hay alumnos registrados todavía.',
                           style: TextStyle(
-                            fontSize: 13,
+                            fontSize: context.letra(Letra.detalle),
                             color: AppColors.textSoft,
                           ),
                         )

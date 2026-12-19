@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import '../../core/tamanos.dart';
 
 import '../../core/app_theme.dart';
 import '../../data/usuario_repository.dart';
@@ -82,12 +83,7 @@ class _EncargadoListaPageState extends State<EncargadoListaPage> {
     final p = context.palette;
     return Scaffold(
       backgroundColor: p.background,
-      appBar: AppBar(
-        title: Text(
-          'Quién sabe pasar lista',
-          style: TextStyle(color: p.primary, fontWeight: FontWeight.w800),
-        ),
-      ),
+      appBar: AppBar(title: Text('Quién sabe pasar lista', style: null)),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -96,7 +92,10 @@ class _EncargadoListaPageState extends State<EncargadoListaPage> {
                 ? Center(child: CircularProgressIndicator(color: p.primary))
                 : _error != null
                 ? Center(
-                    child: Text(_error!, style: const TextStyle(fontSize: 18)),
+                    child: Text(
+                      _error!,
+                      style: TextStyle(fontSize: context.letra(Letra.detalle)),
+                    ),
                   )
                 : ListView(
                     padding: const EdgeInsets.all(16),
@@ -111,7 +110,10 @@ class _EncargadoListaPageState extends State<EncargadoListaPage> {
                           'Activa a los alumnos que saben pasar lista. Solo a '
                           'ellos se les puede asignar la tarea «Pasar lista»; '
                           'el botón para pasarla les sale dentro de esa tarea.',
-                          style: TextStyle(fontSize: 17, color: p.textDark),
+                          style: TextStyle(
+                            fontSize: context.letra(Letra.detalle),
+                            color: p.textDark,
+                          ),
                         ),
                       ),
                       const SizedBox(height: 12),
@@ -146,7 +148,7 @@ class _EncargadoListaPageState extends State<EncargadoListaPage> {
                 Text(
                   a.nombre,
                   style: TextStyle(
-                    fontSize: 20,
+                    fontSize: context.letra(Letra.normal),
                     fontWeight: FontWeight.w800,
                     color: p.textDark,
                   ),
@@ -154,7 +156,7 @@ class _EncargadoListaPageState extends State<EncargadoListaPage> {
                 Text(
                   activo ? 'Sabe pasar lista' : 'No pasa lista',
                   style: TextStyle(
-                    fontSize: 15,
+                    fontSize: context.letra(Letra.detalle),
                     color: activo ? p.greenDark : p.textSoft,
                   ),
                 ),

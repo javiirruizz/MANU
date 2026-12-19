@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../core/tamanos.dart';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -170,7 +171,7 @@ class _AsistenciaHoyPageState extends State<AsistenciaHoyPage> {
       appBar: AppBar(
         title: Text(
           'Asistencia · ${_hoy.day} de ${_meses[_hoy.month - 1]}',
-          style: TextStyle(color: p.primary, fontWeight: FontWeight.w800),
+          style: null,
         ),
       ),
       body: SafeArea(
@@ -181,7 +182,10 @@ class _AsistenciaHoyPageState extends State<AsistenciaHoyPage> {
                 ? Center(child: CircularProgressIndicator(color: p.primary))
                 : _error != null
                 ? Center(
-                    child: Text(_error!, style: const TextStyle(fontSize: 18)),
+                    child: Text(
+                      _error!,
+                      style: TextStyle(fontSize: context.letra(Letra.detalle)),
+                    ),
                   )
                 : ListView(
                     padding: const EdgeInsets.all(16),
@@ -233,7 +237,7 @@ class _AsistenciaHoyPageState extends State<AsistenciaHoyPage> {
                                     'Raciones previstas hoy: $raciones '
                                     '(de ${comedor.length})',
                                     style: TextStyle(
-                                      fontSize: 21,
+                                      fontSize: context.letra(Letra.normal),
                                       fontWeight: FontWeight.w800,
                                       color: p.textDark,
                                     ),
@@ -254,7 +258,9 @@ class _AsistenciaHoyPageState extends State<AsistenciaHoyPage> {
                                         label: Text(
                                           '${t.etiqueta}: ${porTipo[t]}',
                                           style: TextStyle(
-                                            fontSize: 16,
+                                            fontSize: context.letra(
+                                              Letra.detalle,
+                                            ),
                                             fontWeight: FontWeight.w800,
                                             color: p.textDark,
                                           ),
@@ -277,7 +283,10 @@ class _AsistenciaHoyPageState extends State<AsistenciaHoyPage> {
                           child: Text(
                             'Todavía no hay alumnos.',
                             textAlign: TextAlign.center,
-                            style: TextStyle(fontSize: 18, color: p.textSoft),
+                            style: TextStyle(
+                              fontSize: context.letra(Letra.detalle),
+                              color: p.textSoft,
+                            ),
                           ),
                         ),
                     ],
@@ -301,7 +310,7 @@ class _AsistenciaHoyPageState extends State<AsistenciaHoyPage> {
             Text(
               valor,
               style: TextStyle(
-                fontSize: 38,
+                fontSize: context.letra(Letra.titulo),
                 fontWeight: FontWeight.w800,
                 color: color,
               ),
@@ -309,7 +318,7 @@ class _AsistenciaHoyPageState extends State<AsistenciaHoyPage> {
             Text(
               etiqueta,
               style: TextStyle(
-                fontSize: 16,
+                fontSize: context.letra(Letra.detalle),
                 fontWeight: FontWeight.w700,
                 color: color,
               ),
@@ -362,7 +371,7 @@ class _AsistenciaHoyPageState extends State<AsistenciaHoyPage> {
                 Text(
                   a.nombre,
                   style: TextStyle(
-                    fontSize: 20,
+                    fontSize: context.letra(Letra.normal),
                     fontWeight: FontWeight.w800,
                     color: p.textDark,
                   ),
@@ -376,7 +385,7 @@ class _AsistenciaHoyPageState extends State<AsistenciaHoyPage> {
                       child: Text(
                         '$estado$quien',
                         style: TextStyle(
-                          fontSize: 15,
+                          fontSize: context.letra(Letra.detalle),
                           fontWeight: FontWeight.w700,
                           color: color,
                         ),
@@ -413,7 +422,7 @@ class _AsistenciaHoyPageState extends State<AsistenciaHoyPage> {
                   Text(
                     ausente ? 'No come' : _menuDe(a).etiqueta,
                     style: TextStyle(
-                      fontSize: 16,
+                      fontSize: context.letra(Letra.detalle),
                       fontWeight: FontWeight.w800,
                       color: ausente ? p.textSoft : p.textDark,
                     ),
@@ -430,8 +439,8 @@ class _AsistenciaHoyPageState extends State<AsistenciaHoyPage> {
                   label: const Text('Marcar presente'),
                   style: OutlinedButton.styleFrom(
                     minimumSize: const Size(0, 54),
-                    textStyle: const TextStyle(
-                      fontSize: 16,
+                    textStyle: TextStyle(
+                      fontSize: context.letra(Letra.detalle),
                       fontWeight: FontWeight.w800,
                     ),
                   ),
@@ -443,8 +452,8 @@ class _AsistenciaHoyPageState extends State<AsistenciaHoyPage> {
                   style: FilledButton.styleFrom(
                     backgroundColor: Colors.red,
                     minimumSize: const Size(0, 54),
-                    textStyle: const TextStyle(
-                      fontSize: 16,
+                    textStyle: TextStyle(
+                      fontSize: context.letra(Letra.detalle),
                       fontWeight: FontWeight.w800,
                     ),
                   ),

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import '../../core/tamanos.dart';
 
 import '../../core/app_theme.dart';
 import '../../data/chat_repository.dart';
@@ -74,13 +75,13 @@ class _ConversacionesPageState extends State<ConversacionesPage> {
       return Scaffold(
         backgroundColor: p.background,
         appBar: AppBar(title: const Text('Mensajes')),
-        body: const Center(
+        body: Center(
           child: Padding(
             padding: EdgeInsets.all(24),
             child: Text(
               'Los mensajes están disponibles para profesorado y familias.',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 19),
+              style: TextStyle(fontSize: context.letra(Letra.detalle)),
             ),
           ),
         ),
@@ -91,12 +92,7 @@ class _ConversacionesPageState extends State<ConversacionesPage> {
 
     return Scaffold(
       backgroundColor: p.background,
-      appBar: AppBar(
-        title: Text(
-          'Mensajes',
-          style: TextStyle(color: p.primary, fontWeight: FontWeight.w800),
-        ),
-      ),
+      appBar: AppBar(title: Text('Mensajes', style: null)),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _nuevo(usuario),
         backgroundColor: p.primary,
@@ -104,7 +100,10 @@ class _ConversacionesPageState extends State<ConversacionesPage> {
         icon: const Icon(Icons.edit, size: 28),
         label: Text(
           esFamiliar ? 'Escribir al tutor' : 'Escribir a una familia',
-          style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
+          style: TextStyle(
+            fontSize: context.letra(Letra.detalle),
+            fontWeight: FontWeight.w800,
+          ),
         ),
       ),
       body: SafeArea(
@@ -118,7 +117,10 @@ class _ConversacionesPageState extends State<ConversacionesPage> {
                   return Center(
                     child: Text(
                       'No se pudieron cargar los mensajes.',
-                      style: TextStyle(fontSize: 19, color: p.textSoft),
+                      style: TextStyle(
+                        fontSize: context.letra(Letra.detalle),
+                        color: p.textSoft,
+                      ),
                     ),
                   );
                 }
@@ -144,7 +146,7 @@ class _ConversacionesPageState extends State<ConversacionesPage> {
                           Text(
                             'Todavía no hay mensajes',
                             style: TextStyle(
-                              fontSize: 24,
+                              fontSize: context.letra(Letra.normal),
                               fontWeight: FontWeight.w800,
                               color: p.textDark,
                             ),
@@ -153,7 +155,10 @@ class _ConversacionesPageState extends State<ConversacionesPage> {
                           Text(
                             'Pulsa el botón de abajo para escribir el primero.',
                             textAlign: TextAlign.center,
-                            style: TextStyle(fontSize: 18, color: p.textSoft),
+                            style: TextStyle(
+                              fontSize: context.letra(Letra.detalle),
+                              color: p.textSoft,
+                            ),
                           ),
                         ],
                       ),
@@ -202,7 +207,7 @@ class _ConversacionesPageState extends State<ConversacionesPage> {
                     Text(
                       nombre,
                       style: TextStyle(
-                        fontSize: 22,
+                        fontSize: context.letra(Letra.normal),
                         fontWeight: FontWeight.w800,
                         color: p.textDark,
                       ),
@@ -213,7 +218,7 @@ class _ConversacionesPageState extends State<ConversacionesPage> {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 17,
+                        fontSize: context.letra(Letra.detalle),
                         fontWeight: nuevos > 0
                             ? FontWeight.w800
                             : FontWeight.w500,
@@ -230,7 +235,10 @@ class _ConversacionesPageState extends State<ConversacionesPage> {
                   if (c.ultimaFecha != null)
                     Text(
                       formatoHoraChat(c.ultimaFecha!),
-                      style: TextStyle(fontSize: 14, color: p.textSoft),
+                      style: TextStyle(
+                        fontSize: context.letra(Letra.detalle),
+                        color: p.textSoft,
+                      ),
                     ),
                   if (nuevos > 0) ...[
                     const SizedBox(height: 6),
@@ -245,9 +253,9 @@ class _ConversacionesPageState extends State<ConversacionesPage> {
                       ),
                       child: Text(
                         nuevos == 1 ? '1 nuevo' : '$nuevos nuevos',
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: Colors.white,
-                          fontSize: 15,
+                          fontSize: context.letra(Letra.detalle),
                           fontWeight: FontWeight.w800,
                         ),
                       ),
@@ -320,7 +328,10 @@ class _SelectorContactoState extends State<_SelectorContacto> {
               return Center(
                 child: Text(
                   'No hay a quién escribir todavía.',
-                  style: TextStyle(fontSize: 18, color: p.textSoft),
+                  style: TextStyle(
+                    fontSize: context.letra(Letra.detalle),
+                    color: p.textSoft,
+                  ),
                 ),
               );
             }
@@ -348,7 +359,7 @@ class _SelectorContactoState extends State<_SelectorContacto> {
                     title: Text(
                       u.nombre,
                       style: TextStyle(
-                        fontSize: 20,
+                        fontSize: context.letra(Letra.normal),
                         fontWeight: FontWeight.w700,
                         color: p.textDark,
                       ),
@@ -364,7 +375,10 @@ class _SelectorContactoState extends State<_SelectorContacto> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancelar', style: TextStyle(fontSize: 17)),
+          child: Text(
+            'Cancelar',
+            style: TextStyle(fontSize: context.letra(Letra.detalle)),
+          ),
         ),
       ],
     );
