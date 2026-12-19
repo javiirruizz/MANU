@@ -7,6 +7,7 @@ import '../../data/notificacion_repository.dart';
 import '../../models/notificacion.dart';
 import '../../viewmodels/auth_view_model.dart';
 import '../widgets/confirmar_salida.dart';
+import '../widgets/menu_mensual_dialog.dart';
 import '../widgets/panel_inicio.dart';
 import '../widgets/perfil_dialog.dart';
 import 'agenda_familiar_page.dart';
@@ -61,6 +62,14 @@ class FamiliarHomePage extends StatelessWidget {
         fondo: p.badge,
         color: p.primary,
         onTap: () => abrir(const PrivacidadFamiliarPage()),
+      ),
+      AccesoPanel(
+        icono: Icons.restaurant_menu,
+        titulo: 'Menú del comedor',
+        detalle: 'Ver o descargar el menú del mes',
+        fondo: p.cardTint,
+        color: p.primary,
+        onTap: () => abrirMenuFamilia(context, familiar),
       ),
       AccesoPanel(
         icono: Icons.chat_bubble_outline,

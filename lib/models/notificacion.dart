@@ -16,6 +16,9 @@ class Notificacion {
   /// la alternativa, o el plan al que vas ha cambiado).
   static const String tipoAvisoPlan = 'aviso_plan';
 
+  /// El profesor avisa a las familias de que ya está el menú del mes.
+  static const String tipoMenuMensual = 'menu_mensual';
+
   String idNotificacion;
   String idTarea;
   List<String> idAlumnos; // Vector de alumnos a los que va dirigida

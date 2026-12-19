@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import '../data/menu_mensual_pdf.dart';
 
 import '../data/notificacion_repository.dart';
 import '../data/tarea_repository.dart';
@@ -116,13 +117,17 @@ class GestorTareasViewModel extends ChangeNotifier {
     _actualizarIUTieneInformacion();
   }
 
-  Future<List<Tarea>> obtenerTareasSemana(DateTime lunes) => _tareaRepo
-      .getTareasPorRango(lunes, DateTime(lunes.year, lunes.month, lunes.day + 7));
+  Future<List<Tarea>> obtenerTareasSemana(DateTime lunes) =>
+      _tareaRepo.getTareasPorRango(
+        lunes,
+        DateTime(lunes.year, lunes.month, lunes.day + 7),
+      );
 
   Future<bool> crearTarea({
     required Tarea nuevaTarea,
     required TipoAsignacion tipo,
     FrecuenciaRecurrencia? frecuencia,
+    Set<int> diasSemana = const {},
   }) async {
     try {
       _actualizarIUCargando();
@@ -133,6 +138,7 @@ class GestorTareasViewModel extends ChangeNotifier {
         final tareasRecurrentes = _generarRecurrencias(
           tareaNormalizada,
           frecuencia,
+          diasSemana,
         );
         final ids = await _tareaRepo.guardarTareasBatch(tareasRecurrentes);
         if (tareaNormalizada.requiereAutorizacion && ids.isNotEmpty) {
@@ -283,6 +289,45 @@ class GestorTareasViewModel extends ChangeNotifier {
     }
   }
 
+  /// Avisa a las familias de los alumnos de que ya está el menú de [mes]
+  /// para que lo vean o lo descarguen. Devuelve a cuántas ha avisado.
+  Future<int> avisarMenuFamilias(DateTime mes, String profesorId) async {
+    final alumnoIds = _alumnos.map((a) => a.id).toSet();
+    final usuarios = await _usuarioRepo.listarUsuarios();
+    final familiares = usuarios
+        .where(
+          (u) =>
+              u.rol == RolUsuario.familiar &&
+              u.estado == EstadoCuenta.activa &&
+              u.alumnoIds.any(alumnoIds.contains),
+        )
+        .map((u) => u.id)
+        .toList();
+    if (familiares.isEmpty) return 0;
+    final emisor = usuarios.where((u) => u.id == profesorId).firstOrNull;
+    final nombreMes = MenuMensualPdf.nombreMes(mes);
+    final ahora = DateTime.now();
+    await _notificacionService.guardarNotificacionEnBD(
+      Notificacion(
+        idNotificacion: '',
+        idTarea: '',
+        idAlumnos: const [],
+        idFamiliares: familiares,
+        fecha: ahora,
+        hora: ahora,
+        titulo: 'Menú del comedor de $nombreMes',
+        mensaje:
+            'Ya está el menú del comedor de $nombreMes. Puedes verlo y '
+            'descargarlo en "Menú del comedor".',
+        emisorId: profesorId,
+        emisorNombre: emisor?.nombre ?? 'Profesorado',
+        urgente: false,
+        tipo: Notificacion.tipoMenuMensual,
+      ),
+    );
+    return familiares.length;
+  }
+
   Future<bool> actualizarPasos(String tareaId, List<Paso> pasos) async {
     try {
       _actualizarIUCargando();
@@ -373,6 +418,7 @@ class GestorTareasViewModel extends ChangeNotifier {
   List<Tarea> _generarRecurrencias(
     Tarea base,
     FrecuenciaRecurrencia frecuencia,
+    Set<int> diasSemana,
   ) {
     final List<Tarea> resultado = [];
 
@@ -388,8 +434,11 @@ class GestorTareasViewModel extends ChangeNotifier {
           fechaCursor.weekday == DateTime.saturday ||
           fechaCursor.weekday == DateTime.sunday;
 
-      if (!(frecuencia == FrecuenciaRecurrencia.diasLectivos &&
-          esFinDeSemana)) {
+      final saltar =
+          (frecuencia == FrecuenciaRecurrencia.diasLectivos && esFinDeSemana) ||
+          (frecuencia == FrecuenciaRecurrencia.diasConcretos &&
+              !diasSemana.contains(fechaCursor.weekday));
+      if (!saltar) {
         final nuevaInicio = DateTime(
           fechaCursor.year,
           fechaCursor.month,
@@ -421,6 +470,7 @@ class GestorTareasViewModel extends ChangeNotifier {
           break;
         case FrecuenciaRecurrencia.diario:
         case FrecuenciaRecurrencia.diasLectivos:
+        case FrecuenciaRecurrencia.diasConcretos:
           fechaCursor = fechaCursor.add(const Duration(days: 1));
           break;
       }

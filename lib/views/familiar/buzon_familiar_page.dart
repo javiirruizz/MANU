@@ -1,4 +1,7 @@
+import 'package:provider/provider.dart';
 import 'package:material_ui/material_ui.dart';
+import '../widgets/menu_mensual_dialog.dart';
+import '../../viewmodels/auth_view_model.dart';
 
 import '../../core/app_theme.dart';
 import '../../data/notificacion_repository.dart';
@@ -79,10 +82,7 @@ class _BuzonFamiliarPageState extends State<BuzonFamiliarPage> {
       appBar: AppBar(
         title: Text(
           'Buzón de avisos',
-          style: TextStyle(
-            color: p.primary,
-            fontWeight: FontWeight.w800,
-          ),
+          style: TextStyle(color: p.primary, fontWeight: FontWeight.w800),
         ),
       ),
       body: SafeArea(
@@ -185,8 +185,7 @@ class _BuzonFamiliarPageState extends State<BuzonFamiliarPage> {
                       colorBadgeText = leida ? p.greenDark : Colors.white;
                     }
 
-                    final destacado =
-                        !leida || n.estaPendienteAutorizacion;
+                    final destacado = !leida || n.estaPendienteAutorizacion;
 
                     return Material(
                       color: destacado ? p.cardTint : p.surface,
@@ -360,9 +359,7 @@ class _DetalleAvisoFamiliarState extends State<_DetalleAvisoFamiliar> {
   bool _procesando = false;
 
   String get _alumnoId =>
-      widget.noti.alumnoObjetivoId ??
-      widget.noti.idAlumnos.firstOrNull ??
-      '';
+      widget.noti.alumnoObjetivoId ?? widget.noti.idAlumnos.firstOrNull ?? '';
 
   @override
   void initState() {
@@ -421,7 +418,9 @@ class _DetalleAvisoFamiliarState extends State<_DetalleAvisoFamiliar> {
         final nombreActividad =
             _tarea?.nombre ??
             widget.noti.titulo.replaceFirst('Autorización: ', '');
-        final detalleHorario = _tarea != null ? ' (${_tarea!.tramoHorario})' : '';
+        final detalleHorario = _tarea != null
+            ? ' (${_tarea!.tramoHorario})'
+            : '';
 
         await widget.notiService.guardarNotificacionEnBD(
           Notificacion(
@@ -566,6 +565,17 @@ class _DetalleAvisoFamiliarState extends State<_DetalleAvisoFamiliar> {
                   ),
                 ],
               ),
+              if (widget.noti.tipo == Notificacion.tipoMenuMensual) ...[
+                const SizedBox(height: 14),
+                FilledButton.icon(
+                  onPressed: () {
+                    final familiar = context.read<AuthViewModel>().usuario;
+                    if (familiar != null) abrirMenuFamilia(context, familiar);
+                  },
+                  icon: const Icon(Icons.restaurant_menu),
+                  label: const Text('Ver el menú'),
+                ),
+              ],
               if (esAutorizacion) ...[
                 const SizedBox(height: 14),
                 Container(

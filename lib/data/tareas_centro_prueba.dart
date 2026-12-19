@@ -45,16 +45,6 @@ const _turnos = [
     1,
   ),
   _Turno(
-    TareaPredefinida.repartirMenu,
-    'menú',
-    [DateTime.monday],
-    12,
-    0,
-    12,
-    30,
-    1,
-  ),
-  _Turno(
     TareaPredefinida.guiaVisita,
     'guía',
     [DateTime.wednesday],
@@ -66,8 +56,8 @@ const _turnos = [
   ),
 ];
 
-/// Crea las tareas del centro (reprografía, repartir el menú y guía de la
-/// visita) de esta semana, de lunes a viernes (si es fin de semana, de la
+/// Crea las tareas del centro (reprografía y guía de la visita) de esta
+/// semana, de lunes a viernes (si es fin de semana, de la
 /// siguiente), y las reparte por turnos entre [alumnoIds]. Reemplaza las que
 /// creó este botón antes. Devuelve cuántas tareas ha creado.
 Future<int> cargarTareasCentroPrueba({

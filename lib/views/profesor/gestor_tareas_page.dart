@@ -1,5 +1,4 @@
 import 'dart:math' as math;
-import '../widgets/formulario_tarea.dart';
 
 import 'dart:async';
 
@@ -18,12 +17,23 @@ import '../widgets/pictograma_imagen.dart';
 import '../widgets/activar_plan_b_dialog.dart';
 import '../../models/plan_b.dart';
 import '../../models/tarea_predefinida.dart';
-import '../../data/arasaac_service.dart';
-import '../../data/recursos_propios.dart';
+import '../../data/menu_mensual_pdf.dart';
+import '../widgets/formulario_tarea.dart';
+import '../widgets/menu_mensual_dialog.dart';
 
 enum TipoAsignacion { individual, grupal, clase, recurrente }
 
-enum FrecuenciaRecurrencia { diario, semanal, diasLectivos }
+enum FrecuenciaRecurrencia { diario, semanal, diasLectivos, diasConcretos }
+
+/// Cómo se repite una tarea recurrente. Con
+/// [FrecuenciaRecurrencia.diasConcretos] solo los días de la semana de [dias]
+/// (DateTime.monday, DateTime.wednesday...).
+class Recurrencia {
+  const Recurrencia(this.frecuencia, {this.dias = const {}});
+
+  final FrecuenciaRecurrencia frecuencia;
+  final Set<int> dias;
+}
 
 /// Pantalla del Gestor de Planificación y Asignación de Tareas (HU 07 & HU 08.2).
 class GestorTareasPage extends StatefulWidget {
@@ -47,6 +57,7 @@ class GestorTareasPage extends StatefulWidget {
     this.onSubirAudio,
     this.onObtenerMenusSemana,
     this.onObtenerTareasSemana,
+    this.onAvisarMenuFamilias,
   });
 
   final List<Usuario> alumnos;
@@ -60,10 +71,14 @@ class GestorTareasPage extends StatefulWidget {
   onObtenerMenusSemana;
   final Future<List<Tarea>> Function(DateTime lunes)? onObtenerTareasSemana;
 
+  /// Avisa a las familias de que ya está el menú del mes. Devuelve a
+  /// cuántas ha avisado.
+  final Future<int> Function(DateTime mes)? onAvisarMenuFamilias;
+
   final FutureOr<dynamic> Function(
     Tarea nuevaTarea,
     TipoAsignacion tipo,
-    FrecuenciaRecurrencia? recurrencia,
+    Recurrencia? recurrencia,
   )?
   onGuardarTarea;
   final FutureOr<dynamic> Function(Tarea tareaActualizada)? onActualizarTarea;
@@ -122,6 +137,7 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
 
   TipoAsignacion _tipoAsignacion = TipoAsignacion.individual;
   FrecuenciaRecurrencia _frecuencia = FrecuenciaRecurrencia.semanal;
+  final Set<int> _diasRepeticion = {};
 
   String? _alumnoSeleccionadoId;
   String? _claseSeleccionadaId;
@@ -147,130 +163,20 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
     return 'https://static.arasaac.org/pictograms/$id/${id}_300.png';
   }
 
-  String? _urlPlato(PlatoMenu p) {
-    final url = p.pictogramaUrl;
-    if (url != null && url.startsWith('http')) return url;
-    final id = p.pictogramaId;
-    // Los pictogramas subidos por el centro ("custom_...") no están en ARASAAC
-    if (id == null || id.isEmpty || id.startsWith('custom_')) return null;
-    return 'https://static.arasaac.org/pictograms/$id/${id}_300.png';
-  }
-
-  List<PlatoPdf> _platosPdf(Menu? m) {
-    if (m == null) return const [];
-    return [
-      PlatoPdf(
-        etiqueta: '1º plato',
-        nombre: m.primerPlato.nombre,
-        pictogramaUrl: _urlPlato(m.primerPlato),
-      ),
-      PlatoPdf(
-        etiqueta: '2º plato',
-        nombre: m.segundoPlato.nombre,
-        pictogramaUrl: _urlPlato(m.segundoPlato),
-      ),
-      PlatoPdf(
-        etiqueta: 'Postre',
-        nombre: m.postre.nombre,
-        pictogramaUrl: _urlPlato(m.postre),
-      ),
-    ];
-  }
-
-  /// Los menús se guardan solo con el nombre de cada plato y la pantalla busca
-  /// el pictograma al mostrarlo (primero los propios del colegio y, si no hay,
-  /// ARASAAC). Aquí se hace lo mismo para que también salgan en el PDF.
-  Future<Map<String, String>> _pictosPorNombre(
-    Iterable<PlatoPdf> platos,
-  ) async {
-    final nombres = {
-      for (final p in platos)
-        if ((p.pictogramaUrl ?? '').isEmpty && p.nombre.trim().isNotEmpty)
-          p.nombre.trim(),
-    };
-    final encontrados = <String, String>{};
-    await Future.wait(
-      nombres.map((n) async {
-        try {
-          final recursos = RecursosPropios.instance;
-          final propio = recursos.disponible
-              ? await recursos.buscarUrl(n)
-              : null;
-          if (propio != null) {
-            encontrados[n] = propio;
-            return;
-          }
-          final id = await ArasaacService.instance.buscarId(n);
-          if (id != null) encontrados[n] = ArasaacService.urlImagen(id);
-        } catch (e) {
-          debugPrint('Pictograma de "$n" no encontrado: $e');
-        }
-      }),
-    );
-    return encontrados;
-  }
-
-  PlatoPdf _conPicto(PlatoPdf p, Map<String, String> encontrados) {
-    final url = encontrados[p.nombre.trim()];
-    if ((p.pictogramaUrl ?? '').isNotEmpty || url == null) return p;
-    return PlatoPdf(etiqueta: p.etiqueta, nombre: p.nombre, pictogramaUrl: url);
-  }
-
   /// Menú del comedor de un mes entero para imprimirlo o guardarlo en PDF
-  /// (lo reparte luego el alumno con la tarea "Repartir el menú del mes").
+  /// y avisar a las familias de que ya pueden verlo.
   Future<void> _menuDelMes() async {
-    final hoy = DateTime.now();
-    final meses = [
-      DateTime(hoy.year, hoy.month),
-      DateTime(hoy.year, hoy.month + 1),
-    ];
-    var mes = meses.first;
-    final imprimir = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialog) => AlertDialog(
-          title: const Text('Menú del mes'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('¿De qué mes quieres el menú?'),
-              const SizedBox(height: 12),
-              SegmentedButton<DateTime>(
-                segments: [
-                  for (final m in meses)
-                    ButtonSegment(
-                      value: m,
-                      label: Text(
-                        m.month == hoy.month ? 'Este mes' : 'El mes que viene',
-                      ),
-                    ),
-                ],
-                selected: {mes},
-                onSelectionChanged: (v) => setDialog(() => mes = v.first),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancelar'),
-            ),
-            OutlinedButton.icon(
-              onPressed: () => Navigator.pop(ctx, false),
-              icon: const Icon(Icons.picture_as_pdf_outlined),
-              label: const Text('Guardar PDF'),
-            ),
-            FilledButton.icon(
-              onPressed: () => Navigator.pop(ctx, true),
-              icon: const Icon(Icons.print_outlined),
-              label: const Text('Imprimir'),
-            ),
-          ],
-        ),
-      ),
+    final eleccion = await elegirMenuMensual(
+      context,
+      conAvisoFamilias: widget.onAvisarMenuFamilias != null,
     );
-    if (imprimir == null || !mounted) return;
+    if (eleccion == null || !mounted) return;
+    final mes = eleccion.mes;
+    if (eleccion.accion == AccionMenuMensual.avisarFamilias) {
+      await _avisarMenuFamilias(mes);
+      return;
+    }
+    final imprimir = eleccion.accion == AccionMenuMensual.imprimir;
 
     final messenger = ScaffoldMessenger.of(context);
     final comedorId =
@@ -288,7 +194,7 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
       try {
         for (final m in await widget.onObtenerMenusSemana!(comedorId, lunes)) {
           platos[DateTime(m.fecha.year, m.fecha.month, m.fecha.day)] =
-              _platosPdf(m);
+              MenuMensualPdf.platosPdf(m);
         }
       } catch (e) {
         debugPrint('Menú de la semana $lunes no cargado: $e');
@@ -302,16 +208,18 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
 
     // Platos sin pictograma: se buscan por su nombre, como en la pantalla,
     // para que lo entiendan también los que aún no leen
-    final encontrados = await _pictosPorNombre([
+    final encontrados = await MenuMensualPdf.pictosPorNombre([
       for (final lista in platos.values) ...lista,
     ]);
     platos.updateAll(
-      (_, lista) => [for (final p in lista) _conPicto(p, encontrados)],
+      (_, lista) => [
+        for (final p in lista) MenuMensualPdf.conPicto(p, encontrados),
+      ],
     );
     try {
       final servicio = AgendaPdfService();
       final bytes = await servicio.generarMenuMensual(mes: mes, platos: platos);
-      final archivo = 'menu_${mes.year}-${mes.month}';
+      final archivo = MenuMensualPdf.nombreArchivo(mes);
       if (imprimir) {
         await servicio.imprimir(bytes, archivo);
       } else {
@@ -323,6 +231,22 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
         SnackBar(content: Text('No se pudo generar el menú: $e')),
       );
     }
+  }
+
+  /// Avisa a las familias de los alumnos de que ya está el menú de [mes].
+  Future<void> _avisarMenuFamilias(DateTime mes) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final avisadas = await widget.onAvisarMenuFamilias!(mes);
+    if (!mounted) return;
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          avisadas == 0
+              ? 'No hay familias a las que avisar.'
+              : 'Avisadas $avisadas familias del menú de ${MenuMensualPdf.nombreMes(mes)}.',
+        ),
+      ),
+    );
   }
 
   Future<void> _exportar({required bool imprimir}) async {
@@ -374,8 +298,8 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
     }
 
     // Pictogramas de los platos de toda la semana
-    final encontrados = await _pictosPorNombre([
-      for (final m in menus) ..._platosPdf(m),
+    final encontrados = await MenuMensualPdf.pictosPorNombre([
+      for (final m in menus) ...MenuMensualPdf.platosPdf(m),
     ]);
 
     Menu? menuDe(DateTime d) => menus
@@ -406,7 +330,8 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
         DiaPdf(
           fecha: dia,
           menu: [
-            for (final p in _platosPdf(menuDe(dia))) _conPicto(p, encontrados),
+            for (final p in MenuMensualPdf.platosPdf(menuDe(dia)))
+              MenuMensualPdf.conPicto(p, encontrados),
           ],
           tareas: [
             for (final t in delDia)
@@ -499,6 +424,7 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
       _alumnosGrupalesIds.clear();
       _tipoAsignacion = TipoAsignacion.individual;
       _frecuencia = FrecuenciaRecurrencia.semanal;
+      _diasRepeticion.clear();
       _horaInicio = const TimeOfDay(hour: 9, minute: 0);
       _horaFinal = const TimeOfDay(hour: 10, minute: 0);
       _cierreAutomatico = false;
@@ -544,7 +470,7 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
   ];
 
   /// Rellena el formulario con una tarea del centro ya hecha (reprografía,
-  /// repartir el menú, guía de la visita). Solo falta elegir alumnos y hora.
+  /// guía de la visita). Solo falta elegir alumnos y hora.
   void _usarPredefinida(TareaPredefinida t) {
     final base = DateTime.now().microsecondsSinceEpoch;
     setState(() {
@@ -1429,9 +1355,40 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
                       value: FrecuenciaRecurrencia.semanal,
                       child: Text('Semanal (Mismo día cada semana)'),
                     ),
+                    DropdownMenuItem(
+                      value: FrecuenciaRecurrencia.diasConcretos,
+                      child: Text('Días sueltos (Elegir qué días)'),
+                    ),
                   ],
                   onChanged: (val) => setState(() => _frecuencia = val!),
                 ),
+                if (_frecuencia == FrecuenciaRecurrencia.diasConcretos) ...[
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final (dia, letra) in const [
+                        (DateTime.monday, 'Lunes'),
+                        (DateTime.tuesday, 'Martes'),
+                        (DateTime.wednesday, 'Miércoles'),
+                        (DateTime.thursday, 'Jueves'),
+                        (DateTime.friday, 'Viernes'),
+                        (DateTime.saturday, 'Sábado'),
+                        (DateTime.sunday, 'Domingo'),
+                      ])
+                        FilterChip(
+                          label: Text(letra),
+                          selected: _diasRepeticion.contains(dia),
+                          onSelected: (si) => setState(
+                            () => si
+                                ? _diasRepeticion.add(dia)
+                                : _diasRepeticion.remove(dia),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
                 const SizedBox(height: 16),
               ],
               TextFormField(
@@ -2461,6 +2418,15 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
     final inicio = _combinarFechaYHora(_fechaSeleccionada, _horaInicio);
     final fin = _combinarFechaYHora(_fechaSeleccionada, _horaFinal);
 
+    if (_tipoAsignacion == TipoAsignacion.recurrente &&
+        _frecuencia == FrecuenciaRecurrencia.diasConcretos &&
+        _diasRepeticion.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Elige qué días se repite la tarea.')),
+      );
+      return;
+    }
+
     if (!fin.isAfter(inicio)) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -2536,7 +2502,9 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
           final res = await widget.onGuardarTarea!(
             tareaAGuardar,
             _tipoAsignacion,
-            _tipoAsignacion == TipoAsignacion.recurrente ? _frecuencia : null,
+            _tipoAsignacion == TipoAsignacion.recurrente
+                ? Recurrencia(_frecuencia, dias: {..._diasRepeticion})
+                : null,
           );
           ok = res is bool ? res : true;
         }

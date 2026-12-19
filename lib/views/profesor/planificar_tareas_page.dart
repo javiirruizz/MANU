@@ -121,11 +121,12 @@ class _PlanificarTareasPageState extends State<PlanificarTareasPage> {
           subiendoMultimedia: widget.viewModel.subiendoMultimedia,
           onSubirVideo: () => widget.viewModel.subirVideo(),
           onSubirAudio: () => widget.viewModel.subirAudio(),
-          onGuardarTarea: (nuevaTarea, tipo, frecuencia) =>
+          onGuardarTarea: (nuevaTarea, tipo, recurrencia) =>
               widget.viewModel.crearTarea(
                 nuevaTarea: nuevaTarea,
                 tipo: tipo,
-                frecuencia: frecuencia,
+                frecuencia: recurrencia?.frecuencia,
+                diasSemana: recurrencia?.dias ?? const {},
               ),
           onActualizarTarea: widget.viewModel.actualizarTarea,
           onEliminarTarea: widget.viewModel.eliminarTarea,
@@ -137,6 +138,8 @@ class _PlanificarTareasPageState extends State<PlanificarTareasPage> {
             await widget.viewModel.cambiarFecha(nuevaFecha);
           },
           onObtenerTareasSemana: widget.viewModel.obtenerTareasSemana,
+          onAvisarMenuFamilias: (mes) =>
+              widget.viewModel.avisarMenuFamilias(mes, widget.profesorId),
           onObtenerMenusSemana: (comedorId, lunes) => _menuRepo.getMenus(
             comedorId,
             desde: lunes,

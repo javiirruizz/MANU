@@ -33,22 +33,6 @@ class TareaPredefinida {
     ],
   );
 
-  /// Repartir el menú del mes impreso por las clases.
-  static const repartirMenu = TareaPredefinida(
-    nombre: 'Repartir el menú del mes',
-    descripcion: 'Llevar el menú del comedor de este mes a cada clase.',
-    aula: 'Conserjería',
-    pasos: [
-      'Recoger los menús impresos',
-      'Contar los menús',
-      'Ir a la primera clase',
-      'Llamar a la puerta y saludar',
-      'Dar un menú a cada alumno y al profesor',
-      'Despedirse e ir a la clase siguiente',
-      'Devolver los menús que sobren',
-    ],
-  );
-
   /// Guía de la visita: los alumnos encargados enseñan el centro.
   static const guiaVisita = TareaPredefinida(
     nombre: 'Guía de la visita',
@@ -64,5 +48,5 @@ class TareaPredefinida {
     ],
   );
 
-  static const todas = [reprografia, repartirMenu, guiaVisita];
+  static const todas = [reprografia, guiaVisita];
 }
