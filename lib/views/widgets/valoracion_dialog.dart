@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_theme.dart';
 import '../../core/tamanos.dart';
-import '../../models/mood_option.dart';
+import '../../models/opcion_animo.dart';
 import '../../models/tarea.dart';
 import '../../models/valoracion.dart';
 import '../../viewmodels/agenda_view_model.dart';
@@ -21,7 +21,7 @@ Future<void> mostrarValoracionDia(
       subtitulo: '${vm.weekdayName} ${vm.dayNumber} de ${vm.monthName}',
       preguntaEmocion: '¿Cómo te has sentido hoy?',
       preguntaEstrellas: '¿Te ha gustado el día?',
-      moods: vm.moods,
+      animos: vm.animos,
       onGuardar: vm.guardarValoracionDia,
       onLeer: vm.readAloud,
     ),
@@ -44,7 +44,7 @@ Future<void> mostrarValoracionTarea(
       subtitulo: tarea.tramoHorario,
       preguntaEmocion: '¿Cómo te has sentido en esta actividad?',
       preguntaEstrellas: '¿Te ha gustado esta actividad?',
-      moods: vm.moods,
+      animos: vm.animos,
       emocionInicial: valoracionActual?.emocionId,
       estrellasIniciales: valoracionActual?.estrellas ?? 0,
       onGuardar: (emocionId, estrellas) =>
@@ -60,7 +60,7 @@ class _ValoracionDialog extends StatefulWidget {
     required this.subtitulo,
     required this.preguntaEmocion,
     required this.preguntaEstrellas,
-    required this.moods,
+    required this.animos,
     required this.onGuardar,
     this.emocionInicial,
     this.estrellasIniciales = 0,
@@ -71,7 +71,7 @@ class _ValoracionDialog extends StatefulWidget {
   final String subtitulo;
   final String preguntaEmocion;
   final String preguntaEstrellas;
-  final List<MoodOption> moods;
+  final List<OpcionAnimo> animos;
   final Future<bool> Function(String emocionId, int estrellas) onGuardar;
   final String? emocionInicial;
   final int estrellasIniciales;
@@ -106,7 +106,7 @@ class _ValoracionDialogState extends State<_ValoracionDialog> {
     final alto = MediaQuery.sizeOf(context).height;
     final pictoBase = alto < 900 ? 72.0 : 96.0;
     final picto = soloPicto ? pictoBase * 1.25 : pictoBase;
-    final moods = widget.moods;
+    final animos = widget.animos;
 
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
@@ -182,14 +182,14 @@ class _ValoracionDialogState extends State<_ValoracionDialog> {
                 spacing: 10,
                 runSpacing: 10,
                 children: [
-                  for (final m in moods)
+                  for (final m in animos)
                     _Emocion(
-                      mood: m,
+                      animo: m,
                       picto: picto,
                       seleccionada: _emocion == m.id,
                       onTap: () {
                         setState(() => _emocion = m.id);
-                        if (soloPicto) widget.onLeer?.call(m.label);
+                        if (soloPicto) widget.onLeer?.call(m.etiqueta);
                       },
                     ),
                 ],
@@ -307,13 +307,13 @@ class _ValoracionDialogState extends State<_ValoracionDialog> {
 
 class _Emocion extends StatelessWidget {
   const _Emocion({
-    required this.mood,
+    required this.animo,
     required this.picto,
     required this.seleccionada,
     required this.onTap,
   });
 
-  final MoodOption mood;
+  final OpcionAnimo animo;
   final double picto;
   final bool seleccionada;
   final VoidCallback onTap;
@@ -333,7 +333,7 @@ class _Emocion extends StatelessWidget {
       onTap: onTap,
       button: true,
       selected: seleccionada,
-      label: mood.label,
+      label: animo.etiqueta,
       excludeSemantics: true,
       child: Material(
         color: seleccionada ? p.selectedBg : p.cardTint,
@@ -347,14 +347,14 @@ class _Emocion extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 PictogramaImagen(
-                  consulta: mood.label.toLowerCase(),
+                  consulta: animo.etiqueta.toLowerCase(),
                   size: picto,
-                  iconoReserva: mood.icon,
+                  iconoReserva: animo.icono,
                 ),
                 if (!context.soloPictogramas) ...[
                   const SizedBox(height: 6),
                   Text(
-                    mood.label,
+                    animo.etiqueta,
                     style: TextStyle(
                       fontSize: context.letra(Letra.detalle),
                       fontWeight: FontWeight.w800,

@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import '../core/app_colors.dart';
 import '../models/meal_item.dart';
-import '../models/mood_option.dart';
+import '../models/opcion_animo.dart';
 
 /// Fuente de datos de la agenda.
 ///
@@ -40,31 +40,31 @@ class AgendaRepository {
   String getReminder() =>
       'Traer el estuche de colores y agua fresca para el patio.';
 
-  List<MoodOption> getMoods() => const [
-    MoodOption(
+  List<OpcionAnimo> getAnimos() => const [
+    OpcionAnimo(
       id: 'contento',
-      label: 'Contento',
-      icon: Icons.sentiment_very_satisfied,
+      etiqueta: 'Contento',
+      icono: Icons.sentiment_very_satisfied,
     ),
-    MoodOption(
+    OpcionAnimo(
       id: 'tranquilo',
-      label: 'Tranquilo',
-      icon: Icons.sentiment_satisfied,
+      etiqueta: 'Tranquilo',
+      icono: Icons.sentiment_satisfied,
     ),
-    MoodOption(
+    OpcionAnimo(
       id: 'preocupado',
-      label: 'Preocupado',
-      icon: Icons.sentiment_neutral,
+      etiqueta: 'Preocupado',
+      icono: Icons.sentiment_neutral,
     ),
-    MoodOption(
+    OpcionAnimo(
       id: 'enfadado',
-      label: 'Enfadado',
-      icon: Icons.sentiment_very_dissatisfied,
+      etiqueta: 'Enfadado',
+      icono: Icons.sentiment_very_dissatisfied,
     ),
-    MoodOption(
+    OpcionAnimo(
       id: 'cansado',
-      label: 'Cansado',
-      icon: Icons.sentiment_dissatisfied,
+      etiqueta: 'Cansado',
+      icono: Icons.sentiment_dissatisfied,
     ),
   ];
 }

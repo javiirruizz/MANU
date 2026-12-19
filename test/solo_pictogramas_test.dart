@@ -6,7 +6,7 @@ import 'package:manu/data/amistad_repository.dart';
 import 'package:manu/data/audio_service.dart';
 import 'package:manu/data/menu_repository.dart';
 import 'package:manu/data/notificacion_repository.dart' as repo_noti;
-import 'package:manu/data/notification_service.dart';
+import 'package:manu/data/avisos_tareas_service.dart';
 import 'package:manu/data/tarea_repository.dart';
 import 'package:manu/data/usuario_repository.dart';
 import 'package:manu/models/ajustes_letra.dart';
@@ -109,7 +109,7 @@ class _FakeAudioService extends AudioService {
   Future<void> reproducirExito() async {}
 }
 
-class _FakeNotificationService extends NotificationService {
+class _FakeNotificationService extends AvisosTareasService {
   @override
   Future<void> init() async {}
 }
@@ -128,7 +128,7 @@ class _FakeMenuRepository extends MenuRepository {
       Stream.value(menusSemana);
 }
 
-class _FakeNotificacionService extends repo_noti.NotificacionService {
+class _FakeNotificacionService extends repo_noti.NotificacionRepository {
   _FakeNotificacionService(this.lista);
 
   final List<Notificacion> lista;

@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../widgets/formulario_tarea.dart';
 
 import 'package:material_ui/material_ui.dart';
 
@@ -142,12 +143,12 @@ class _SeguimientoPageState extends State<SeguimientoPage> {
   }
 
   Future<void> _elegirSemana() async {
-    final elegido = await showDatePicker(
-      context: context,
-      initialDate: _lunes,
-      firstDate: DateTime(2024),
-      lastDate: DateTime(2030, 12, 31),
-      helpText: 'Elige un día de la semana',
+    final elegido = await elegirFecha(
+      context,
+      inicial: _lunes,
+      primera: DateTime(2024),
+      ultima: DateTime(2030, 12, 31),
+      ayuda: 'Elige un día de la semana',
     );
     if (elegido != null) _cambiarSemana(elegido);
   }

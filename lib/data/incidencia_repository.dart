@@ -15,18 +15,18 @@ class IncidenciaRepository {
     FirebaseFirestore? firestore,
     UsuarioRepository? usuarioRepository,
     TareaRepository? tareaRepository,
-    NotificacionService? notificacionService,
+    NotificacionRepository? notificacionService,
   }) : _db =
            firestore ??
            (Firebase.apps.isNotEmpty ? FirebaseFirestore.instance : null),
        _usuarioRepo = usuarioRepository ?? UsuarioRepository(),
        _tareaRepo = tareaRepository ?? TareaRepository(),
-       _notificacionService = notificacionService ?? NotificacionService();
+       _notificacionService = notificacionService ?? NotificacionRepository();
 
   final FirebaseFirestore? _db;
   final UsuarioRepository _usuarioRepo;
   final TareaRepository _tareaRepo;
-  final NotificacionService _notificacionService;
+  final NotificacionRepository _notificacionService;
 
   Stream<List<IncidenciaLogistica>> streamIncidencias() {
     final db = _db;

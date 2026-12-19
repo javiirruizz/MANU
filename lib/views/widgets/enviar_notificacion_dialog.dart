@@ -30,7 +30,7 @@ class EnviarNotificacionDialog extends StatefulWidget {
 
 class _EnviarNotificacionDialogState extends State<EnviarNotificacionDialog> {
   final _mensajeCtrl = TextEditingController();
-  final _notiService = NotificacionService();
+  final _notiService = NotificacionRepository();
 
   DestinoNotificacion _destino = DestinoNotificacion.alumno;
   List<Usuario> _alumnos = [];

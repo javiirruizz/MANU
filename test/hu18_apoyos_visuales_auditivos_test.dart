@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:manu/core/app_theme.dart';
 import 'package:manu/data/agenda_repository.dart';
 import 'package:manu/data/audio_service.dart';
-import 'package:manu/data/notification_service.dart';
+import 'package:manu/data/avisos_tareas_service.dart';
 import 'package:manu/data/tarea_repository.dart';
 import 'package:manu/models/paso.dart';
 import 'package:manu/models/plan_b.dart';
@@ -25,7 +25,7 @@ class _FakeTareaRepository extends TareaRepository {
       Stream.value(tareas);
 }
 
-class _FakeNotificationService extends NotificationService {
+class _FakeNotificationService extends AvisosTareasService {
   @override
   Future<void> init() async {}
 

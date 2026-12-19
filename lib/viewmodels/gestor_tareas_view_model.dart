@@ -14,15 +14,15 @@ class GestorTareasViewModel extends ChangeNotifier {
   final TareaRepository _tareaRepo;
   final StorageRepository _storageRepo = StorageRepository();
   final UsuarioRepository _usuarioRepo;
-  final NotificacionService _notificacionService;
+  final NotificacionRepository _notificacionService;
 
   GestorTareasViewModel({
     required TareaRepository tareaRepo,
     required UsuarioRepository usuarioRepo,
-    NotificacionService? notificacionService,
+    NotificacionRepository? notificacionService,
   }) : _tareaRepo = tareaRepo,
        _usuarioRepo = usuarioRepo,
-       _notificacionService = notificacionService ?? NotificacionService();
+       _notificacionService = notificacionService ?? NotificacionRepository();
 
   List<Usuario> _alumnos = [];
   List<Tarea> _tareas = [];

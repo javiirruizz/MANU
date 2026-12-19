@@ -8,8 +8,10 @@ import '../../viewmodels/auth_view_model.dart';
 import '../../viewmodels/gestor_tareas_view_model.dart';
 import 'gestor_tareas_page.dart';
 
-class GestorTareasScreen extends StatefulWidget {
-  const GestorTareasScreen({
+/// Entrada a "Planificar tareas": comprueba que el usuario puede gestionar
+/// tareas, carga los datos y muestra [GestorTareasPage].
+class PlanificarTareasPage extends StatefulWidget {
+  const PlanificarTareasPage({
     super.key,
     required this.viewModel,
     required this.profesorId,
@@ -19,10 +21,10 @@ class GestorTareasScreen extends StatefulWidget {
   final String profesorId;
 
   @override
-  State<GestorTareasScreen> createState() => _GestorTareasScreenState();
+  State<PlanificarTareasPage> createState() => _PlanificarTareasPageState();
 }
 
-class _GestorTareasScreenState extends State<GestorTareasScreen> {
+class _PlanificarTareasPageState extends State<PlanificarTareasPage> {
   bool _tieneAcceso(Usuario? user) {
     if (user == null) return false;
     if (user.tieneAgenda || user.rol == RolUsuario.familiar) {

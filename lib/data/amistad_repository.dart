@@ -39,7 +39,7 @@ class AmistadException implements Exception {
 class AmistadRepository {
   AmistadRepository({
     FirebaseFirestore? firestore,
-    NotificacionService? notificaciones,
+    NotificacionRepository? notificaciones,
     TareaRepository? tareas,
     DateTime Function()? ahora,
     Future<String?> Function(String actividad)? buscarPictograma,
@@ -47,13 +47,13 @@ class AmistadRepository {
            firestore ??
            (Firebase.apps.isNotEmpty ? FirebaseFirestore.instance : null),
        _notificaciones =
-           notificaciones ?? NotificacionService(firestore: firestore),
+           notificaciones ?? NotificacionRepository(firestore: firestore),
        _tareas = tareas,
        _ahora = ahora ?? DateTime.now,
        _buscarPictograma = buscarPictograma ?? _pictogramaDeArasaac;
 
   final FirebaseFirestore? _db;
-  final NotificacionService _notificaciones;
+  final NotificacionRepository _notificaciones;
   final TareaRepository? _tareas;
   final DateTime Function() _ahora;
 

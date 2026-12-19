@@ -44,7 +44,7 @@ class GaleriaRepository {
     FirebaseFirestore? firestore,
     ConsentimientoRepository? consentimientos,
     AmistadRepository? amistades,
-    NotificacionService? notificaciones,
+    NotificacionRepository? notificaciones,
     DateTime Function()? ahora,
   }) : _db =
            firestore ??
@@ -53,7 +53,7 @@ class GaleriaRepository {
            consentimientos ?? ConsentimientoRepository(firestore: firestore),
        _amistades = amistades ?? AmistadRepository(firestore: firestore),
        _notificaciones =
-           notificaciones ?? NotificacionService(firestore: firestore),
+           notificaciones ?? NotificacionRepository(firestore: firestore),
        _ahora = ahora ?? DateTime.now;
 
   static const _coleccion = 'fotosGaleria';
@@ -66,7 +66,7 @@ class GaleriaRepository {
   final FirebaseFirestore? _db;
   final ConsentimientoRepository _consentimientos;
   final AmistadRepository _amistades;
-  final NotificacionService _notificaciones;
+  final NotificacionRepository _notificaciones;
   final DateTime Function() _ahora;
 
   // Memoria local cuando no hay Firestore

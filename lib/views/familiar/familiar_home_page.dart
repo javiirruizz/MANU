@@ -137,7 +137,7 @@ class _InsigniaAvisos extends StatefulWidget {
 }
 
 class _InsigniaAvisosState extends State<_InsigniaAvisos> {
-  late final Stream<List<Notificacion>> _stream = NotificacionService()
+  late final Stream<List<Notificacion>> _stream = NotificacionRepository()
       .watchNotificacionesFamiliar(widget.familiarId);
 
   @override

@@ -12,6 +12,41 @@ import 'pictograma_imagen.dart';
 String textoHora(TimeOfDay t) =>
     '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
 
+/// Abre el reloj para elegir la hora. Se usa en toda la agenda para que
+/// siempre salga igual: en formato 24 horas y con la misma pregunta.
+Future<TimeOfDay?> elegirHora(
+  BuildContext context, {
+  required TimeOfDay inicial,
+  required bool esInicio,
+}) {
+  return showTimePicker(
+    context: context,
+    initialTime: inicial,
+    helpText: esInicio ? '¿A qué hora empieza?' : '¿A qué hora termina?',
+    builder: (context, child) => MediaQuery(
+      data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
+      child: child!,
+    ),
+  );
+}
+
+/// Abre el calendario para elegir un día. Igual en toda la agenda.
+Future<DateTime?> elegirFecha(
+  BuildContext context, {
+  required DateTime inicial,
+  required DateTime primera,
+  required DateTime ultima,
+  String? ayuda,
+}) {
+  return showDatePicker(
+    context: context,
+    initialDate: inicial,
+    firstDate: primera,
+    lastDate: ultima,
+    helpText: ayuda ?? '¿Qué día?',
+  );
+}
+
 /// Estilo de las etiquetas ("¿Qué vas a hacer?", "Empieza"...).
 TextStyle estiloEtiquetaFormulario(BuildContext context) {
   return TextStyle(

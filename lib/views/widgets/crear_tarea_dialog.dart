@@ -62,8 +62,8 @@ class _CrearTareaDialog extends StatefulWidget {
 class _CrearTareaDialogState extends State<_CrearTareaDialog> {
   final _nombre = TextEditingController();
   final _lugar = TextEditingController(); // opcional (HU 39: se puede cambiar)
-  late TimeOfDay _inicio;
-  late TimeOfDay _fin;
+  late TimeOfDay _horaInicio;
+  late TimeOfDay _horaFinal;
   String _consulta = ''; // texto con el que se busca el dibujo
   Timer? _espera;
   bool _guardando = false;
@@ -97,8 +97,10 @@ class _CrearTareaDialogState extends State<_CrearTareaDialog> {
       ahora.hour,
       ahora.minute < 30 ? 30 : 60,
     );
-    _inicio = TimeOfDay.fromDateTime(redondeo);
-    _fin = TimeOfDay.fromDateTime(redondeo.add(const Duration(minutes: 30)));
+    _horaInicio = TimeOfDay.fromDateTime(redondeo);
+    _horaFinal = TimeOfDay.fromDateTime(
+      redondeo.add(const Duration(minutes: 30)),
+    );
     _nombre.addListener(() {
       // Esperamos a que deje de escribir para buscar el dibujo
       _espera?.cancel();
@@ -119,9 +121,6 @@ class _CrearTareaDialogState extends State<_CrearTareaDialog> {
 
   static int _minutos(TimeOfDay t) => t.hour * 60 + t.minute;
 
-  static String _texto(TimeOfDay t) =>
-      '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
-
   /// [minutos] desde medianoche como hora (como mucho, las 23:59).
   static TimeOfDay _deMinutos(int minutos) {
     final m = minutos.clamp(0, 23 * 60 + 59);
@@ -131,23 +130,26 @@ class _CrearTareaDialogState extends State<_CrearTareaDialog> {
   /// Al elegir la hora de inicio, la de fin se pone sola a continuación
   /// (con la misma duración que había). La de fin nunca puede ser anterior.
   Future<void> _elegirHora({required bool inicio}) async {
-    final elegida = await showTimePicker(
-      context: context,
-      initialTime: inicio ? _inicio : _fin,
-      helpText: inicio ? '¿A qué hora empieza?' : '¿A qué hora termina?',
+    final elegida = await elegirHora(
+      context,
+      inicial: inicio ? _horaInicio : _horaFinal,
+      esInicio: inicio,
     );
     if (elegida == null || !mounted) return;
     setState(() {
       if (inicio) {
-        final duracion = math.max(30, _minutos(_fin) - _minutos(_inicio));
-        _inicio = elegida;
-        _fin = _deMinutos(_minutos(_inicio) + duracion);
+        final duracion = math.max(
+          30,
+          _minutos(_horaFinal) - _minutos(_horaInicio),
+        );
+        _horaInicio = elegida;
+        _horaFinal = _deMinutos(_minutos(_horaInicio) + duracion);
         _error = null;
-      } else if (_minutos(elegida) <= _minutos(_inicio)) {
+      } else if (_minutos(elegida) <= _minutos(_horaInicio)) {
         // No se acepta: se deja la hora de fin que había
-        _error = 'Tiene que terminar después de las ${_texto(_inicio)}.';
+        _error = 'Tiene que terminar después de las ${textoHora(_horaInicio)}.';
       } else {
-        _fin = elegida;
+        _horaFinal = elegida;
         _error = null;
       }
     });
@@ -160,7 +162,7 @@ class _CrearTareaDialogState extends State<_CrearTareaDialog> {
       _favoritaElegida = favorita;
       _nombre.text = favorita.nombre;
       _consulta = favorita.nombre;
-      _fin = _deMinutos(_minutos(_inicio) + favorita.duracionMinutos);
+      _horaFinal = _deMinutos(_minutos(_horaInicio) + favorita.duracionMinutos);
       _error = null;
     });
   }
@@ -195,7 +197,7 @@ class _CrearTareaDialogState extends State<_CrearTareaDialog> {
       setState(() => _error = 'Escribe qué vas a hacer.');
       return;
     }
-    if (_minutos(_fin) <= _minutos(_inicio)) {
+    if (_minutos(_horaFinal) <= _minutos(_horaInicio)) {
       setState(() => _error = 'La hora de terminar tiene que ser después.');
       return;
     }
@@ -214,9 +216,9 @@ class _CrearTareaDialogState extends State<_CrearTareaDialog> {
       nombre: nombre,
       descripcion: '',
       fecha: DateTime(hoy.year, hoy.month, hoy.day),
-      horario: _inicio.hour < 14 ? 'mañana' : 'tarde',
-      horaInicio: a(_inicio),
-      horaFinal: a(_fin),
+      horario: _horaInicio.hour < 14 ? 'mañana' : 'tarde',
+      horaInicio: a(_horaInicio),
+      horaFinal: a(_horaFinal),
       aulaId: _lugar.text.trim(),
       creadaPor: widget.alumno.id,
       alumnoIds: [widget.alumno.id],
@@ -294,8 +296,8 @@ class _CrearTareaDialogState extends State<_CrearTareaDialog> {
                       _favoritaElegida = op.fav;
                       _nombre.text = op.nombre;
                       _consulta = op.nombre;
-                      _fin = _deMinutos(
-                        _minutos(_inicio) + (op.fav?.duracionMinutos ?? 30),
+                      _horaFinal = _deMinutos(
+                        _minutos(_horaInicio) + (op.fav?.duracionMinutos ?? 30),
                       );
                       _error = null;
                     });
@@ -322,8 +324,9 @@ class _CrearTareaDialogState extends State<_CrearTareaDialog> {
                           _favoritaElegida = op.fav;
                           _nombre.text = op.nombre;
                           _consulta = op.nombre;
-                          _fin = _deMinutos(
-                            _minutos(_inicio) + (op.fav?.duracionMinutos ?? 30),
+                          _horaFinal = _deMinutos(
+                            _minutos(_horaInicio) +
+                                (op.fav?.duracionMinutos ?? 30),
                           );
                           _error = null;
                         });
@@ -510,8 +513,8 @@ class _CrearTareaDialogState extends State<_CrearTareaDialog> {
         ),
         const SizedBox(height: 20),
         BotonesHora(
-          inicio: _inicio,
-          fin: _fin,
+          inicio: _horaInicio,
+          fin: _horaFinal,
           enabled: !_guardando,
           onElegir: (esInicio) => _elegirHora(inicio: esInicio),
         ),

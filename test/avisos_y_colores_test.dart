@@ -15,7 +15,7 @@ import 'package:manu/views/widgets/foco_aviso.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Avisos en un stream controlado por la prueba.
-class _AvisosFalsos extends NotificacionService {
+class _AvisosFalsos extends NotificacionRepository {
   final controlador = StreamController<List<Notificacion>>.broadcast();
 
   @override

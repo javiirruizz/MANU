@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:manu/data/agenda_repository.dart';
 import 'package:manu/data/notificacion_repository.dart';
-import 'package:manu/data/notification_service.dart';
+import 'package:manu/data/avisos_tareas_service.dart';
 import 'package:manu/data/tarea_repository.dart';
 import 'package:manu/data/usuario_repository.dart';
 import 'package:manu/models/notificacion.dart';
@@ -134,7 +134,7 @@ class _FakeTareaRepository extends TareaRepository {
   void dispose() => _ctrl.close();
 }
 
-class _FakeNotificacionService extends NotificacionService {
+class _FakeNotificacionService extends NotificacionRepository {
   final List<Notificacion> guardadas = [];
   final _ctrl = StreamController<List<Notificacion>>.broadcast();
   int _seq = 1;
@@ -206,7 +206,7 @@ class _FakeNotificacionService extends NotificacionService {
   void dispose() => _ctrl.close();
 }
 
-class _FakeNotificationService extends NotificationService {
+class _FakeNotificationService extends AvisosTareasService {
   @override
   Future<void> init() async {}
 

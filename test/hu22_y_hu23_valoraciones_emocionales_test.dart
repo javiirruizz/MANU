@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:manu/core/app_theme.dart';
 import 'package:manu/data/agenda_repository.dart';
 import 'package:manu/data/audio_service.dart';
-import 'package:manu/data/notification_service.dart';
+import 'package:manu/data/avisos_tareas_service.dart';
 import 'package:manu/data/tarea_repository.dart';
 import 'package:manu/models/tarea.dart';
 import 'package:manu/models/valoracion.dart';
@@ -48,7 +48,7 @@ class _FakeTareaRepository extends TareaRepository {
   }
 }
 
-class _FakeNotificationService extends NotificationService {
+class _FakeNotificationService extends AvisosTareasService {
   @override
   Future<void> init() async {}
 
@@ -134,10 +134,10 @@ void main() {
     });
 
     test('AgendaRepository ofrece 5 emociones estándar', () {
-      final moods = AgendaRepository().getMoods();
-      expect(moods.length, 5);
+      final animos = AgendaRepository().getAnimos();
+      expect(animos.length, 5);
       expect(
-        moods.map((m) => m.id),
+        animos.map((m) => m.id),
         ['contento', 'tranquilo', 'preocupado', 'enfadado', 'cansado'],
       );
     });

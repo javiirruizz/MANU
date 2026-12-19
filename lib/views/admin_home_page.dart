@@ -19,7 +19,7 @@ import 'profesor/seguimiento_page.dart';
 import 'widgets/confirmar_salida.dart';
 import 'widgets/perfil_dialog.dart';
 import 'alta_usuario_page.dart';
-import 'profesor/gestor_tareas_screen.dart';
+import 'profesor/planificar_tareas_page.dart';
 import 'widgets/enviar_notificacion_dialog.dart';
 import 'widgets/crear_clase_dialog.dart';
 import 'widgets/gestion_menu_dialog.dart';
@@ -76,7 +76,7 @@ class AdminHomePage extends StatelessWidget {
             Navigator.of(context).push(
               MaterialPageRoute(
                 builder: (_) =>
-                    GestorTareasScreen(viewModel: vm, profesorId: user.id),
+                    PlanificarTareasPage(viewModel: vm, profesorId: user.id),
               ),
             );
           },

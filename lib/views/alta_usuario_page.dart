@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import 'widgets/formulario_tarea.dart';
 
 import '../core/app_colors.dart';
 import '../data/clase_repository.dart';
@@ -65,11 +66,11 @@ class _AltaUsuarioPageState extends State<AltaUsuarioPage> {
 
   Future<void> _elegirFecha() async {
     final ahora = DateTime.now();
-    final f = await showDatePicker(
-      context: context,
-      initialDate: _fechaNacimiento ?? DateTime(ahora.year - 12),
-      firstDate: DateTime(1920),
-      lastDate: ahora,
+    final f = await elegirFecha(
+      context,
+      inicial: _fechaNacimiento ?? DateTime(ahora.year - 12),
+      primera: DateTime(1920),
+      ultima: ahora,
     );
     if (f != null) setState(() => _fechaNacimiento = f);
   }
@@ -182,9 +183,9 @@ class _AltaUsuarioPageState extends State<AltaUsuarioPage> {
               ClipboardData(
                 text: usaPictos
                     ? 'Usuario: ${creado.usuario.nombreUsuario}\n'
-                        'Pictogramas: $textoSecuencia'
+                          'Pictogramas: $textoSecuencia'
                     : 'Usuario: ${creado.usuario.nombreUsuario}\n'
-                        'Contraseña: ${creado.passwordTemporal}',
+                          'Contraseña: ${creado.passwordTemporal}',
               ),
             ),
             child: const Text('Copiar'),
@@ -285,10 +286,8 @@ class _AltaUsuarioPageState extends State<AltaUsuarioPage> {
                       child: Text('(Sin clase asignada)'),
                     ),
                     ..._clases.map(
-                      (c) => DropdownMenuItem(
-                        value: c.id,
-                        child: Text(c.nombre),
-                      ),
+                      (c) =>
+                          DropdownMenuItem(value: c.id, child: Text(c.nombre)),
                     ),
                   ],
                   onChanged: (val) =>
@@ -312,10 +311,7 @@ class _AltaUsuarioPageState extends State<AltaUsuarioPage> {
 
     if (guardar == true && mounted) {
       final vm = context.read<UsuarioViewModel>();
-      final ok = await vm.asignarClase(
-        alumnoId: u.id,
-        claseId: claseElegidaId,
-      );
+      final ok = await vm.asignarClase(alumnoId: u.id, claseId: claseElegidaId);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -1001,11 +997,11 @@ class _EditarUsuarioDialogState extends State<_EditarUsuarioDialog> {
 
   Future<void> _elegirFecha() async {
     final ahora = DateTime.now();
-    final f = await showDatePicker(
-      context: context,
-      initialDate: _fechaNacimiento ?? DateTime(ahora.year - 12),
-      firstDate: DateTime(1920),
-      lastDate: ahora,
+    final f = await elegirFecha(
+      context,
+      inicial: _fechaNacimiento ?? DateTime(ahora.year - 12),
+      primera: DateTime(1920),
+      ultima: ahora,
     );
     if (f != null) setState(() => _fechaNacimiento = f);
   }
@@ -1147,10 +1143,8 @@ class _EditarUsuarioDialogState extends State<_EditarUsuarioDialog> {
                       child: Text('(Sin clase asignada)'),
                     ),
                     ...widget.clases.map(
-                      (c) => DropdownMenuItem(
-                        value: c.id,
-                        child: Text(c.nombre),
-                      ),
+                      (c) =>
+                          DropdownMenuItem(value: c.id, child: Text(c.nombre)),
                     ),
                   ],
                   onChanged: (val) => setState(() => _claseId = val),

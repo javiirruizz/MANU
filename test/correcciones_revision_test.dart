@@ -27,7 +27,7 @@ import 'package:manu/views/widgets/reproductor_video.dart';
 import 'package:manu/views/widgets/routine_section.dart';
 import 'package:material_ui/material_ui.dart';
 
-class _AvisosFalsos extends NotificacionService {
+class _AvisosFalsos extends NotificacionRepository {
   final ctrl = StreamController<List<Notificacion>>.broadcast();
 
   @override

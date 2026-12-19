@@ -20,7 +20,7 @@ class BuzonFamiliarPage extends StatefulWidget {
   });
 
   final Usuario familiar;
-  final NotificacionService? notificacionService;
+  final NotificacionRepository? notificacionService;
   final TareaRepository? tareaRepository;
   final UsuarioRepository? usuarioRepository;
 
@@ -29,7 +29,7 @@ class BuzonFamiliarPage extends StatefulWidget {
 }
 
 class _BuzonFamiliarPageState extends State<BuzonFamiliarPage> {
-  late final _servicio = widget.notificacionService ?? NotificacionService();
+  late final _servicio = widget.notificacionService ?? NotificacionRepository();
   late final _tareaRepo = widget.tareaRepository ?? TareaRepository();
   late final _usuarioRepo = widget.usuarioRepository ?? UsuarioRepository();
   final _emisores = <String, Future<Usuario?>>{};
@@ -347,7 +347,7 @@ class _DetalleAvisoFamiliar extends StatefulWidget {
   final Usuario familiar;
   final Usuario? emisor;
   final String fechaFormateada;
-  final NotificacionService notiService;
+  final NotificacionRepository notiService;
   final TareaRepository tareaRepo;
 
   @override

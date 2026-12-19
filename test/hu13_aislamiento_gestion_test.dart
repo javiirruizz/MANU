@@ -11,7 +11,7 @@ import 'package:manu/viewmodels/theme_view_model.dart';
 import 'package:manu/views/admin_home_page.dart';
 import 'package:manu/views/agenda_page.dart';
 import 'package:manu/views/profesor/gestor_tareas_page.dart';
-import 'package:manu/views/profesor/gestor_tareas_screen.dart';
+import 'package:manu/views/profesor/planificar_tareas_page.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -256,7 +256,7 @@ void main() {
     );
 
     testWidgets(
-      'GestorTareasScreen bloquea el acceso si entra un alumno',
+      'PlanificarTareasPage bloquea el acceso si entra un alumno',
       (tester) async {
         configurarPantalla(tester);
         final vm = GestorTareasViewModel(
@@ -267,7 +267,7 @@ void main() {
 
         await tester.pumpWidget(
           envuelveApp(
-            GestorTareasScreen(viewModel: vm, profesorId: alumno.id),
+            PlanificarTareasPage(viewModel: vm, profesorId: alumno.id),
             usuario: alumno,
           ),
         );

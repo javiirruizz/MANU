@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import '../widgets/formulario_tarea.dart';
 
 import '../../core/app_colors.dart';
 import '../../data/clase_repository.dart';
@@ -95,14 +96,17 @@ class _IncidenciasPageState extends State<IncidenciasPage> {
     super.dispose();
   }
 
-  void _aplicarPlantilla(({
-    String titulo,
-    String motivo,
-    String pictoMotivo,
-    String planBNombre,
-    String planBDesc,
-    String pictoPlanB,
-  }) p) {
+  void _aplicarPlantilla(
+    ({
+      String titulo,
+      String motivo,
+      String pictoMotivo,
+      String planBNombre,
+      String planBDesc,
+      String pictoPlanB,
+    })
+    p,
+  ) {
     setState(() {
       _tituloCtrl.text = p.titulo;
       _motivoCtrl.text = p.motivo;
@@ -132,19 +136,20 @@ class _IncidenciasPageState extends State<IncidenciasPage> {
   }
 
   Future<void> _elegirFecha() async {
-    final f = await showDatePicker(
-      context: context,
-      initialDate: _fecha,
-      firstDate: DateTime.now().subtract(const Duration(days: 1)),
-      lastDate: DateTime.now().add(const Duration(days: 60)),
+    final f = await elegirFecha(
+      context,
+      inicial: _fecha,
+      primera: DateTime.now().subtract(const Duration(days: 1)),
+      ultima: DateTime.now().add(const Duration(days: 60)),
     );
     if (f != null) setState(() => _fecha = f);
   }
 
   Future<void> _elegirHora(bool esInicio) async {
-    final h = await showTimePicker(
-      context: context,
-      initialTime: esInicio ? _horaInicio : _horaFinal,
+    final h = await elegirHora(
+      context,
+      inicial: esInicio ? _horaInicio : _horaFinal,
+      esInicio: esInicio,
     );
     if (h != null) {
       setState(() {
@@ -293,9 +298,6 @@ class _IncidenciasPageState extends State<IncidenciasPage> {
     }
   }
 
-  String _fmtHora(TimeOfDay t) =>
-      '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
-
   @override
   Widget build(BuildContext context) {
     final user = context.watch<AuthViewModel>().usuario;
@@ -303,7 +305,9 @@ class _IncidenciasPageState extends State<IncidenciasPage> {
       return Scaffold(
         appBar: AppBar(title: const Text('Incidencias y Planes B')),
         body: const Center(
-          child: Text('Acceso denegado: no tienes permiso para gestionar Planes B.'),
+          child: Text(
+            'Acceso denegado: no tienes permiso para gestionar Planes B.',
+          ),
         ),
       );
     }
@@ -326,9 +330,7 @@ class _IncidenciasPageState extends State<IncidenciasPage> {
             ],
           ),
         ),
-        body: TabBarView(
-          children: [_buildFormulario(user), _buildHistorial()],
-        ),
+        body: TabBarView(children: [_buildFormulario(user), _buildHistorial()]),
       ),
     );
   }
@@ -479,23 +481,13 @@ class _IncidenciasPageState extends State<IncidenciasPage> {
                           ),
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: () => _elegirHora(true),
-                          icon: const Icon(Icons.schedule, size: 18),
-                          label: Text('Desde ${_fmtHora(_horaInicio)}'),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: () => _elegirHora(false),
-                          icon: const Icon(Icons.schedule, size: 18),
-                          label: Text('Hasta ${_fmtHora(_horaFinal)}'),
-                        ),
-                      ),
                     ],
+                  ),
+                  const SizedBox(height: 12),
+                  BotonesHora(
+                    inicio: _horaInicio,
+                    fin: _horaFinal,
+                    onElegir: _elegirHora,
                   ),
                   const SizedBox(height: 16),
                   Container(

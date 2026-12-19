@@ -96,8 +96,8 @@ class _TareaOcioPageState extends State<TareaOcioPage> {
   late final TextEditingController _nombreCtrl;
   late final TextEditingController _lugarCtrl;
   late DateTime _fecha;
-  late TimeOfDay _inicio;
-  late TimeOfDay _fin;
+  late TimeOfDay _horaInicio;
+  late TimeOfDay _horaFinal;
   String _consulta = '';
   Timer? _espera;
   bool _guardando = false;
@@ -135,12 +135,12 @@ class _TareaOcioPageState extends State<TareaOcioPage> {
     _fecha = DateTime(base.year, base.month, base.day);
 
     if (existente != null) {
-      _inicio = TimeOfDay.fromDateTime(existente.horaInicio);
-      _fin = TimeOfDay.fromDateTime(existente.horaFinal);
+      _horaInicio = TimeOfDay.fromDateTime(existente.horaInicio);
+      _horaFinal = TimeOfDay.fromDateTime(existente.horaFinal);
       _consulta = existente.nombre;
     } else {
-      _inicio = const TimeOfDay(hour: 16, minute: 0);
-      _fin = const TimeOfDay(hour: 17, minute: 0);
+      _horaInicio = const TimeOfDay(hour: 16, minute: 0);
+      _horaFinal = const TimeOfDay(hour: 17, minute: 0);
     }
 
     _nombreCtrl.addListener(() {
@@ -190,16 +190,16 @@ class _TareaOcioPageState extends State<TareaOcioPage> {
   String? get _errorHorarioActual {
     if (widget.vm != null) {
       return widget.vm!.validarHorarioOcio(
-        horaInicio: _combinar(_inicio),
-        horaFinal: _combinar(_fin),
+        horaInicio: _combinar(_horaInicio),
+        horaFinal: _combinar(_horaFinal),
         ignorarTareaId: widget.tareaExistente?.id,
       );
     }
     return AgendaViewModel.validarHorarioOcioEnLista(
       tareas: widget.tareasExistentes,
       alumnoId: widget.alumno!.id,
-      horaInicio: _combinar(_inicio),
-      horaFinal: _combinar(_fin),
+      horaInicio: _combinar(_horaInicio),
+      horaFinal: _combinar(_horaFinal),
       ignorarTareaId: widget.tareaExistente?.id,
     );
   }
@@ -217,25 +217,28 @@ class _TareaOcioPageState extends State<TareaOcioPage> {
   /// Al elegir la hora de inicio, la de fin se pone sola a continuación
   /// (con la misma duración que había). La de fin nunca puede ser anterior.
   Future<void> _elegirHora({required bool inicio}) async {
-    final elegida = await showTimePicker(
-      context: context,
-      initialTime: inicio ? _inicio : _fin,
-      helpText: inicio ? '¿A qué hora empieza?' : '¿A qué hora termina?',
+    final elegida = await elegirHora(
+      context,
+      inicial: inicio ? _horaInicio : _horaFinal,
+      esInicio: inicio,
     );
     if (elegida == null || !mounted) {
       return;
     }
     setState(() {
       if (inicio) {
-        final duracion = math.max(30, _minutos(_fin) - _minutos(_inicio));
-        _inicio = elegida;
-        _fin = _deMinutos(_minutos(_inicio) + duracion);
+        final duracion = math.max(
+          30,
+          _minutos(_horaFinal) - _minutos(_horaInicio),
+        );
+        _horaInicio = elegida;
+        _horaFinal = _deMinutos(_minutos(_horaInicio) + duracion);
         _errorFormulario = null;
-      } else if (_minutos(elegida) <= _minutos(_inicio)) {
+      } else if (_minutos(elegida) <= _minutos(_horaInicio)) {
         _errorFormulario =
-            'Tiene que terminar después de las ${textoHora(_inicio)}.';
+            'Tiene que terminar después de las ${textoHora(_horaInicio)}.';
       } else {
-        _fin = elegida;
+        _horaFinal = elegida;
         _errorFormulario = null;
       }
     });
@@ -243,8 +246,8 @@ class _TareaOcioPageState extends State<TareaOcioPage> {
 
   void _ponerTardeSegura() {
     setState(() {
-      _inicio = const TimeOfDay(hour: 16, minute: 0);
-      _fin = const TimeOfDay(hour: 17, minute: 0);
+      _horaInicio = const TimeOfDay(hour: 16, minute: 0);
+      _horaFinal = const TimeOfDay(hour: 17, minute: 0);
       _errorFormulario = null;
     });
   }
@@ -285,8 +288,8 @@ class _TareaOcioPageState extends State<TareaOcioPage> {
     });
 
     final pasos = await _pasosParaGuardar(nombre);
-    final inicioDt = _combinar(_inicio);
-    final finDt = _combinar(_fin);
+    final inicioDt = _combinar(_horaInicio);
+    final finDt = _combinar(_horaFinal);
 
     final String? errorGuardado;
     if (widget.vm != null) {
@@ -554,13 +557,17 @@ class _TareaOcioPageState extends State<TareaOcioPage> {
                         child: Semantics(
                           container: true,
                           button: true,
-                          selected: _inicio.hour == h && _inicio.minute == 0,
+                          selected:
+                              _horaInicio.hour == h && _horaInicio.minute == 0,
                           onTap: _guardando
                               ? null
                               : () {
                                   setState(() {
-                                    _inicio = TimeOfDay(hour: h, minute: 0);
-                                    _fin = TimeOfDay(hour: h + 1, minute: 0);
+                                    _horaInicio = TimeOfDay(hour: h, minute: 0);
+                                    _horaFinal = TimeOfDay(
+                                      hour: h + 1,
+                                      minute: 0,
+                                    );
                                     _errorFormulario = null;
                                   });
                                   _leer('A las $h');
@@ -575,20 +582,29 @@ class _TareaOcioPageState extends State<TareaOcioPage> {
                                   fontSize: 18,
                                   fontWeight: FontWeight.w800,
                                   color:
-                                      _inicio.hour == h && _inicio.minute == 0
+                                      _horaInicio.hour == h &&
+                                          _horaInicio.minute == 0
                                       ? Colors.white
                                       : p.textDark,
                                 ),
                               ),
                             ),
-                            selected: _inicio.hour == h && _inicio.minute == 0,
+                            selected:
+                                _horaInicio.hour == h &&
+                                _horaInicio.minute == 0,
                             selectedColor: p.primary,
                             onSelected: _guardando
                                 ? null
                                 : (_) {
                                     setState(() {
-                                      _inicio = TimeOfDay(hour: h, minute: 0);
-                                      _fin = TimeOfDay(hour: h + 1, minute: 0);
+                                      _horaInicio = TimeOfDay(
+                                        hour: h,
+                                        minute: 0,
+                                      );
+                                      _horaFinal = TimeOfDay(
+                                        hour: h + 1,
+                                        minute: 0,
+                                      );
                                       _errorFormulario = null;
                                     });
                                     _leer('A las $h');
@@ -716,8 +732,8 @@ class _TareaOcioPageState extends State<TareaOcioPage> {
         _selectorDia(context, p, esHoy),
         const SizedBox(height: 16),
         BotonesHora(
-          inicio: _inicio,
-          fin: _fin,
+          inicio: _horaInicio,
+          fin: _horaFinal,
           enabled: !_guardando,
           onElegir: (esInicio) => _elegirHora(inicio: esInicio),
         ),

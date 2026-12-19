@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import '../widgets/formulario_tarea.dart';
 
 import 'dart:async';
 
@@ -127,7 +128,7 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
   final Set<String> _alumnosGrupalesIds = {};
 
   TimeOfDay _horaInicio = const TimeOfDay(hour: 9, minute: 0);
-  TimeOfDay _horaFin = const TimeOfDay(hour: 10, minute: 0);
+  TimeOfDay _horaFinal = const TimeOfDay(hour: 10, minute: 0);
 
   bool _cierreAutomatico = false;
   bool _guardando = false;
@@ -499,7 +500,7 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
       _tipoAsignacion = TipoAsignacion.individual;
       _frecuencia = FrecuenciaRecurrencia.semanal;
       _horaInicio = const TimeOfDay(hour: 9, minute: 0);
-      _horaFin = const TimeOfDay(hour: 10, minute: 0);
+      _horaFinal = const TimeOfDay(hour: 10, minute: 0);
       _cierreAutomatico = false;
     });
   }
@@ -517,7 +518,7 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
       _audioUrl = tarea.audioUrl;
       _videoUrl = tarea.videoUrl;
       _horaInicio = TimeOfDay.fromDateTime(tarea.horaInicio);
-      _horaFin = TimeOfDay.fromDateTime(tarea.horaFinal);
+      _horaFinal = TimeOfDay.fromDateTime(tarea.horaFinal);
       _cierreAutomatico = tarea.cierreAutomatico;
       _planBNombreCtrl.text = tarea.planB?.nombre ?? '';
       _planBDescCtrl.text = tarea.planB?.descripcion ?? '';
@@ -631,7 +632,7 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
 
   List<Tarea> _obtenerSolapamientos() {
     final nuevaInicio = _combinarFechaYHora(_fechaSeleccionada, _horaInicio);
-    final nuevaFin = _combinarFechaYHora(_fechaSeleccionada, _horaFin);
+    final nuevaFin = _combinarFechaYHora(_fechaSeleccionada, _horaFinal);
 
     if (!nuevaFin.isAfter(nuevaInicio)) return [];
 
@@ -1285,7 +1286,7 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
 
   bool _esFueraHorarioEscolarSeleccionado() {
     final inicio = _combinarFechaYHora(_fechaSeleccionada, _horaInicio);
-    final fin = _combinarFechaYHora(_fechaSeleccionada, _horaFin);
+    final fin = _combinarFechaYHora(_fechaSeleccionada, _horaFinal);
     return Tarea.esFueraHorarioEscolar(inicio, fin);
   }
 
@@ -1638,26 +1639,10 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
 
               // ---- HORARIO ESCOLAR ----
               etiqueta('Horario Escolar:'),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      style: _estiloSecundario,
-                      icon: const Icon(Icons.access_time),
-                      label: Text('Inicio: ${_horaInicio.format(context)}'),
-                      onPressed: () => _seleccionarHora(esInicio: true),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      style: _estiloSecundario,
-                      icon: const Icon(Icons.access_time_filled),
-                      label: Text('Fin: ${_horaFin.format(context)}'),
-                      onPressed: () => _seleccionarHora(esInicio: false),
-                    ),
-                  ),
-                ],
+              BotonesHora(
+                inicio: _horaInicio,
+                fin: _horaFinal,
+                onElegir: (esInicio) => _seleccionarHora(esInicio: esInicio),
               ),
               const SizedBox(height: 16),
               if (hayConflicto)
@@ -2066,11 +2051,11 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
   }
 
   Future<void> _seleccionarFecha() async {
-    final pick = await showDatePicker(
-      context: context,
-      initialDate: _fechaSeleccionada,
-      firstDate: DateTime.now().subtract(const Duration(days: 30)),
-      lastDate: DateTime.now().add(const Duration(days: 365)),
+    final pick = await elegirFecha(
+      context,
+      inicial: _fechaSeleccionada,
+      primera: DateTime.now().subtract(const Duration(days: 30)),
+      ultima: DateTime.now().add(const Duration(days: 365)),
     );
 
     if (pick != null) {
@@ -2083,15 +2068,10 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
   }
 
   Future<void> _seleccionarHora({required bool esInicio}) async {
-    final pick = await showTimePicker(
-      context: context,
-      initialTime: esInicio ? _horaInicio : _horaFin,
-      builder: (context, child) {
-        return MediaQuery(
-          data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
-          child: child!,
-        );
-      },
+    final pick = await elegirHora(
+      context,
+      inicial: esInicio ? _horaInicio : _horaFinal,
+      esInicio: esInicio,
     );
     if (pick == null || !mounted) return;
 
@@ -2103,10 +2083,10 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
 
     if (esInicio) {
       // La hora de fin se mueve sola detrás, con la misma duración que había
-      final duracion = math.max(30, minutos(_horaFin) - minutos(_horaInicio));
+      final duracion = math.max(30, minutos(_horaFinal) - minutos(_horaInicio));
       setState(() {
         _horaInicio = pick;
-        _horaFin = deMinutos(minutos(pick) + duracion);
+        _horaFinal = deMinutos(minutos(pick) + duracion);
       });
     } else if (minutos(pick) <= minutos(_horaInicio)) {
       // No se acepta una hora de fin anterior (o igual) a la de inicio
@@ -2114,12 +2094,12 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
         SnackBar(
           content: Text(
             'La tarea tiene que terminar después de las '
-            '${_horaInicio.format(context)}.',
+            '${textoHora(_horaInicio)}.',
           ),
         ),
       );
     } else {
-      setState(() => _horaFin = pick);
+      setState(() => _horaFinal = pick);
     }
   }
 
@@ -2479,7 +2459,7 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
     }
 
     final inicio = _combinarFechaYHora(_fechaSeleccionada, _horaInicio);
-    final fin = _combinarFechaYHora(_fechaSeleccionada, _horaFin);
+    final fin = _combinarFechaYHora(_fechaSeleccionada, _horaFinal);
 
     if (!fin.isAfter(inicio)) {
       ScaffoldMessenger.of(context).showSnackBar(

@@ -3,7 +3,7 @@ import 'package:manu/core/app_theme.dart';
 import 'package:manu/data/agenda_repository.dart';
 import 'package:manu/data/audio_service.dart';
 import 'package:manu/data/notificacion_repository.dart';
-import 'package:manu/data/notification_service.dart';
+import 'package:manu/data/avisos_tareas_service.dart';
 import 'package:manu/data/tarea_repository.dart';
 import 'package:manu/data/usuario_repository.dart';
 import 'package:manu/models/paso.dart';
@@ -52,7 +52,7 @@ class _FakeAudioService extends AudioService {
   Future<void> reproducirAudio(String url) async => reproducidos.add(url);
 }
 
-class _FakeNotificationService extends NotificationService {
+class _FakeNotificationService extends AvisosTareasService {
   @override
   Future<void> init() async {}
 
@@ -164,7 +164,7 @@ void main() {
       final gestor = GestorTareasViewModel(
         tareaRepo: repo,
         usuarioRepo: _FakeUsuarioRepository(),
-        notificacionService: NotificacionService(),
+        notificacionService: NotificacionRepository(),
       );
 
       await gestor.adjuntarEnlaceWeb('t1', 'https://cole.test/ficha');

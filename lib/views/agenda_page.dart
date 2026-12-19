@@ -3,7 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../core/app_theme.dart';
 import '../data/agenda_repository.dart';
-import '../data/notification_service.dart';
+import '../data/avisos_tareas_service.dart';
 import '../data/tarea_repository.dart';
 import '../data/usuario_repository.dart';
 import '../models/usuario.dart';
@@ -44,7 +44,7 @@ class AgendaPage extends StatelessWidget {
         alumnoId: ctx.read<AuthViewModel>().usuario?.id ?? '',
         repository: AgendaRepository(),
         tareaRepository: tareaRepository ?? TareaRepository(),
-        notificaciones: NotificationService(),
+        notificaciones: AvisosTareasService(),
         usuarioRepository: UsuarioRepository(),
         vistaSemanalHabilitada:
             ctx.read<AuthViewModel>().usuario?.vistaSemanalHabilitada ?? false,

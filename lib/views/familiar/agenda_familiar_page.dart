@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import '../widgets/formulario_tarea.dart';
 
 import '../../core/app_theme.dart';
 import '../../data/tarea_repository.dart';
@@ -67,11 +68,11 @@ class _AgendaFamiliarPageState extends State<AgendaFamiliarPage> {
   }
 
   Future<void> _seleccionarFecha() async {
-    final pick = await showDatePicker(
-      context: context,
-      initialDate: _fechaSeleccionada,
-      firstDate: DateTime.now().subtract(const Duration(days: 60)),
-      lastDate: DateTime.now().add(const Duration(days: 365)),
+    final pick = await elegirFecha(
+      context,
+      inicial: _fechaSeleccionada,
+      primera: DateTime.now().subtract(const Duration(days: 60)),
+      ultima: DateTime.now().add(const Duration(days: 365)),
     );
     if (pick != null && mounted) {
       setState(() => _fechaSeleccionada = pick);
@@ -91,12 +92,6 @@ class _AgendaFamiliarPageState extends State<AgendaFamiliarPage> {
         ),
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
       );
-
-  ButtonStyle get _estiloHora => OutlinedButton.styleFrom(
-    minimumSize: const Size(0, 54),
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-    textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-  );
 
   Future<void> _abrirFormularioTarea({
     required Usuario familiar,
@@ -119,7 +114,7 @@ class _AgendaFamiliarPageState extends State<AgendaFamiliarPage> {
     TimeOfDay horaInicio = tareaExistente != null
         ? TimeOfDay.fromDateTime(tareaExistente.horaInicio)
         : const TimeOfDay(hour: 17, minute: 0);
-    TimeOfDay horaFin = tareaExistente != null
+    TimeOfDay horaFinal = tareaExistente != null
         ? TimeOfDay.fromDateTime(tareaExistente.horaFinal)
         : const TimeOfDay(hour: 17, minute: 30);
 
@@ -136,23 +131,18 @@ class _AgendaFamiliarPageState extends State<AgendaFamiliarPage> {
         builder: (ctx, setDialogState) {
           final p = ctx.palette;
 
-          Future<void> elegirHora(bool esInicio) async {
-            final pick = await showTimePicker(
-              context: ctx,
-              initialTime: esInicio ? horaInicio : horaFin,
-              builder: (context, child) => MediaQuery(
-                data: MediaQuery.of(
-                  context,
-                ).copyWith(alwaysUse24HourFormat: true),
-                child: child!,
-              ),
+          Future<void> elegirHoraDialogo(bool esInicio) async {
+            final pick = await elegirHora(
+              ctx,
+              inicial: esInicio ? horaInicio : horaFinal,
+              esInicio: esInicio,
             );
             if (pick != null) {
               setDialogState(() {
                 if (esInicio) {
                   horaInicio = pick;
                 } else {
-                  horaFin = pick;
+                  horaFinal = pick;
                 }
               });
             }
@@ -240,30 +230,10 @@ class _AgendaFamiliarPageState extends State<AgendaFamiliarPage> {
                       ),
                     ),
                     const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            style: _estiloHora,
-                            icon: const Icon(Icons.access_time),
-                            label: Text(
-                              'Inicio: ${horaInicio.hour.toString().padLeft(2, '0')}:${horaInicio.minute.toString().padLeft(2, '0')}',
-                            ),
-                            onPressed: () => elegirHora(true),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            style: _estiloHora,
-                            icon: const Icon(Icons.access_time_filled),
-                            label: Text(
-                              'Fin: ${horaFin.hour.toString().padLeft(2, '0')}:${horaFin.minute.toString().padLeft(2, '0')}',
-                            ),
-                            onPressed: () => elegirHora(false),
-                          ),
-                        ),
-                      ],
+                    BotonesHora(
+                      inicio: horaInicio,
+                      fin: horaFinal,
+                      onElegir: elegirHoraDialogo,
                     ),
                   ],
                 ),
@@ -306,8 +276,8 @@ class _AgendaFamiliarPageState extends State<AgendaFamiliarPage> {
                     fechaBase.year,
                     fechaBase.month,
                     fechaBase.day,
-                    horaFin.hour,
-                    horaFin.minute,
+                    horaFinal.hour,
+                    horaFinal.minute,
                   );
 
                   if (!fin.isAfter(inicio)) {

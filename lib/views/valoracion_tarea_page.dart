@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/app_theme.dart';
 import '../core/tamanos.dart';
-import '../models/mood_option.dart';
+import '../models/opcion_animo.dart';
 import '../models/tarea.dart';
 import '../viewmodels/agenda_view_model.dart';
 import 'alumno/subir_foto_page.dart';
@@ -96,11 +96,11 @@ class _ValoracionTareaPageState extends State<ValoracionTareaPage> {
   Widget build(BuildContext context) {
     final p = context.palette;
     final soloPicto = context.soloPictogramas;
-    final moods = widget.vm.moods;
+    final animos = widget.vm.animos;
     final ancho = MediaQuery.sizeOf(context).width;
     // En pantallas estrechas las emociones van en dos filas
-    final filas = ancho >= 700 || moods.length <= 3 ? 1 : 2;
-    final porFila = (moods.length / filas).ceil();
+    final filas = ancho >= 700 || animos.length <= 3 ? 1 : 2;
+    final porFila = (animos.length / filas).ceil();
 
     TextStyle pregunta() => TextStyle(
       fontSize: context.letra(Letra.destacado),
@@ -111,8 +111,7 @@ class _ValoracionTareaPageState extends State<ValoracionTareaPage> {
     final urlPicto = widget.tarea.pictogramas.isNotEmpty
         ? widget.tarea.pictogramas.first.urlResuelta
         : null;
-    final preguntaEmocion =
-        '¿Cómo te has sentido en ${widget.tarea.nombre}?';
+    final preguntaEmocion = '¿Cómo te has sentido en ${widget.tarea.nombre}?';
 
     return Scaffold(
       backgroundColor: p.background,
@@ -217,18 +216,18 @@ class _ValoracionTareaPageState extends State<ValoracionTareaPage> {
                           children: [
                             for (
                               var i = f * porFila;
-                              i < math.min((f + 1) * porFila, moods.length);
+                              i < math.min((f + 1) * porFila, animos.length);
                               i++
                             ) ...[
                               if (i > f * porFila) const SizedBox(width: 10),
                               Expanded(
                                 child: _Emocion(
-                                  mood: moods[i],
-                                  seleccionada: _emocion == moods[i].id,
+                                  animo: animos[i],
+                                  seleccionada: _emocion == animos[i].id,
                                   onTap: () {
-                                    setState(() => _emocion = moods[i].id);
+                                    setState(() => _emocion = animos[i].id);
                                     if (soloPicto) {
-                                      widget.vm.readAloud(moods[i].label);
+                                      widget.vm.readAloud(animos[i].etiqueta);
                                     }
                                   },
                                 ),
@@ -378,12 +377,12 @@ class _ValoracionTareaPageState extends State<ValoracionTareaPage> {
 /// Una emoción grande: el pictograma ocupa todo el hueco que le queda.
 class _Emocion extends StatelessWidget {
   const _Emocion({
-    required this.mood,
+    required this.animo,
     required this.seleccionada,
     required this.onTap,
   });
 
-  final MoodOption mood;
+  final OpcionAnimo animo;
   final bool seleccionada;
   final VoidCallback onTap;
 
@@ -404,7 +403,7 @@ class _Emocion extends StatelessWidget {
       onTap: onTap,
       button: true,
       selected: seleccionada,
-      label: mood.label,
+      label: animo.etiqueta,
       excludeSemantics: true,
       child: Material(
         color: seleccionada ? p.selectedBg : p.cardTint,
@@ -424,14 +423,14 @@ class _Emocion extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     PictogramaImagen(
-                      consulta: mood.label.toLowerCase(),
+                      consulta: animo.etiqueta.toLowerCase(),
                       size: lado,
-                      iconoReserva: mood.icon,
+                      iconoReserva: animo.icono,
                     ),
                     if (!soloPicto) ...[
                       const SizedBox(height: 4),
                       Text(
-                        mood.label,
+                        animo.etiqueta,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(

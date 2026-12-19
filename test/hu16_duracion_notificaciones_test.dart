@@ -2,14 +2,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:manu/core/app_theme.dart';
 import 'package:manu/data/agenda_repository.dart';
 import 'package:manu/data/audio_service.dart';
-import 'package:manu/data/notification_service.dart';
+import 'package:manu/data/avisos_tareas_service.dart';
 import 'package:manu/data/tarea_repository.dart';
 import 'package:manu/models/tarea.dart';
 import 'package:manu/viewmodels/agenda_view_model.dart';
 import 'package:manu/views/widgets/routine_section.dart';
 import 'package:material_ui/material_ui.dart';
 
-class _FakeNotificationService extends NotificationService {
+class _FakeNotificationService extends AvisosTareasService {
   bool initLlamado = false;
   bool cancelarTodosLlamado = false;
   final List<List<Tarea>> reprogramaciones = [];
@@ -77,11 +77,11 @@ void main() {
       expect(mixta.duracionTexto, '1 h 15 min');
     });
 
-    test('NotificationService configura 5 minutos antes y reprograma solo pendientes', () async {
-      expect(NotificationService.minutosAntes, 5);
+    test('AvisosTareasService configura 5 minutos antes y reprograma solo pendientes', () async {
+      expect(AvisosTareasService.minutosAntes, 5);
 
       // Servicio real no rompe al reprogramar o cancelar en desktop sin inicializar
-      final real = NotificationService();
+      final real = AvisosTareasService();
       await real.reprogramar(const []);
       await real.cancelarTodos();
 

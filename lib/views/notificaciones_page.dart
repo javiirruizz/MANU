@@ -26,7 +26,7 @@ class NotificacionesPage extends StatefulWidget {
   });
 
   final Usuario alumno;
-  final NotificacionService? servicio;
+  final NotificacionRepository? servicio;
   final UsuarioRepository? usuarioRepository;
   final AmistadRepository? amistades;
   final AudioService? audio;
@@ -36,8 +36,8 @@ class NotificacionesPage extends StatefulWidget {
 }
 
 class _NotificacionesPageState extends State<NotificacionesPage> {
-  late final NotificacionService _servicio =
-      widget.servicio ?? NotificacionService();
+  late final NotificacionRepository _servicio =
+      widget.servicio ?? NotificacionRepository();
   late final UsuarioRepository _usuarioRepo =
       widget.usuarioRepository ?? UsuarioRepository();
   late final AmistadRepository _amistades =

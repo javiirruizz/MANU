@@ -10,7 +10,7 @@ import 'package:manu/views/familiar/buzon_familiar_page.dart';
 import 'package:manu/views/notificaciones_page.dart';
 import 'package:material_ui/material_ui.dart';
 
-class _FakeNotificacionService extends NotificacionService {
+class _FakeNotificacionService extends NotificacionRepository {
   List<Notificacion> deFamiliar = [];
   List<Notificacion> deAlumno = [];
   bool fallarFamiliar = false;
@@ -68,7 +68,7 @@ void main() {
     rol: RolUsuario.alumno,
   );
 
-  group('HU 31, 35 y 36 - Modelo Notificacion y NotificacionService offline', () {
+  group('HU 31, 35 y 36 - Modelo Notificacion y NotificacionRepository offline', () {
     test('serializa, detecta lectura y distingue tipos de respuesta/autorización',
         () {
       final fecha = DateTime(2026, 11, 20, 10, 30);
@@ -110,9 +110,9 @@ void main() {
       expect(auth.estaDenegada, isFalse);
     });
 
-    test('NotificacionService sin Firebase devuelve streams vacíos seguros',
+    test('NotificacionRepository sin Firebase devuelve streams vacíos seguros',
         () async {
-      final servicio = NotificacionService();
+      final servicio = NotificacionRepository();
       expect(await servicio.watchNotificacionesAlumno('alum_1').first, isEmpty);
       expect(
         await servicio.watchNotificacionesFamiliar('fam_1').first,

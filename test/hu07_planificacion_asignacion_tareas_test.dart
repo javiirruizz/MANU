@@ -75,7 +75,7 @@ class _FakeUsuarioRepository extends UsuarioRepository {
   }
 }
 
-class _FakeNotificacionService extends NotificacionService {
+class _FakeNotificacionService extends NotificacionRepository {
   @override
   Future<void> guardarNotificacionEnBD(Notificacion notificacion) async {}
 }

@@ -3,12 +3,12 @@ import 'package:flutter/foundation.dart';
 
 import '../data/agenda_repository.dart';
 import '../data/audio_service.dart';
-import '../data/notification_service.dart';
+import '../data/avisos_tareas_service.dart';
 import '../data/tarea_repository.dart';
 import '../data/usuario_repository.dart';
 import '../models/franja_dia.dart';
 import '../models/meal_item.dart';
-import '../models/mood_option.dart';
+import '../models/opcion_animo.dart';
 import '../models/paso.dart';
 import '../models/resultado_favorita.dart';
 import '../models/plan_b.dart';
@@ -27,7 +27,7 @@ class AgendaViewModel extends ChangeNotifier {
     required this.alumnoId,
     required AgendaRepository repository,
     required TareaRepository tareaRepository,
-    required NotificationService notificaciones,
+    required AvisosTareasService notificaciones,
     UsuarioRepository? usuarioRepository,
     AudioService? audioService,
     bool vistaSemanalHabilitada = false,
@@ -41,7 +41,7 @@ class AgendaViewModel extends ChangeNotifier {
        _vistaSemanalHabilitada = vistaSemanalHabilitada,
        _now = today ?? DateTime.now(),
        _meals = repository.getMeals(),
-       _moods = repository.getMoods(),
+       _animos = repository.getAnimos(),
        _reminder = repository.getReminder() {
     _franja = FranjaDia.de(_now);
     // Reloj interno: cada minuto recalcula la tarea actual
@@ -91,7 +91,7 @@ class AgendaViewModel extends ChangeNotifier {
   /// tarde de Mi tiempo libre).
   TareaRepository get tareaRepository => _tareaRepo;
   final UsuarioRepository? _usuarioRepo;
-  final NotificationService _notificaciones;
+  final AvisosTareasService _notificaciones;
   final AudioService _audioService;
 
   late final Timer _reloj;
@@ -104,7 +104,7 @@ class AgendaViewModel extends ChangeNotifier {
   List<Tarea> _tareas = [];
   List<Tarea> _todasDesdeHoy = [];
   final List<MealItem> _meals;
-  final List<MoodOption> _moods;
+  final List<OpcionAnimo> _animos;
   final String _reminder;
 
   FiltroTareas _filtro = FiltroTareas.todas;
@@ -136,7 +136,7 @@ class AgendaViewModel extends ChangeNotifier {
   List<Tarea> get tasks =>
       List.unmodifiable(_tareas.where(_cumpleFiltro).where(_esDeLaFranja));
   List<MealItem> get meals => List.unmodifiable(_meals);
-  List<MoodOption> get moods => List.unmodifiable(_moods);
+  List<OpcionAnimo> get animos => List.unmodifiable(_animos);
   String get reminder => _reminder;
   String? get error => _error;
 

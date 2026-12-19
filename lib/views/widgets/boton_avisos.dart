@@ -28,7 +28,7 @@ class BotonAvisos extends StatefulWidget {
   final Usuario usuario;
 
   /// Solo para pruebas: servicios alternativos.
-  final NotificacionService? servicio;
+  final NotificacionRepository? servicio;
   final AudioService? audio;
   final AmistadRepository? amistades;
 
@@ -41,8 +41,8 @@ class BotonAvisos extends StatefulWidget {
 
 class _BotonAvisosState extends State<BotonAvisos>
     with SingleTickerProviderStateMixin {
-  late final NotificacionService _servicio =
-      widget.servicio ?? NotificacionService();
+  late final NotificacionRepository _servicio =
+      widget.servicio ?? NotificacionRepository();
   late final AudioService _audio = widget.audio ?? AudioService();
   late final Stream<List<Notificacion>> _avisos = _servicio
       .watchNotificacionesAlumno(widget.usuario.id);

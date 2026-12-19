@@ -3,8 +3,8 @@ import 'package:firebase_core/firebase_core.dart';
 
 import '../models/notificacion.dart';
 
-class NotificacionService {
-  NotificacionService({FirebaseFirestore? firestore})
+class NotificacionRepository {
+  NotificacionRepository({FirebaseFirestore? firestore})
     : _db =
           firestore ??
           (Firebase.apps.isNotEmpty ? FirebaseFirestore.instance : null);

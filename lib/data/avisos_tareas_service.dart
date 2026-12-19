@@ -7,7 +7,7 @@ import '../models/tarea.dart';
 
 /// Avisa [minutosAntes] minutos antes de que empiece cada tarea,
 /// también con la app cerrada (alarmas programadas en el sistema).
-class NotificationService {
+class AvisosTareasService {
   static const int minutosAntes = 5;
   static const String _canalId = 'avisos_tareas';
 
