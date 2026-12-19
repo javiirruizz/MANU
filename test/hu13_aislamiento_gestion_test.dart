@@ -125,12 +125,12 @@ void main() {
         // Ninguna acción de gestión debe aparecer en la agenda del alumno
         expect(find.text('Panel del profesor'), findsNothing);
         expect(find.text('Planificar tareas'), findsNothing);
-        expect(find.text('Gestión de usuarios'), findsNothing);
+        expect(find.text('Usuarios'), findsNothing);
         expect(find.text('Roles y permisos'), findsNothing);
-        expect(find.text('Menú semanal'), findsNothing);
+        expect(find.text('Menú'), findsNothing);
         expect(find.text('Biblioteca de pictogramas'), findsNothing);
-        expect(find.text('Enviar aviso urgente'), findsNothing);
-        expect(find.text('Panel de seguimiento'), findsNothing);
+        expect(find.text('Enviar aviso'), findsNothing);
+        expect(find.text('Seguimiento'), findsNothing);
         expect(find.text('Editar'), findsNothing);
         expect(find.text('Volver al panel'), findsNothing);
         expect(
@@ -155,12 +155,12 @@ void main() {
 
         expect(find.text('Panel del profesor'), findsOneWidget);
         expect(find.text('Planificar tareas'), findsOneWidget);
-        expect(find.text('Menú semanal'), findsOneWidget);
-        expect(find.text('Enviar aviso urgente'), findsOneWidget);
-        expect(find.text('Vista previa de la agenda'), findsOneWidget);
+        expect(find.text('Menú'), findsOneWidget);
+        expect(find.text('Enviar aviso'), findsOneWidget);
+        expect(find.text('Ver agenda'), findsOneWidget);
 
         expect(find.byType(AgendaPage), findsNothing);
-        expect(find.text('Gestión de usuarios'), findsNothing);
+        expect(find.text('Usuarios'), findsNothing);
         expect(find.text('Roles y permisos'), findsNothing);
       },
     );
@@ -174,7 +174,7 @@ void main() {
         );
         await tester.pump();
 
-        await tester.tap(find.text('Vista previa de la agenda'));
+        await tester.tap(find.text('Ver agenda'));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 350));
 
@@ -241,7 +241,7 @@ void main() {
         expect(find.textContaining('Acceso denegado'), findsOneWidget);
         expect(find.text('Planificar tareas'), findsNothing);
         expect(find.text('Gestión de menú semanal'), findsNothing);
-        expect(find.text('Vista previa de la agenda'), findsNothing);
+        expect(find.text('Ver agenda'), findsNothing);
 
         await tester.pumpWidget(
           envuelveApp(const AdminHomePage(), usuario: familiar),
@@ -251,7 +251,7 @@ void main() {
         expect(find.textContaining('Acceso denegado'), findsOneWidget);
         expect(find.text('Planificar tareas'), findsNothing);
         expect(find.text('Gestión de menú semanal'), findsNothing);
-        expect(find.text('Vista previa de la agenda'), findsNothing);
+        expect(find.text('Ver agenda'), findsNothing);
       },
     );
 
@@ -290,12 +290,12 @@ void main() {
 
         expect(find.text('Panel de administración'), findsOneWidget);
         expect(find.text('Biblioteca de pictogramas'), findsNothing); // se quitó del panel
-        expect(find.text('Gestión de usuarios'), findsOneWidget);
+        expect(find.text('Usuarios'), findsOneWidget);
         expect(find.text('Roles y permisos'), findsOneWidget);
-        expect(find.text('Menú semanal'), findsOneWidget);
-        expect(find.text('Enviar aviso urgente'), findsOneWidget);
+        expect(find.text('Menú'), findsOneWidget);
+        expect(find.text('Enviar aviso'), findsOneWidget);
         expect(find.text('Planificar tareas'), findsOneWidget);
-        expect(find.text('Vista previa de la agenda'), findsOneWidget);
+        expect(find.text('Ver agenda'), findsOneWidget);
 
         const profesorSinMenu = Usuario(
           id: 'profe_2',
@@ -311,8 +311,8 @@ void main() {
         await tester.pump();
 
         expect(find.text('Planificar tareas'), findsOneWidget);
-        expect(find.text('Enviar aviso urgente'), findsOneWidget);
-        expect(find.text('Menú semanal'), findsNothing);
+        expect(find.text('Enviar aviso'), findsOneWidget);
+        expect(find.text('Menú'), findsNothing);
       },
     );
   });

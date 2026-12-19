@@ -1351,7 +1351,7 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
                   padding: const EdgeInsets.only(bottom: 8),
                   child: Text(
                     'Solo salen los alumnos que saben pasar lista (se eligen en '
-                    '«Quién sabe pasar lista»).',
+                    '«Pasar lista» del panel).',
                     style: TextStyle(fontSize: 15, color: p.textSoft),
                   ),
                 ),

@@ -193,21 +193,23 @@ class _BotonCabecera extends StatelessWidget {
       );
     }
 
-    return FilledButton.icon(
+    // Solo el texto, del mismo tamaño que el de los botones de al lado
+    return FilledButton(
       onPressed: abrir,
-      icon: Icon(icono, size: 25),
-      label: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Text(
-          texto,
-          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
-        ),
-      ),
       style: FilledButton.styleFrom(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 18),
-        minimumSize: const Size(0, 64),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+        minimumSize: Size(0, context.medida(64)),
         tapTargetSize: MaterialTapTargetSize.padded,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      ),
+      child: Text(
+        texto,
+        textAlign: TextAlign.center,
+        maxLines: 2,
+        style: TextStyle(
+          fontSize: context.letra(Letra.detalle),
+          fontWeight: FontWeight.w800,
+        ),
       ),
     );
   }

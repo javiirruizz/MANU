@@ -53,8 +53,8 @@ void main() {
         );
         await tester.pump();
 
-        expect(find.text('Supervisión de Ocio'), findsOneWidget);
-        await tester.tap(find.text('Supervisión de Ocio'));
+        expect(find.text('Tiempo libre'), findsOneWidget);
+        await tester.tap(find.text('Tiempo libre'));
         await tester.pump();
         await tester.pump();
         await tester.pump();

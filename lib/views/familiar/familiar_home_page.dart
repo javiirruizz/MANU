@@ -31,73 +31,38 @@ class FamiliarHomePage extends StatelessWidget {
 
     final accesos = <AccesoPanel>[
       AccesoPanel(
-        icono: Icons.calendar_today,
         titulo: 'Agenda',
-        detalle: 'Tareas del colegio y de casa',
-        fondo: p.primary,
-        color: Colors.white,
         destacada: true,
         onTap: () => abrir(const AgendaFamiliarPage()),
       ),
       AccesoPanel(
-        icono: Icons.insights_outlined,
-        titulo: 'Progreso / Historial',
-        detalle: 'Cómo va la semana',
-        fondo: p.greenSoft,
-        color: p.greenDark,
+        titulo: 'Progreso',
         onTap: () => abrir(ProgresoFamiliarPage(alumnoIds: familiar.alumnoIds)),
       ),
       AccesoPanel(
-        icono: Icons.diversity_3_outlined,
-        titulo: 'Supervisión de Ocio',
-        detalle: 'Amigos y bienestar en su tiempo libre',
-        fondo: p.cardTint,
-        color: p.primary,
+        titulo: 'Tiempo libre',
         onTap: () => abrir(const SupervisionOcioPage()),
       ),
       AccesoPanel(
-        icono: Icons.privacy_tip_outlined,
-        titulo: 'Privacidad y permisos',
-        detalle: 'Consentimientos LOPDGDD del alumno',
-        fondo: p.badge,
-        color: p.primary,
+        titulo: 'Privacidad',
         onTap: () => abrir(const PrivacidadFamiliarPage()),
       ),
       AccesoPanel(
-        icono: Icons.restaurant_menu,
-        titulo: 'Menú del comedor',
-        detalle: 'Ver o descargar el menú del mes',
-        fondo: p.cardTint,
-        color: p.primary,
+        titulo: 'Menú',
         onTap: () => abrirMenuFamilia(context, familiar),
       ),
       AccesoPanel(
-        icono: Icons.chat_bubble_outline,
         titulo: 'Mensajes',
-        detalle: 'Hablar con el tutor',
-        fondo: p.cardTint,
-        color: p.primary,
         insignia: () => ChatRepository().streamNoLeidos(familiar.id),
         onTap: () => abrir(const ConversacionesPage()),
       ),
       AccesoPanel(
-        icono: Icons.notifications_outlined,
         titulo: 'Avisos',
-        detalle: 'Avisos del colegio',
-        fondo: p.orangeSoft,
-        color: p.orange,
         envolver: (tarjeta) =>
             _InsigniaAvisos(familiarId: familiar.id, child: tarjeta),
         onTap: () => abrir(BuzonFamiliarPage(familiar: familiar)),
       ),
-      AccesoPanel(
-        icono: Icons.account_circle_outlined,
-        titulo: 'Mi perfil y foto',
-        detalle: 'Tus datos y tu imagen',
-        fondo: p.badge,
-        color: p.primary,
-        onTap: () => mostrarPerfil(context),
-      ),
+      AccesoPanel(titulo: 'Mi perfil', onTap: () => mostrarPerfil(context)),
     ];
 
     return Scaffold(

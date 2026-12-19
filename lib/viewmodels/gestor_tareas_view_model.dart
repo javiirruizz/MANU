@@ -318,7 +318,7 @@ class GestorTareasViewModel extends ChangeNotifier {
         titulo: 'Menú del comedor de $nombreMes',
         mensaje:
             'Ya está el menú del comedor de $nombreMes. Puedes verlo y '
-            'descargarlo en "Menú del comedor".',
+            'descargarlo en "Menú".',
         emisorId: profesorId,
         emisorNombre: emisor?.nombre ?? 'Profesorado',
         urgente: false,

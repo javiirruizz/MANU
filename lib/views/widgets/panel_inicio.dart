@@ -1,9 +1,8 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:provider/provider.dart';
 
 import '../../core/app_theme.dart';
+import '../../core/tamanos.dart';
 import '../../models/usuario.dart';
-import '../../viewmodels/auth_view_model.dart';
 import 'avatar_usuario.dart';
 import 'insignia_contador.dart';
 import 'perfil_dialog.dart';
@@ -30,7 +29,7 @@ class CuadriculaAccesos extends StatelessWidget {
             for (final a in accesos)
               SizedBox(
                 width: ancho,
-                height: 124,
+                height: context.medida(96),
                 child: TarjetaAcceso(acceso: a),
               ),
           ],
@@ -40,14 +39,11 @@ class CuadriculaAccesos extends StatelessWidget {
   }
 }
 
-/// Datos de una tarjeta del panel de inicio.
+/// Datos de una tarjeta del panel de inicio: solo el nombre de la opción,
+/// como los botones de la agenda del alumno.
 class AccesoPanel {
   const AccesoPanel({
-    required this.icono,
     required this.titulo,
-    required this.detalle,
-    required this.fondo,
-    required this.color,
     required this.onTap,
     this.destacada = false,
     this.insignia,
@@ -55,11 +51,7 @@ class AccesoPanel {
     this.envolver,
   });
 
-  final IconData icono;
   final String titulo;
-  final String detalle;
-  final Color fondo;
-  final Color color;
   final VoidCallback onTap;
   final bool destacada;
   final Stream<int> Function()? insignia;
@@ -104,7 +96,7 @@ class CabeceraPanel extends StatelessWidget {
                 Text(
                   'Hola, ${user.nombre}',
                   style: TextStyle(
-                    fontSize: 28,
+                    fontSize: context.letra(Letra.titulo),
                     fontWeight: FontWeight.w800,
                     color: p.textDark,
                   ),
@@ -122,7 +114,7 @@ class CabeceraPanel extends StatelessWidget {
                   child: Text(
                     etiqueta,
                     style: TextStyle(
-                      fontSize: 15,
+                      fontSize: context.letra(Letra.detalle),
                       fontWeight: FontWeight.w800,
                       color: p.primary,
                     ),
@@ -145,66 +137,29 @@ class TarjetaAcceso extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    final textoTitulo = acceso.destacada ? Colors.white : p.textDark;
-    final textoDetalle = acceso.destacada ? Colors.white70 : p.textSoft;
-
+    // Igual que los botones de la agenda del alumno: fondo suave, esquinas
+    // redondeadas y el nombre en grande y centrado
     final tarjeta = Material(
-      color: acceso.fondo,
-      borderRadius: BorderRadius.circular(20),
+      color: acceso.destacada ? p.primary : p.badge,
+      borderRadius: BorderRadius.circular(18),
       child: InkWell(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(18),
         onTap: acceso.onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          child: Row(
-            children: [
-              Container(
-                width: 64,
-                height: 64,
-                decoration: BoxDecoration(
-                  color: acceso.destacada ? Colors.white24 : p.surface,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(acceso.icono, size: 34, color: acceso.color),
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            child: Text(
+              acceso.titulo,
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: context.letra(Letra.normal),
+                height: 1.15,
+                fontWeight: FontWeight.w800,
+                color: acceso.destacada ? Colors.white : p.textDark,
               ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Flexible(
-                      flex: 3,
-                      child: Text(
-                        acceso.titulo,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 19,
-                          height: 1.15,
-                          fontWeight: FontWeight.w800,
-                          color: textoTitulo,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Flexible(
-                      flex: 2,
-                      child: Text(
-                        acceso.detalle,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 14,
-                          height: 1.2,
-                          color: textoDetalle,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),

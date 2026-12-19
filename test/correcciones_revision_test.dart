@@ -419,11 +419,7 @@ void main() {
           home: Scaffold(
             body: TarjetaAcceso(
               acceso: AccesoPanel(
-                icono: Icons.notifications_outlined,
                 titulo: 'Avisos',
-                detalle: 'Buzón',
-                fondo: Colors.white,
-                color: Colors.blue,
                 onTap: () {},
                 envolver: (child) =>
                     Container(key: const Key('badge_envuelto'), child: child),
