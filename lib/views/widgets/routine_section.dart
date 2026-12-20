@@ -187,6 +187,7 @@ class _RoutineSectionState extends State<RoutineSection> {
             Expanded(
               child: _BotonLateral(
                 icono: Icons.add_rounded,
+                pictograma: 'actividad',
                 texto: tardeLibre ? 'Nueva actividad' : 'Nueva tarea',
                 fondo: p.badge,
                 onTap: () => tardeLibre
@@ -204,6 +205,7 @@ class _RoutineSectionState extends State<RoutineSection> {
             child: tardeLibre
                 ? _BotonLateral(
                     icono: Icons.groups_rounded,
+                    pictograma: 'amigos',
                     texto: 'Mis amigos',
                     fondo: _verAmigos ? p.orangeSoft : const Color(0xFFFFE9C7),
                     colorIcono: p.orange,
@@ -226,6 +228,7 @@ class _RoutineSectionState extends State<RoutineSection> {
           Expanded(
             child: _BotonLateral(
               icono: Icons.check_rounded,
+              pictograma: 'terminar',
               texto: 'Día completado',
               fondo: vm.dayCompleted ? p.greenSoft : p.cardTint,
               colorIcono: p.green,

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../core/tamanos.dart';
 import 'profesor/menu_page.dart';
+import 'profesor/preferencias_alumnos_page.dart';
 
 import '../core/app_theme.dart';
 import '../data/tarea_repository.dart';
@@ -170,6 +171,17 @@ class AdminHomePage extends StatelessWidget {
           onTap: () => Navigator.of(
             context,
           ).push(MaterialPageRoute(builder: (_) => const SeguimientoPage())),
+        ),
+
+      // --- Preferencias de la agenda de cada alumno ---
+      if (user.rol == RolUsuario.profesor || user.esAdministrador)
+        AccesoPanel(
+          titulo: 'Preferencias',
+          seccion: 'Alumnos',
+          icono: Icons.tune_rounded,
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const PreferenciasAlumnosPage()),
+          ),
         ),
 
       // --- Red Mi tiempo libre (HU 45) ---

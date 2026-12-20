@@ -9,6 +9,7 @@ import '../../viewmodels/auth_view_model.dart';
 import 'avatar_usuario.dart';
 import 'confirmar_salida.dart';
 import 'perfil_dialog.dart';
+import 'pictograma_imagen.dart';
 import 'ajustes_motricidad_dialog.dart';
 import 'preferencias_dialog.dart';
 import '../../viewmodels/motricidad_view_model.dart';
@@ -28,7 +29,7 @@ class BotonPerfil extends StatelessWidget {
     final soloPicto = context.soloPictogramas;
     final nombre = usuario.nombre.trim().split(' ').first;
 
-    return Semantics(
+    final boton = Semantics(
       container: true,
       onTap: () => mostrarMenuPerfil(context),
       button: true,
@@ -73,6 +74,11 @@ class BotonPerfil extends StatelessWidget {
         ),
       ),
     );
+
+    if (soloPicto) {
+      return Tooltip(message: 'Mi espacio', child: boton);
+    }
+    return boton;
   }
 }
 
@@ -101,6 +107,7 @@ class _MenuPerfil extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    final soloPicto = context.soloPictogramas;
     final usuario = context.watch<AuthViewModel>().usuario;
     if (usuario == null) return const SizedBox.shrink();
     final esAlumno = usuario.tieneAgenda;
@@ -116,6 +123,7 @@ class _MenuPerfil extends StatelessWidget {
     final opciones = <_Opcion>[
       _Opcion(
         icono: Icons.face_retouching_natural,
+        pictograma: 'foto de perfil',
         texto: 'Mi avatar',
         color: const Color(0xFFFFE0B2),
         onTap: () => abrir(mostrarPerfil),
@@ -126,6 +134,8 @@ class _MenuPerfil extends StatelessWidget {
           icono: agenda.vistaSemanalHabilitada
               ? Icons.toggle_on
               : Icons.toggle_off_outlined,
+          pictograma: 'semana',
+          activa: agenda.vistaSemanalHabilitada,
           texto: 'Semana',
           color: agenda.vistaSemanalHabilitada
               ? const Color(0xFFB3E5FC)
@@ -137,6 +147,7 @@ class _MenuPerfil extends StatelessWidget {
       if (esAlumno)
         _Opcion(
           icono: Icons.accessibility_new_rounded,
+          pictograma: 'pulsador',
           texto: 'Pulsador',
           color: const Color(0xFFB2DFDB),
           onTap: () => abrir(
@@ -154,6 +165,7 @@ class _MenuPerfil extends StatelessWidget {
       if (!esAlumno || usuario.tienePermiso(PermisoUsuario.personalizarAgenda))
         _Opcion(
           icono: Icons.tune_rounded,
+          pictograma: 'preferir',
           texto: 'Preferencias',
           color: const Color(0xFFE1BEE7),
           onTap: () => abrir((c) {
@@ -182,12 +194,15 @@ class _MenuPerfil extends StatelessWidget {
         ),
       _Opcion(
         icono: Icons.badge_outlined,
+        pictograma: 'datos personales',
         texto: 'Mis datos',
         color: const Color(0xFFC8E6C9),
-        onTap: () => abrir(mostrarMisDatos),
+        onTap: () =>
+            abrir((c) => mostrarMisDatos(c, soloPictogramas: soloPicto)),
       ),
       _Opcion(
         icono: Icons.logout,
+        pictograma: 'salir',
         texto: 'Salir',
         color: const Color(0xFFFFCDD2),
         onTap: () => abrir(confirmarCerrarSesion),
@@ -210,7 +225,7 @@ class _MenuPerfil extends StatelessWidget {
                     fotoUrl: usuario.fotoUrl,
                     size: context.medida(84),
                   ),
-                  if (context.soloPictogramas)
+                  if (soloPicto)
                     const Spacer()
                   else ...[
                     const SizedBox(width: 16),
@@ -264,18 +279,24 @@ class _MenuPerfil extends StatelessWidget {
 class _Opcion {
   const _Opcion({
     required this.icono,
+    this.pictograma,
+    this.activa,
     required this.texto,
     required this.color,
     required this.onTap,
   });
 
   final IconData icono;
+  final String? pictograma;
+
+  /// Solo para opciones tipo interruptor (como «Semana»).
+  final bool? activa;
   final String texto;
   final Color color;
   final VoidCallback onTap;
 }
 
-/// Botón grande y cuadrado: dibujo arriba, palabra debajo.
+/// Botón grande y cuadrado: dibujo arriba, palabra debajo (o solo pictograma).
 class _BotonOpcion extends StatelessWidget {
   const _BotonOpcion({required this.opcion});
 
@@ -286,15 +307,88 @@ class _BotonOpcion extends StatelessWidget {
     final p = context.palette;
     final soloPicto = context.soloPictogramas;
     final lado = context.medida(150);
-    return Semantics(
+    final etiqueta = opcion.activa == null
+        ? opcion.texto
+        : '${opcion.texto}, ${opcion.activa! ? 'activada' : 'desactivada'}';
+
+    final usarPicto = soloPicto && opcion.pictograma != null;
+    final cuadro = lado * 0.78;
+    Widget visual = usarPicto
+        ? Container(
+            width: cuadro,
+            height: cuadro,
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: opcion.color,
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: PictogramaImagen(
+              consulta: opcion.pictograma,
+              size: lado * 0.62,
+              iconoReserva: opcion.icono,
+              decorativa: true,
+              opacidad: opcion.activa == false ? 0.5 : 1,
+            ),
+          )
+        : Container(
+            width: lado * (soloPicto ? 0.68 : 0.5),
+            height: lado * (soloPicto ? 0.68 : 0.5),
+            decoration: BoxDecoration(
+              color: opcion.color,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              opcion.icono,
+              size: lado * (soloPicto ? 0.38 : 0.28),
+              color: Colors.black87,
+            ),
+          );
+
+    if (soloPicto && opcion.activa != null) {
+      final insignia = lado * 0.22;
+      visual = Stack(
+        children: [
+          visual,
+          Positioned(
+            top: 2,
+            right: 2,
+            child: Container(
+              width: insignia,
+              height: insignia,
+              decoration: BoxDecoration(
+                color: opcion.activa! ? p.green : Colors.grey.shade700,
+                shape: BoxShape.circle,
+                border: Border.all(color: Colors.white, width: 2),
+              ),
+              child: Icon(
+                opcion.activa! ? Icons.check_rounded : Icons.close_rounded,
+                size: insignia * 0.68,
+                color: Colors.white,
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
+    final boton = Semantics(
       container: true,
       onTap: opcion.onTap,
       button: true,
-      label: opcion.texto,
+      toggled: opcion.activa,
+      label: etiqueta,
       excludeSemantics: true,
       child: Material(
         color: p.cardTint,
-        borderRadius: BorderRadius.circular(22),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(22),
+          side: soloPicto && opcion.activa != null
+              ? BorderSide(
+                  color: opcion.activa! ? p.green : p.divider,
+                  width: opcion.activa! ? 3.5 : 1.5,
+                )
+              : BorderSide.none,
+        ),
         child: InkWell(
           borderRadius: BorderRadius.circular(22),
           onTap: opcion.onTap,
@@ -309,19 +403,7 @@ class _BotonOpcion extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Container(
-                      width: lado * (soloPicto ? 0.68 : 0.5),
-                      height: lado * (soloPicto ? 0.68 : 0.5),
-                      decoration: BoxDecoration(
-                        color: opcion.color,
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        opcion.icono,
-                        size: lado * (soloPicto ? 0.38 : 0.28),
-                        color: Colors.black87,
-                      ),
-                    ),
+                    visual,
                     if (!soloPicto) ...[
                       const SizedBox(height: 10),
                       Text(
@@ -342,97 +424,230 @@ class _BotonOpcion extends StatelessWidget {
         ),
       ),
     );
+
+    if (soloPicto) {
+      return Tooltip(message: opcion.texto, child: boton);
+    }
+    return boton;
   }
 }
 
 /// "Mis datos": información básica del usuario, solo para ver.
-Future<void> mostrarMisDatos(BuildContext context) {
+Future<void> mostrarMisDatos(BuildContext context, {bool? soloPictogramas}) {
   final usuario = context.read<AuthViewModel>().usuario;
   if (usuario == null) return Future.value();
   final p = context.palette;
+  final soloPicto = soloPictogramas ?? context.soloPictogramas;
   final nac = usuario.fechaNacimiento;
 
-  final filas = <(IconData, String, String)>[
-    (Icons.person_outline, 'Me llamo', usuario.nombre),
-    (Icons.account_circle_outlined, 'Mi usuario', usuario.nombreUsuario),
+  final filas = <(IconData, String, String, String)>[
+    (Icons.person_outline, 'nombre', 'Me llamo', usuario.nombre),
+    (
+      Icons.account_circle_outlined,
+      'usuario',
+      'Mi usuario',
+      usuario.nombreUsuario,
+    ),
     if (nac != null)
       (
         Icons.cake_outlined,
+        'cumpleaños',
         'Mi cumpleaños',
         '${nac.day}/${nac.month}/${nac.year}',
       ),
     if ((usuario.telefonoContacto ?? '').isNotEmpty)
-      (Icons.phone_outlined, 'Teléfono de casa', usuario.telefonoContacto!),
+      (
+        Icons.phone_outlined,
+        'teléfono',
+        'Teléfono de casa',
+        usuario.telefonoContacto!,
+      ),
     if ((usuario.email ?? '').isNotEmpty)
-      (Icons.mail_outline, 'Correo', usuario.email!),
+      (Icons.mail_outline, 'correo', 'Correo', usuario.email!),
   ];
 
   return showDialog<void>(
     context: context,
-    builder: (ctx) => AlertDialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-      title: Row(
-        children: [
-          Icon(Icons.badge_outlined, color: p.primary, size: ctx.medida(36)),
-          const SizedBox(width: 10),
-          Text(
-            'Mis datos',
-            style: TextStyle(
-              fontSize: ctx.letra(Letra.destacado),
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-        ],
-      ),
-      content: SizedBox(
-        width: ctx.medida(520),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (final (icono, etiqueta, valor) in filas)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Row(
-                  children: [
-                    Icon(icono, color: p.primary, size: ctx.medida(30)),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            etiqueta,
-                            style: TextStyle(
-                              fontSize: ctx.letra(Letra.detalle),
-                              color: p.textSoft,
-                            ),
-                          ),
-                          Text(
-                            valor,
-                            style: TextStyle(
-                              fontSize: ctx.letra(Letra.normal),
-                              fontWeight: FontWeight.w800,
-                              color: p.textDark,
-                            ),
-                          ),
-                        ],
+    builder: (ctx) => SoloPictogramasScope(
+      activo: soloPicto,
+      child: soloPicto
+          ? AlertDialog(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(24),
+              ),
+              title: Row(
+                children: [
+                  Tooltip(
+                    message: 'Mis datos',
+                    child: Semantics(
+                      header: true,
+                      label: 'Mis datos',
+                      excludeSemantics: true,
+                      child: PictogramaImagen(
+                        consulta: 'datos personales',
+                        size: ctx.medida(48),
+                        iconoReserva: Icons.badge_outlined,
+                        decorativa: true,
                       ),
                     ),
+                  ),
+                  const Spacer(),
+                  IconButton(
+                    tooltip: 'Cerrar',
+                    iconSize: ctx.medida(32),
+                    onPressed: () => Navigator.of(ctx).pop(),
+                    icon: Icon(Icons.close, color: p.textSoft),
+                  ),
+                ],
+              ),
+              content: SizedBox(
+                width: ctx.medida(520),
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (final (icono, pictograma, etiqueta, valor) in filas)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          child: Tooltip(
+                            message: etiqueta,
+                            child: Semantics(
+                              container: true,
+                              label: '$etiqueta: $valor',
+                              excludeSemantics: true,
+                              child: Row(
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.all(6),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white,
+                                      borderRadius: BorderRadius.circular(14),
+                                      border: Border.all(
+                                        color: p.divider,
+                                        width: 1.5,
+                                      ),
+                                    ),
+                                    child: PictogramaImagen(
+                                      consulta: pictograma,
+                                      size: ctx.medida(52),
+                                      iconoReserva: icono,
+                                      decorativa: true,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 14),
+                                  Expanded(
+                                    child: Text(
+                                      valor,
+                                      style: TextStyle(
+                                        fontSize: ctx.letra(Letra.normal),
+                                        fontWeight: FontWeight.w800,
+                                        color: p.textDark,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              actions: [
+                Tooltip(
+                  message: 'Vale',
+                  child: Semantics(
+                    container: true,
+                    button: true,
+                    label: 'Vale',
+                    excludeSemantics: true,
+                    onTap: () => Navigator.of(ctx).pop(),
+                    child: FilledButton(
+                      onPressed: () => Navigator.of(ctx).pop(),
+                      style: FilledButton.styleFrom(
+                        minimumSize: Size(ctx.medida(96), ctx.medida(54)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      child: Icon(Icons.check_rounded, size: ctx.medida(32)),
+                    ),
+                  ),
+                ),
+              ],
+            )
+          : AlertDialog(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(24),
+              ),
+              title: Row(
+                children: [
+                  Icon(
+                    Icons.badge_outlined,
+                    color: p.primary,
+                    size: ctx.medida(36),
+                  ),
+                  const SizedBox(width: 10),
+                  Text(
+                    'Mis datos',
+                    style: TextStyle(
+                      fontSize: ctx.letra(Letra.destacado),
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ],
+              ),
+              content: SizedBox(
+                width: ctx.medida(520),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (final (icono, _, etiqueta, valor) in filas)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Row(
+                          children: [
+                            Icon(icono, color: p.primary, size: ctx.medida(30)),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    etiqueta,
+                                    style: TextStyle(
+                                      fontSize: ctx.letra(Letra.detalle),
+                                      color: p.textSoft,
+                                    ),
+                                  ),
+                                  Text(
+                                    valor,
+                                    style: TextStyle(
+                                      fontSize: ctx.letra(Letra.normal),
+                                      fontWeight: FontWeight.w800,
+                                      color: p.textDark,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                   ],
                 ),
               ),
-          ],
-        ),
-      ),
-      actions: [
-        FilledButton(
-          onPressed: () => Navigator.of(ctx).pop(),
-          child: Text(
-            'Vale',
-            style: TextStyle(fontSize: ctx.letra(Letra.normal)),
-          ),
-        ),
-      ],
+              actions: [
+                FilledButton(
+                  onPressed: () => Navigator.of(ctx).pop(),
+                  child: Text(
+                    'Vale',
+                    style: TextStyle(fontSize: ctx.letra(Letra.normal)),
+                  ),
+                ),
+              ],
+            ),
     ),
   );
 }

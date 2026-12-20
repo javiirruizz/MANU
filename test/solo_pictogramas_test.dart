@@ -606,6 +606,8 @@ void main() {
                     onLetra: (_) async => true,
                     onBotones: (_) async => true,
                     onColores: (_, _) async => true,
+                    barraVisible: true,
+                    onBarra: (_) async => true,
                   ),
                   child: const Text('Abrir'),
                 ),

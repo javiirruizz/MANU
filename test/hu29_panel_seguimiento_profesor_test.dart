@@ -126,8 +126,6 @@ void main() {
           find.textContaining('Días que no se ha sentido bien:'),
           findsOneWidget,
         );
-        expect(find.text('Preferencias'), findsOneWidget);
-        expect(find.text('Botones y pulsador'), findsOneWidget);
 
         final lunesInicial = repo.ultimoLunesConsultado!;
         await tester.tap(find.byTooltip('Semana anterior'));
@@ -179,8 +177,6 @@ void main() {
 
         expect(find.text('Panel de seguimiento'), findsNothing);
         expect(find.text('Completadas'), findsOneWidget);
-        expect(find.text('Preferencias'), findsNothing);
-        expect(find.text('Botones y pulsador'), findsNothing);
 
         await tester.pumpWidget(const SizedBox());
       },
