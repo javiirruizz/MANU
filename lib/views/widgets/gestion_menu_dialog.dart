@@ -155,11 +155,7 @@ class _GestionMenuDialogState extends State<GestionMenuDialog> {
         Expanded(
           child: TextField(
             controller: controller,
-            decoration: InputDecoration(
-              labelText: etiqueta,
-              border: const OutlineInputBorder(),
-              isDense: true,
-            ),
+            decoration: InputDecoration(labelText: etiqueta, isDense: true),
           ),
         ),
         const SizedBox(width: 10),

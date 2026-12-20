@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../core/tamanos.dart';
+import 'titulo_seccion.dart';
 
 import '../../core/app_colors.dart';
 import '../../data/notificacion_repository.dart';
@@ -260,7 +261,6 @@ class _EnviarNotificacionDialogState extends State<EnviarNotificacionDialog> {
                         labelText: esParaFamiliares
                             ? 'Alumno *'
                             : 'Alumno destinatario *',
-                        border: const OutlineInputBorder(),
                         prefixIcon: const Icon(Icons.person),
                       ),
                       items: _alumnos
@@ -305,13 +305,7 @@ class _EnviarNotificacionDialogState extends State<EnviarNotificacionDialog> {
                     const SizedBox(height: 14),
 
                     // 2. Mensajes rápidos adaptados al destino
-                    Text(
-                      'Mensajes rápidos:',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: context.letra(Letra.detalle),
-                      ),
-                    ),
+                    TituloSeccion('Mensajes rápidos'),
                     const SizedBox(height: 6),
                     Wrap(
                       spacing: 6,
@@ -342,7 +336,6 @@ class _EnviarNotificacionDialogState extends State<EnviarNotificacionDialog> {
                         hintText: esParaFamiliares
                             ? 'Ej. Mañana tenemos excursión, traer mochila y gorra'
                             : 'Ej. Recoge la mochila, nos vamos al patio',
-                        border: const OutlineInputBorder(),
                       ),
                     ),
 

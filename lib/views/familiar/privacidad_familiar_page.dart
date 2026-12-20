@@ -260,7 +260,7 @@ class _PrivacidadFamiliarPageState extends State<PrivacidadFamiliarPage> {
           ),
           const SizedBox(width: 12),
           Text(
-            'Alumno:',
+            'Alumno',
             style: TextStyle(
               fontSize: context.letra(Letra.detalle),
               fontWeight: FontWeight.w800,
@@ -524,7 +524,7 @@ class _PrivacidadFamiliarPageState extends State<PrivacidadFamiliarPage> {
 
     return Scaffold(
       backgroundColor: p.background,
-      appBar: AppBar(title: Text('Privacidad y permisos', style: null)),
+      appBar: AppBar(title: Text('Privacidad', style: null)),
       body: SafeArea(
         child: _cargando
             ? Center(child: CircularProgressIndicator(color: p.primary))

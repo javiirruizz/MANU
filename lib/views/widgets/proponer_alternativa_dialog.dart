@@ -121,11 +121,8 @@ class _ProponerAlternativaPageState extends State<ProponerAlternativaPage> {
       fontWeight: FontWeight.w800,
       color: p.textDark,
     );
-    InputDecoration decoracion(String pista) => InputDecoration(
-      hintText: pista,
-      counterText: '',
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
-    );
+    InputDecoration decoracion(String pista) =>
+        InputDecoration(hintText: pista, counterText: '');
     final planOriginal = inv.lugar.isEmpty
         ? inv.tareaNombre
         : '${inv.tareaNombre} · ${inv.lugar}';

@@ -112,7 +112,7 @@ void main() {
         await tester.pump();
         await tester.pump();
 
-        expect(find.text('Panel de seguimiento'), findsOneWidget);
+        expect(find.text('Seguimiento'), findsOneWidget);
         expect(find.text('Completadas'), findsOneWidget);
         expect(find.text('Pendientes'), findsOneWidget);
         expect(find.text('Realizado'), findsOneWidget);
@@ -175,7 +175,7 @@ void main() {
         await tester.pump();
         await tester.pump();
 
-        expect(find.text('Panel de seguimiento'), findsNothing);
+        expect(find.text('Seguimiento'), findsNothing);
         expect(find.text('Completadas'), findsOneWidget);
 
         await tester.pumpWidget(const SizedBox());

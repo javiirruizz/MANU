@@ -214,10 +214,10 @@ void main() {
         await tester.pump();
 
         // Sin alumno seleccionado el horario por defecto (09:00-10:00) está libre
-        expect(find.text('Horario escolar libre de solapamientos.'), findsOneWidget);
+        expect(find.text('Sin solapamientos'), findsOneWidget);
 
         // Seleccionar Alumno 1 (que ya tiene tarea de 09:00 a 10:00)
-        await tester.tap(find.text('Selecciona al Alumno *'));
+        await tester.tap(find.text('Alumno *'));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 250));
         await tester.tap(find.text('Alumno 1').last);

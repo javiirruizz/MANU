@@ -6,6 +6,7 @@ import '../../models/usuario.dart';
 import 'avatar_usuario.dart';
 import 'insignia_contador.dart';
 import 'perfil_dialog.dart';
+import 'titulo_seccion.dart';
 
 /// Piezas comunes de los paneles de inicio (profesorado y familias).
 
@@ -40,17 +41,9 @@ class ListaAccesos extends StatelessWidget {
       children: [
         for (final s in ordenadas) ...[
           if (s.key.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 20, 12, 8),
-              child: Text(
-                s.key.toUpperCase(),
-                style: TextStyle(
-                  fontSize: context.letra(Letra.detalle) * 0.8,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 0.8,
-                  color: p.textSoft,
-                ),
-              ),
+            TituloSeccion(
+              s.key,
+              margen: const EdgeInsets.fromLTRB(12, 20, 12, 8),
             ),
           Material(
             color: p.surface,

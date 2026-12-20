@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'widgets/formulario_tarea.dart';
 import '../core/tamanos.dart';
+import 'widgets/titulo_seccion.dart';
 
 import '../core/app_colors.dart';
 import '../data/clase_repository.dart';
@@ -291,7 +292,6 @@ class _AltaUsuarioPageState extends State<AltaUsuarioPage> {
                   decoration: const InputDecoration(
                     labelText: 'Clase',
                     prefixIcon: Icon(Icons.meeting_room_outlined),
-                    border: OutlineInputBorder(),
                   ),
                   items: [
                     const DropdownMenuItem(
@@ -442,7 +442,7 @@ class _AltaUsuarioPageState extends State<AltaUsuarioPage> {
 
     if (!vm.solicitante.tienePermiso(PermisoUsuario.gestionarUsuarios)) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Gestión de usuarios')),
+        appBar: AppBar(title: const Text('Usuarios')),
         body: Center(
           child: Padding(
             padding: EdgeInsets.all(24),
@@ -460,7 +460,7 @@ class _AltaUsuarioPageState extends State<AltaUsuarioPage> {
       length: 2,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Gestión de usuarios'),
+          title: const Text('Usuarios'),
           bottom: const TabBar(
             tabs: [
               Tab(
@@ -501,7 +501,6 @@ class _AltaUsuarioPageState extends State<AltaUsuarioPage> {
                           },
                         )
                       : null,
-                  border: const OutlineInputBorder(),
                 ),
               ),
               const SizedBox(height: 10),
@@ -665,7 +664,6 @@ class _AltaUsuarioPageState extends State<AltaUsuarioPage> {
                     controller: _nombreCtrl,
                     decoration: const InputDecoration(
                       labelText: 'Nombre completo *',
-                      border: OutlineInputBorder(),
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -674,16 +672,12 @@ class _AltaUsuarioPageState extends State<AltaUsuarioPage> {
                     autocorrect: false,
                     decoration: const InputDecoration(
                       labelText: 'Nombre de usuario *',
-                      border: OutlineInputBorder(),
                     ),
                   ),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<RolUsuario>(
                     initialValue: _rol,
-                    decoration: const InputDecoration(
-                      labelText: 'Perfil *',
-                      border: OutlineInputBorder(),
-                    ),
+                    decoration: const InputDecoration(labelText: 'Perfil *'),
                     items: [
                       for (final r in RolUsuario.values)
                         DropdownMenuItem(value: r, child: Text(_nombreRol(r))),
@@ -708,7 +702,6 @@ class _AltaUsuarioPageState extends State<AltaUsuarioPage> {
                     decoration: const InputDecoration(
                       labelText: 'Modo de inicio de sesión',
                       prefixIcon: Icon(Icons.login_outlined),
-                      border: OutlineInputBorder(),
                     ),
                     items: [
                       for (final m in ModoLogin.values)
@@ -754,13 +747,9 @@ class _AltaUsuarioPageState extends State<AltaUsuarioPage> {
                     Row(
                       children: [
                         Expanded(
-                          child: Text(
-                            'Secuencia temporal inicial:',
-                            style: TextStyle(
-                              fontSize: context.letra(Letra.detalle),
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.primary,
-                            ),
+                          child: TituloSeccion(
+                            'Pictogramas de entrada',
+                            margen: EdgeInsets.zero,
                           ),
                         ),
                         TextButton.icon(
@@ -805,7 +794,6 @@ class _AltaUsuarioPageState extends State<AltaUsuarioPage> {
                       decoration: const InputDecoration(
                         labelText: 'Clase asignada',
                         prefixIcon: Icon(Icons.school_outlined),
-                        border: OutlineInputBorder(),
                       ),
                       items: [
                         const DropdownMenuItem(
@@ -884,10 +872,7 @@ class _AltaUsuarioPageState extends State<AltaUsuarioPage> {
                   const SizedBox(height: 12),
                   TextField(
                     controller: _dniCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'DNI',
-                      border: OutlineInputBorder(),
-                    ),
+                    decoration: const InputDecoration(labelText: 'DNI'),
                   ),
                   const SizedBox(height: 12),
                   TextField(
@@ -895,7 +880,6 @@ class _AltaUsuarioPageState extends State<AltaUsuarioPage> {
                     keyboardType: TextInputType.phone,
                     decoration: const InputDecoration(
                       labelText: 'Teléfono de contacto',
-                      border: OutlineInputBorder(),
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -906,7 +890,6 @@ class _AltaUsuarioPageState extends State<AltaUsuarioPage> {
                     decoration: const InputDecoration(
                       labelText: 'Correo de recuperación',
                       helperMaxLines: 2,
-                      border: OutlineInputBorder(),
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -1083,7 +1066,6 @@ class _EditarUsuarioDialogState extends State<_EditarUsuarioDialog> {
                 controller: _nombreCtrl,
                 decoration: const InputDecoration(
                   labelText: 'Nombre completo *',
-                  border: OutlineInputBorder(),
                 ),
               ),
               const SizedBox(height: 12),
@@ -1092,16 +1074,12 @@ class _EditarUsuarioDialogState extends State<_EditarUsuarioDialog> {
                 enabled: false,
                 decoration: const InputDecoration(
                   labelText: 'Nombre de usuario',
-                  border: OutlineInputBorder(),
                 ),
               ),
               const SizedBox(height: 12),
               TextField(
                 controller: _dniCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'DNI',
-                  border: OutlineInputBorder(),
-                ),
+                decoration: const InputDecoration(labelText: 'DNI'),
               ),
               const SizedBox(height: 12),
               TextField(
@@ -1109,7 +1087,6 @@ class _EditarUsuarioDialogState extends State<_EditarUsuarioDialog> {
                 keyboardType: TextInputType.phone,
                 decoration: const InputDecoration(
                   labelText: 'Teléfono de contacto',
-                  border: OutlineInputBorder(),
                 ),
               ),
               const SizedBox(height: 12),
@@ -1150,7 +1127,6 @@ class _EditarUsuarioDialogState extends State<_EditarUsuarioDialog> {
                   decoration: const InputDecoration(
                     labelText: 'Clase asignada',
                     prefixIcon: Icon(Icons.school_outlined),
-                    border: OutlineInputBorder(),
                   ),
                   items: [
                     const DropdownMenuItem(

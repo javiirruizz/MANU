@@ -99,7 +99,6 @@ class _CambiarPasswordPageState extends State<CambiarPasswordPage> {
     labelStyle: TextStyle(fontSize: context.letra(Letra.normal)),
     prefixIcon: const Icon(Icons.lock_outline, size: 32),
     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-    border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
   );
 
   @override

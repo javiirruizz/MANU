@@ -15,7 +15,7 @@ class ProgresoFamiliarPage extends StatelessWidget {
     final p = context.palette;
     return Scaffold(
       backgroundColor: p.background,
-      appBar: AppBar(title: Text('Progreso / Historial', style: null)),
+      appBar: AppBar(title: Text('Progreso', style: null)),
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

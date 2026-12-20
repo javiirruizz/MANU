@@ -190,7 +190,7 @@ class _SupervisionOcioPageState extends State<SupervisionOcioPage> {
           Icon(Icons.child_care, color: p.primary, size: 30),
           const SizedBox(width: 10),
           Text(
-            'Alumno:',
+            'Alumno',
             style: TextStyle(
               fontSize: context.letra(Letra.detalle),
               fontWeight: FontWeight.w800,
@@ -646,7 +646,7 @@ class _SupervisionOcioPageState extends State<SupervisionOcioPage> {
 
     return Scaffold(
       backgroundColor: p.background,
-      appBar: AppBar(title: Text('Supervisión de Ocio', style: null)),
+      appBar: AppBar(title: Text('Tiempo libre', style: null)),
       body: SafeArea(
         child: _cargando
             ? Center(child: CircularProgressIndicator(color: p.primary))

@@ -99,7 +99,7 @@ class _ConsentimientosPageState extends State<ConsentimientosPage> {
     return Scaffold(
       backgroundColor: p.background,
       appBar: AppBar(
-        title: Text('Privacidad y consentimientos'),
+        title: Text('Privacidad'),
         actions: [
           TextButton.icon(
             onPressed: () => showDialog<void>(
@@ -186,7 +186,7 @@ class _ConsentimientosPageState extends State<ConsentimientosPage> {
             // Las 4 opciones a la vista en lugar de un desplegable: se ven
             // todas de un vistazo y el lector de pantalla las anuncia bien
             Text(
-              'Qué revocar:',
+              'Qué revocar',
               style: TextStyle(color: context.palette.textSoft),
             ),
             for (final t in TipoConsentimiento.values)

@@ -1034,7 +1034,6 @@ class _LoginPageState extends State<LoginPage> {
         horizontal: 16,
         vertical: compacto ? 14 : 22,
       ),
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
     );
   }
 }

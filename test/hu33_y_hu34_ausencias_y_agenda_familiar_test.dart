@@ -241,7 +241,7 @@ void main() {
         await tester.pump();
         await tester.pumpAndSettle();
 
-        expect(find.text('Agenda de:'), findsOneWidget);
+        expect(find.text('Agenda de'), findsOneWidget);
         expect(find.text('Añadir tarea en casa'), findsOneWidget);
 
         await tester.tap(find.text('Añadir tarea en casa'));

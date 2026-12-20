@@ -98,7 +98,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Progreso / Historial'), findsOneWidget);
+      expect(find.text('Progreso'), findsOneWidget);
       expect(find.textContaining('Solo lectura'), findsOneWidget);
       expect(find.text('Usuario Alumno 1'), findsOneWidget);
       expect(find.text('Usuario Alumno 2'), findsNothing);
@@ -110,7 +110,7 @@ void main() {
       expect(find.text('Usuario Alumno 1'), findsOneWidget);
       expect(find.text('Usuario Alumno 2'), findsNothing);
       // Dentro de su pestaña, sin la barra de título del profesor
-      expect(find.text('Panel de seguimiento'), findsNothing);
+      expect(find.text('Seguimiento'), findsNothing);
     });
 
     testWidgets('se ven las tareas escolares del día y su estado', (

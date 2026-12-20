@@ -80,7 +80,7 @@ class _BuzonFamiliarPageState extends State<BuzonFamiliarPage> {
 
     return Scaffold(
       backgroundColor: p.background,
-      appBar: AppBar(title: Text('Buzón de avisos', style: null)),
+      appBar: AppBar(title: Text('Avisos', style: null)),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(

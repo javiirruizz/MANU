@@ -62,7 +62,6 @@ class _PictogramaSelectorDialogState extends State<PictogramaSelectorDialog> {
                   decoration: const InputDecoration(
                     labelText: 'Buscar por descripción o etiqueta textual',
                     prefixIcon: Icon(Icons.search),
-                    border: OutlineInputBorder(),
                   ),
                   onChanged: _vm.buscar,
                 ),

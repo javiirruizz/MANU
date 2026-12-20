@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import '../../core/tamanos.dart';
+import 'titulo_seccion.dart';
 
 import '../../core/app_colors.dart';
 import '../../data/usuario_repository.dart';
@@ -441,7 +442,7 @@ class _GestionRolesDialogState extends State<GestionRolesDialog> {
                                     crossAxisAlignment: CrossAxisAlignment.end,
                                     children: [
                                       const Text(
-                                        'Rol de Usuario:',
+                                        'Rol',
                                         style: TextStyle(
                                           fontSize: 11,
                                           fontWeight: FontWeight.bold,
@@ -503,13 +504,9 @@ class _GestionRolesDialogState extends State<GestionRolesDialog> {
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Text(
-                                  'Permisos y control de acciones:',
-                                  style: TextStyle(
-                                    fontSize: context.letra(Letra.detalle),
-                                    fontWeight: FontWeight.bold,
-                                    color: AppColors.textDark,
-                                  ),
+                                TituloSeccion(
+                                  'Permisos',
+                                  margen: EdgeInsets.zero,
                                 ),
                                 TextButton.icon(
                                   style: TextButton.styleFrom(

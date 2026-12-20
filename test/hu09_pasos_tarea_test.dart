@@ -175,7 +175,7 @@ void main() {
           'Lectura guiada',
         );
 
-        await tester.tap(find.text('Selecciona al Alumno *'));
+        await tester.tap(find.text('Alumno *'));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Usuario Alumno 1').last);
         await tester.pumpAndSettle();

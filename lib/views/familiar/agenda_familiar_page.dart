@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../widgets/formulario_tarea.dart';
 import '../../core/tamanos.dart';
+import '../widgets/titulo_seccion.dart';
 
 import '../../core/app_theme.dart';
 import '../../data/tarea_repository.dart';
@@ -91,7 +92,6 @@ class _AgendaFamiliarPageState extends State<AgendaFamiliarPage> {
           horizontal: 16,
           vertical: 18,
         ),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
       );
 
   Future<void> _abrirFormularioTarea({
@@ -172,14 +172,7 @@ class _AgendaFamiliarPageState extends State<AgendaFamiliarPage> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     if (!esEdicion) ...[
-                      Text(
-                        'Sugerencias rápidas:',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w800,
-                          fontSize: context.letra(Letra.detalle),
-                          color: p.textDark,
-                        ),
-                      ),
+                      TituloSeccion('Sugerencias'),
                       const SizedBox(height: 8),
                       Wrap(
                         spacing: 8,
@@ -222,14 +215,7 @@ class _AgendaFamiliarPageState extends State<AgendaFamiliarPage> {
                       decoration: _deco(p, 'Indicaciones'),
                     ),
                     const SizedBox(height: 16),
-                    Text(
-                      'Horario:',
-                      style: TextStyle(
-                        fontSize: context.letra(Letra.detalle),
-                        fontWeight: FontWeight.w800,
-                        color: p.textDark,
-                      ),
-                    ),
+                    TituloSeccion('Horario'),
                     const SizedBox(height: 8),
                     BotonesHora(
                       inicio: horaInicio,
@@ -419,7 +405,7 @@ class _AgendaFamiliarPageState extends State<AgendaFamiliarPage> {
               Icon(Icons.child_care, color: p.primary, size: 30),
               const SizedBox(width: 10),
               Text(
-                'Agenda de:',
+                'Agenda de',
                 style: TextStyle(
                   fontSize: context.letra(Letra.detalle),
                   fontWeight: FontWeight.w800,

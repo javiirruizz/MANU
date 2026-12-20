@@ -167,12 +167,7 @@ class CampoNombreConDibujo extends StatelessWidget {
                 enabled: enabled,
                 textCapitalization: TextCapitalization.sentences,
                 style: TextStyle(fontSize: context.letra(Letra.normal)),
-                decoration: InputDecoration(
-                  hintText: hint,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                ),
+                decoration: InputDecoration(hintText: hint),
                 onSubmitted: (_) => onSubmitted?.call(),
               ),
             ],
@@ -209,11 +204,7 @@ class CampoLugar extends StatelessWidget {
           maxLength: InvitacionPlan.maxTexto,
           textCapitalization: TextCapitalization.sentences,
           style: TextStyle(fontSize: context.letra(Letra.normal)),
-          decoration: InputDecoration(
-            hintText: hint,
-            counterText: '',
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
-          ),
+          decoration: InputDecoration(hintText: hint, counterText: ''),
         ),
       ],
     );

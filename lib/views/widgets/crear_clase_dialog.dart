@@ -221,9 +221,6 @@ class _CrearClaseDialogState extends State<CrearClaseDialog> {
                           labelText: 'Nombre de la clase *',
                           hintText: 'Ej. 1º Primaria A, Aula Arcoíris...',
                           prefixIcon: const Icon(Icons.meeting_room_outlined),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(8),
-                          ),
                           filled: true,
                         ),
                         validator: (v) {
@@ -242,9 +239,6 @@ class _CrearClaseDialogState extends State<CrearClaseDialog> {
                           hintText:
                               'Ej. Grupo de mañana, tutoría de primaria...',
                           prefixIcon: const Icon(Icons.description_outlined),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(8),
-                          ),
                           filled: true,
                         ),
                       ),

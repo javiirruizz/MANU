@@ -138,7 +138,7 @@ void main() {
         ),
       );
       await tester.pump();
-      expect(find.text('Buzón de avisos'), findsOneWidget);
+      expect(find.text('Avisos'), findsOneWidget);
       expect(find.text('No tienes avisos en tu buzón.'), findsOneWidget);
 
       servicio.fallarFamiliar = true;

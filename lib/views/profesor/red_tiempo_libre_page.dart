@@ -66,7 +66,7 @@ class _RedTiempoLibrePageState extends State<RedTiempoLibrePage> {
 
     return Scaffold(
       backgroundColor: p.background,
-      appBar: AppBar(title: Text('Red Mi tiempo libre', style: null)),
+      appBar: AppBar(title: Text('Mi tiempo libre', style: null)),
       body: StreamBuilder<List<Usuario>>(
         stream: _usuarios,
         builder: (context, snap) {

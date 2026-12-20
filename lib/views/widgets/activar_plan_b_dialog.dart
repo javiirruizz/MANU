@@ -125,12 +125,7 @@ class _ActivarPlanBDialogState extends State<_ActivarPlanBDialog> {
                 controller: _otroCtrl,
                 onChanged: (_) => setState(() {}),
                 style: TextStyle(fontSize: context.letra(Letra.detalle)),
-                decoration: InputDecoration(
-                  labelText: 'Otro motivo',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                ),
+                decoration: InputDecoration(labelText: 'Otro motivo'),
               ),
             ],
           ),

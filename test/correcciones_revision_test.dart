@@ -395,7 +395,7 @@ void main() {
           find.widgetWithText(TextFormField, 'Nombre de la tarea *'),
           'Actividad importante',
         );
-        await tester.tap(find.text('Selecciona al Alumno *'));
+        await tester.tap(find.text('Alumno *'));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Lola').last);
         await tester.pumpAndSettle();

@@ -83,7 +83,7 @@ class _EncargadoListaPageState extends State<EncargadoListaPage> {
     final p = context.palette;
     return Scaffold(
       backgroundColor: p.background,
-      appBar: AppBar(title: Text('Quién sabe pasar lista', style: null)),
+      appBar: AppBar(title: Text('Pasar lista', style: null)),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(

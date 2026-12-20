@@ -19,6 +19,7 @@ import '../../models/plan_b.dart';
 import '../../models/tarea_predefinida.dart';
 import '../../data/menu_mensual_pdf.dart';
 import '../widgets/formulario_tarea.dart';
+import '../widgets/titulo_seccion.dart';
 
 enum TipoAsignacion { individual, grupal, clase, recurrente }
 
@@ -531,7 +532,6 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
       horizontal: 16,
       vertical: compacto ? 12 : 18,
     ),
-    border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
   );
 
   ButtonStyle get _estiloSecundario => OutlinedButton.styleFrom(
@@ -551,7 +551,7 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
     return Scaffold(
       backgroundColor: p.background,
       appBar: AppBar(
-        title: Text('Planificador y Asignación de Tareas', style: null),
+        title: Text('Planificar tareas', style: null),
         actions: [
           IconButton(
             icon: Icon(Icons.print_outlined, color: p.primary, size: 28),
@@ -652,7 +652,7 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Jornada Escolar',
+            'Jornada escolar',
             style: TextStyle(
               fontSize: context.letra(Letra.normal),
               fontWeight: FontWeight.w800,
@@ -689,9 +689,6 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: 12,
                       vertical: 14,
-                    ),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16),
                     ),
                   ),
                   onChanged: (val) {
@@ -1051,7 +1048,7 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
                                       ),
                                     ] else
                                       Text(
-                                        'Alumnos: ${tarea.alumnoIds.length} asignados | Aula: ${tarea.aulaId.isEmpty ? 'Sin aula' : tarea.aulaId}',
+                                        '${tarea.alumnoIds.length} alumnos${tarea.aulaId.isEmpty ? '' : ' · ${tarea.aulaId}'}',
                                         style: TextStyle(
                                           color: p.textSoft,
                                           fontSize: context.letra(
@@ -1160,17 +1157,7 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
     final requiereAutorizacion =
         _esModalidadColectiva() && _esFueraHorarioEscolarSeleccionado();
 
-    Widget etiqueta(String texto) => Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Text(
-        texto,
-        style: TextStyle(
-          fontSize: context.letra(Letra.detalle),
-          fontWeight: FontWeight.w800,
-          color: p.textDark,
-        ),
-      ),
-    );
+    Widget etiqueta(String texto) => TituloSeccion(texto);
 
     return Container(
       decoration: BoxDecoration(
@@ -1188,7 +1175,7 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    esEdicion ? 'Editar Tarea' : 'Planificar Nueva Tarea',
+                    esEdicion ? 'Editar tarea' : 'Nueva tarea',
                     style: TextStyle(
                       fontSize: context.letra(Letra.normal),
                       fontWeight: FontWeight.w800,
@@ -1210,14 +1197,13 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
               ),
               if (!esEdicion) ...[
                 const SizedBox(height: 16),
-                etiqueta('Tareas del centro:'),
+                etiqueta('Tareas del centro'),
                 Wrap(
                   spacing: 10,
                   runSpacing: 10,
                   children: [
                     for (final t in TareaPredefinida.todas)
                       ActionChip(
-                        avatar: Icon(Icons.auto_awesome, color: p.primary),
                         label: Text(
                           t.nombre,
                           style: TextStyle(
@@ -1231,7 +1217,7 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
                 ),
               ],
               const SizedBox(height: 16),
-              etiqueta('Modalidad de Asignación:'),
+              etiqueta('Asignación'),
               SegmentedButton<TipoAsignacion>(
                 style: SegmentedButton.styleFrom(
                   // Oscurecido lo justo para que el texto blanco se lea (AA)
@@ -1276,7 +1262,7 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
               _buildSelectorAlumnos(),
               const SizedBox(height: 16),
               if (_tipoAsignacion == TipoAsignacion.recurrente) ...[
-                etiqueta('Frecuencia de repetición:'),
+                etiqueta('Repetir'),
                 DropdownButtonFormField<FrecuenciaRecurrencia>(
                   initialValue: _frecuencia,
                   style: TextStyle(
@@ -1350,7 +1336,7 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
                 controller: _descCtrl,
                 maxLines: 2,
                 style: TextStyle(fontSize: context.letra(Letra.detalle)),
-                decoration: _deco(p, 'Descripción / Instrucciones'),
+                decoration: _deco(p, 'Instrucciones'),
               ),
               const SizedBox(height: 12),
               TextFormField(
@@ -1358,7 +1344,7 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
                 style: TextStyle(fontSize: context.letra(Letra.detalle)),
                 decoration: _deco(
                   p,
-                  'Aula / Espacio escolar',
+                  'Lugar',
                   hint: 'Ej. Aula TEA, Gimnasio, Aula 3',
                   icono: Icons.room_outlined,
                 ),
@@ -1383,7 +1369,7 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
               const SizedBox(height: 20),
 
               // ---- PLAN B PREVENTIVO (HU 25) ----
-              etiqueta('Plan B:'),
+              etiqueta('Plan B'),
               TextFormField(
                 controller: _planBNombreCtrl,
                 style: TextStyle(fontSize: context.letra(Letra.detalle)),
@@ -1408,7 +1394,7 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
               const SizedBox(height: 20),
 
               // ---- SECCIÓN MULTIMEDIA (HU 08.2) ----
-              etiqueta('Recursos multimedia:'),
+              etiqueta('Recursos'),
               TextFormField(
                 controller: _enlaceWebCtrl,
                 style: TextStyle(fontSize: context.letra(Letra.detalle)),
@@ -1428,7 +1414,7 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
                       const LinearProgressIndicator(),
                       const SizedBox(height: 6),
                       Text(
-                        'Subiendo archivo a Firebase...',
+                        'Subiendo...',
                         style: TextStyle(
                           fontSize: context.letra(Letra.detalle),
                           color: p.textSoft,
@@ -1540,7 +1526,7 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
               const SizedBox(height: 20),
 
               // ---- HORARIO ESCOLAR ----
-              etiqueta('Horario Escolar:'),
+              etiqueta('Horario'),
               BotonesHora(
                 inicio: _horaInicio,
                 fin: _horaFinal,
@@ -1610,7 +1596,7 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
-                          'Horario escolar libre de solapamientos.',
+                          'Sin solapamientos',
                           style: TextStyle(
                             color: p.greenDark,
                             fontSize: context.letra(Letra.detalle),
@@ -1653,7 +1639,7 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              'Al ser una actividad grupal fuera del horario escolar (L-V 08:30-14:00), los alumnos quedarán pendientes y no se añadirán hasta que su familiar pulse "Autorizar" en su buzón de avisos.',
+                              'Es fuera del horario escolar: cada alumno se añade cuando su familia lo autoriza.',
                               style: TextStyle(
                                 fontSize: context.letra(Letra.detalle),
                                 color: p.textDark,
@@ -1708,14 +1694,7 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Pasos:',
-          style: TextStyle(
-            fontSize: context.letra(Letra.detalle),
-            fontWeight: FontWeight.w800,
-            color: p.textDark,
-          ),
-        ),
+        TituloSeccion('Pasos'),
         const SizedBox(height: 8),
         Row(
           children: [
@@ -1866,7 +1845,7 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
           fontSize: context.letra(Letra.detalle),
           color: p.textDark,
         ),
-        decoration: _deco(p, 'Selecciona al Alumno *'),
+        decoration: _deco(p, 'Alumno *'),
         items: _alumnosElegibles
             .map((a) => DropdownMenuItem(value: a.id, child: Text(a.nombre)))
             .toList(),
@@ -1908,7 +1887,7 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
               fontSize: context.letra(Letra.detalle),
               color: p.textDark,
             ),
-            decoration: _deco(p, 'Selecciona la Clase *'),
+            decoration: _deco(p, 'Clase *'),
             items: _clases
                 .map(
                   (c) => DropdownMenuItem(value: c.id, child: Text(c.nombre)),
@@ -1937,14 +1916,7 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Seleccionar Alumnos del Grupo:',
-          style: TextStyle(
-            fontSize: context.letra(Letra.detalle),
-            fontWeight: FontWeight.w800,
-            color: p.textDark,
-          ),
-        ),
+        TituloSeccion('Alumnos del grupo'),
         const SizedBox(height: 8),
         Wrap(
           spacing: 10,
@@ -2561,7 +2533,6 @@ class _EditarPasoDialogState extends State<_EditarPasoDialog> {
           labelText: 'Descripción del paso',
           filled: true,
           fillColor: p.background,
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
         ),
         onSubmitted: (_) => _guardar(),
       ),

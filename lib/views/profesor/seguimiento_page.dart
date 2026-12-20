@@ -214,7 +214,7 @@ class _SeguimientoPageState extends State<SeguimientoPage> {
 
     if (widget.incrustado) return contenido;
     return Scaffold(
-      appBar: AppBar(title: Text('Panel de seguimiento', style: null)),
+      appBar: AppBar(title: Text('Seguimiento', style: null)),
       body: SafeArea(child: contenido),
     );
   }

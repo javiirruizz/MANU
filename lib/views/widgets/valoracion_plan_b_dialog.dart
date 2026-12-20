@@ -218,9 +218,6 @@ class _ValoracionPlanBDialogState extends State<_ValoracionPlanBDialog> {
                   labelText: '¿Cómo se adaptó al cambio?',
                   hintText:
                       'Ej. Al principio le costó, pero con el pictograma lo entendió',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
                 ),
               ),
             ],

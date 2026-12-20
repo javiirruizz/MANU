@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../widgets/formulario_tarea.dart';
 import '../../core/tamanos.dart';
+import '../widgets/titulo_seccion.dart';
 
 import '../../core/app_colors.dart';
 import '../../data/clase_repository.dart';
@@ -304,7 +305,7 @@ class _IncidenciasPageState extends State<IncidenciasPage> {
     final user = context.watch<AuthViewModel>().usuario;
     if (user == null || !user.tienePermiso(PermisoUsuario.gestionarPlanesB)) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Incidencias y Planes B')),
+        appBar: AppBar(title: const Text('Incidencias')),
         body: const Center(
           child: Text(
             'Acceso denegado: no tienes permiso para gestionar Planes B.',
@@ -317,7 +318,7 @@ class _IncidenciasPageState extends State<IncidenciasPage> {
       length: 2,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Incidencias logísticas y Planes B'),
+          title: const Text('Incidencias'),
           bottom: const TabBar(
             tabs: [
               Tab(
@@ -350,13 +351,7 @@ class _IncidenciasPageState extends State<IncidenciasPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Text(
-                    'Plantillas rápidas del centro:',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.primary,
-                    ),
-                  ),
+                  TituloSeccion('Plantillas'),
                   const SizedBox(height: 8),
                   Wrap(
                     spacing: 8,
@@ -381,7 +376,6 @@ class _IncidenciasPageState extends State<IncidenciasPage> {
                     decoration: const InputDecoration(
                       labelText: 'Título de la incidencia *',
                       hintText: 'Ej. Lluvia en el patio',
-                      border: OutlineInputBorder(),
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -390,7 +384,6 @@ class _IncidenciasPageState extends State<IncidenciasPage> {
                     decoration: const InputDecoration(
                       labelText: 'Explicación tranquilizadora para el alumno *',
                       hintText: 'Ej. Hoy llueve y no podemos salir al patio',
-                      border: OutlineInputBorder(),
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -443,7 +436,6 @@ class _IncidenciasPageState extends State<IncidenciasPage> {
                     decoration: const InputDecoration(
                       labelText: 'Ámbito afectado *',
                       prefixIcon: Icon(Icons.apartment_outlined),
-                      border: OutlineInputBorder(),
                     ),
                     items: [
                       for (final a in AmbitoIncidencia.values)
@@ -461,7 +453,6 @@ class _IncidenciasPageState extends State<IncidenciasPage> {
                       decoration: const InputDecoration(
                         labelText: 'Clase afectada *',
                         prefixIcon: Icon(Icons.school_outlined),
-                        border: OutlineInputBorder(),
                       ),
                       items: [
                         for (final c in _clases)
@@ -517,7 +508,6 @@ class _IncidenciasPageState extends State<IncidenciasPage> {
                             labelText: 'Nombre de la actividad alternativa *',
                             filled: true,
                             fillColor: Colors.white,
-                            border: OutlineInputBorder(),
                           ),
                         ),
                         const SizedBox(height: 10),
@@ -527,7 +517,6 @@ class _IncidenciasPageState extends State<IncidenciasPage> {
                             labelText: 'Instrucciones breves',
                             filled: true,
                             fillColor: Colors.white,
-                            border: OutlineInputBorder(),
                           ),
                         ),
                         const SizedBox(height: 10),
@@ -540,7 +529,6 @@ class _IncidenciasPageState extends State<IncidenciasPage> {
                                   labelText: 'Paso 1',
                                   filled: true,
                                   fillColor: Colors.white,
-                                  border: OutlineInputBorder(),
                                 ),
                               ),
                             ),
@@ -552,7 +540,6 @@ class _IncidenciasPageState extends State<IncidenciasPage> {
                                   labelText: 'Paso 2',
                                   filled: true,
                                   fillColor: Colors.white,
-                                  border: OutlineInputBorder(),
                                 ),
                               ),
                             ),
