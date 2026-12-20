@@ -115,8 +115,7 @@ void main() {
 
         expect(
           find.text(
-            'Vista de solo lectura: puedes consultar la red de amigos aprobados '
-            'y sus experiencias de ocio sin alterar la agenda del alumno.',
+            'Solo para mirar: aquí no se cambia nada de su agenda.',
           ),
           findsOneWidget,
         );

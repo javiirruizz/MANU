@@ -164,8 +164,7 @@ class _SupervisionOcioPageState extends State<SupervisionOcioPage> {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              'Vista de solo lectura: puedes consultar la red de amigos aprobados '
-              'y sus experiencias de ocio sin alterar la agenda del alumno.',
+              'Solo para mirar: aquí no se cambia nada de su agenda.',
               style: TextStyle(
                 fontSize: context.letra(Letra.detalle),
                 fontWeight: FontWeight.w700,
@@ -270,7 +269,7 @@ class _SupervisionOcioPageState extends State<SupervisionOcioPage> {
                       ),
                     ),
                     Text(
-                      'Compañeros autorizados en su círculo de confianza',
+                      'Sus amigos en Mi tiempo libre',
                       style: TextStyle(
                         fontSize: context.letra(Letra.detalle),
                         color: p.textSoft,
@@ -374,25 +373,6 @@ class _SupervisionOcioPageState extends State<SupervisionOcioPage> {
                                       color: p.textSoft,
                                     ),
                                   ),
-                                const SizedBox(height: 4),
-                                Row(
-                                  children: [
-                                    Icon(
-                                      Icons.verified_outlined,
-                                      size: 15,
-                                      color: p.greenDark,
-                                    ),
-                                    const SizedBox(width: 4),
-                                    Text(
-                                      'Amigo aprobado',
-                                      style: TextStyle(
-                                        fontSize: context.letra(Letra.detalle),
-                                        fontWeight: FontWeight.w700,
-                                        color: p.greenDark,
-                                      ),
-                                    ),
-                                  ],
-                                ),
                               ],
                             ),
                           ),
