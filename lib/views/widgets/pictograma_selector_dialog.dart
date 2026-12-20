@@ -74,7 +74,8 @@ class _PictogramaSelectorDialogState extends State<PictogramaSelectorDialog> {
                       child: TextField(
                         controller: _etiquetaCtrl,
                         decoration: const InputDecoration(
-                          labelText: 'Etiqueta (ej. Excursión)',
+                          labelText: 'Etiqueta',
+                          hintText: 'Ej. Excursión',
                           isDense: true,
                         ),
                       ),
@@ -84,7 +85,8 @@ class _PictogramaSelectorDialogState extends State<PictogramaSelectorDialog> {
                       child: TextField(
                         controller: _archivoCtrl,
                         decoration: const InputDecoration(
-                          labelText: 'Archivo (ej. icono.png)',
+                          labelText: 'Archivo',
+                          hintText: 'Ej. icono.png',
                           isDense: true,
                         ),
                       ),

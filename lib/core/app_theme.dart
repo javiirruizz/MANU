@@ -503,6 +503,11 @@ class AppTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: palette.surface,
+        // Los ejemplos ("Ej. ...") en gris clarito, que no parezcan ya escritos
+        hintStyle: TextStyle(
+          color: Color.lerp(palette.textSoft, palette.surface, 0.45),
+          fontWeight: FontWeight.w400,
+        ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
           borderSide: BorderSide(color: palette.divider),

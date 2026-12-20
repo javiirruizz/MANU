@@ -1159,45 +1159,52 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
 
     Widget etiqueta(String texto) => TituloSeccion(texto);
 
-    return Container(
+    // Como los ajustes del móvil: cada grupo en su bloque blanco con el
+    // título encima
+    Widget bloque(List<Widget> hijos) => Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: p.surface,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(18),
       ),
-      padding: const EdgeInsets.all(20),
-      child: Form(
-        key: _formKey,
-        child: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    esEdicion ? 'Editar tarea' : 'Nueva tarea',
-                    style: TextStyle(
-                      fontSize: context.letra(Letra.normal),
-                      fontWeight: FontWeight.w800,
-                      color: p.textDark,
-                    ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: hijos,
+      ),
+    );
+
+    return Form(
+      key: _formKey,
+      child: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  esEdicion ? 'Editar tarea' : 'Nueva tarea',
+                  style: TextStyle(
+                    fontSize: context.letra(Letra.normal),
+                    fontWeight: FontWeight.w800,
+                    color: p.textDark,
                   ),
-                  if (esEdicion)
-                    TextButton.icon(
-                      icon: const Icon(Icons.cancel_outlined, size: 22),
-                      label: Text(
-                        'Cancelar edición',
-                        style: TextStyle(
-                          fontSize: context.letra(Letra.detalle),
-                        ),
-                      ),
-                      onPressed: _limpiarFormulario,
+                ),
+                if (esEdicion)
+                  TextButton.icon(
+                    icon: const Icon(Icons.cancel_outlined, size: 22),
+                    label: Text(
+                      'Cancelar edición',
+                      style: TextStyle(fontSize: context.letra(Letra.detalle)),
                     ),
-                ],
-              ),
-              if (!esEdicion) ...[
-                const SizedBox(height: 16),
-                etiqueta('Tareas del centro'),
+                    onPressed: _limpiarFormulario,
+                  ),
+              ],
+            ),
+            if (!esEdicion) ...[
+              etiqueta('Tareas del centro'),
+              bloque([
                 Wrap(
                   spacing: 10,
                   runSpacing: 10,
@@ -1215,9 +1222,10 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
                       ),
                   ],
                 ),
-              ],
-              const SizedBox(height: 16),
-              etiqueta('Asignación'),
+              ]),
+            ],
+            etiqueta('Asignación'),
+            bloque([
               SegmentedButton<TipoAsignacion>(
                 style: SegmentedButton.styleFrom(
                   // Oscurecido lo justo para que el texto blanco se lea (AA)
@@ -1260,9 +1268,12 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
               ),
               const SizedBox(height: 16),
               _buildSelectorAlumnos(),
-              const SizedBox(height: 16),
               if (_tipoAsignacion == TipoAsignacion.recurrente) ...[
-                etiqueta('Repetir'),
+                const SizedBox(height: 16),
+                TituloSeccion(
+                  'Repetir',
+                  margen: const EdgeInsets.only(bottom: 8),
+                ),
                 DropdownButtonFormField<FrecuenciaRecurrencia>(
                   initialValue: _frecuencia,
                   style: TextStyle(
@@ -1317,8 +1328,10 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
                     ],
                   ),
                 ],
-                const SizedBox(height: 16),
               ],
+            ]),
+            etiqueta('Tarea'),
+            bloque([
               TextFormField(
                 controller: _nombreCtrl,
                 style: TextStyle(fontSize: context.letra(Letra.detalle)),
@@ -1366,10 +1379,9 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
                   ),
                 ),
               ),
-              const SizedBox(height: 20),
-
-              // ---- PLAN B PREVENTIVO (HU 25) ----
-              etiqueta('Plan B'),
+            ]),
+            etiqueta('Plan B'),
+            bloque([
               TextFormField(
                 controller: _planBNombreCtrl,
                 style: TextStyle(fontSize: context.letra(Letra.detalle)),
@@ -1391,10 +1403,9 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
                   hint: 'El dibujo se busca solo a partir del nombre',
                 ),
               ),
-              const SizedBox(height: 20),
-
-              // ---- SECCIÓN MULTIMEDIA (HU 08.2) ----
-              etiqueta('Recursos'),
+            ]),
+            etiqueta('Recursos'),
+            bloque([
               TextFormField(
                 controller: _enlaceWebCtrl,
                 style: TextStyle(fontSize: context.letra(Letra.detalle)),
@@ -1519,14 +1530,11 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
                     ),
                   ],
                 ),
-              const SizedBox(height: 20),
-
-              // ---- LISTA DE VERIFICACIÓN / PASOS (HU 09) ----
-              _buildSeccionPasos(),
-              const SizedBox(height: 20),
-
-              // ---- HORARIO ESCOLAR ----
-              etiqueta('Horario'),
+            ]),
+            etiqueta('Pasos'),
+            bloque([_buildSeccionPasos()]),
+            etiqueta('Horario'),
+            bloque([
               BotonesHora(
                 inicio: _horaInicio,
                 fin: _horaFinal,
@@ -1652,38 +1660,38 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
                   ),
                 ),
               ],
-              const SizedBox(height: 20),
-              SizedBox(
-                width: double.infinity,
-                height: 60,
-                // Solo texto, sin icono
-                child: ElevatedButton(
-                  child: Text(
-                    _guardando
-                        ? 'Guardando...'
-                        : (esEdicion ? 'Guardar Cambios' : 'Asignar Tarea'),
-                  ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: hayConflicto || widget.subiendoMultimedia
-                        ? Colors.grey
-                        : p.primary,
-                    foregroundColor: Colors.white,
-                    textStyle: TextStyle(
-                      fontSize: context.letra(Letra.normal),
-                      fontWeight: FontWeight.w800,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(18),
-                    ),
-                  ),
-                  onPressed:
-                      hayConflicto || _guardando || widget.subiendoMultimedia
-                      ? null
-                      : _ejecutarGuardado,
+            ]),
+            const SizedBox(height: 20),
+            SizedBox(
+              width: double.infinity,
+              height: 60,
+              // Solo texto, sin icono
+              child: ElevatedButton(
+                child: Text(
+                  _guardando
+                      ? 'Guardando...'
+                      : (esEdicion ? 'Guardar Cambios' : 'Asignar Tarea'),
                 ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: hayConflicto || widget.subiendoMultimedia
+                      ? Colors.grey
+                      : p.primary,
+                  foregroundColor: Colors.white,
+                  textStyle: TextStyle(
+                    fontSize: context.letra(Letra.normal),
+                    fontWeight: FontWeight.w800,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                ),
+                onPressed:
+                    hayConflicto || _guardando || widget.subiendoMultimedia
+                    ? null
+                    : _ejecutarGuardado,
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -1694,8 +1702,6 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        TituloSeccion('Pasos'),
-        const SizedBox(height: 8),
         Row(
           children: [
             Expanded(
