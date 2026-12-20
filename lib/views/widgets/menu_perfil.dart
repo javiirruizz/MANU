@@ -9,6 +9,7 @@ import '../../viewmodels/auth_view_model.dart';
 import 'avatar_usuario.dart';
 import 'confirmar_salida.dart';
 import 'perfil_dialog.dart';
+import 'pictograma_imagen.dart';
 import 'ajustes_motricidad_dialog.dart';
 import 'preferencias_dialog.dart';
 import '../../viewmodels/motricidad_view_model.dart';
@@ -116,6 +117,7 @@ class _MenuPerfil extends StatelessWidget {
     final opciones = <_Opcion>[
       _Opcion(
         icono: Icons.face_retouching_natural,
+        pictograma: 'foto de perfil',
         texto: 'Mi avatar',
         color: const Color(0xFFFFE0B2),
         onTap: () => abrir(mostrarPerfil),
@@ -126,6 +128,8 @@ class _MenuPerfil extends StatelessWidget {
           icono: agenda.vistaSemanalHabilitada
               ? Icons.toggle_on
               : Icons.toggle_off_outlined,
+          pictograma: 'semana',
+          activa: agenda.vistaSemanalHabilitada,
           texto: 'Semana',
           color: agenda.vistaSemanalHabilitada
               ? const Color(0xFFB3E5FC)
@@ -137,6 +141,7 @@ class _MenuPerfil extends StatelessWidget {
       if (esAlumno)
         _Opcion(
           icono: Icons.accessibility_new_rounded,
+          pictograma: 'pulsador',
           texto: 'Pulsador',
           color: const Color(0xFFB2DFDB),
           onTap: () => abrir(
@@ -154,6 +159,7 @@ class _MenuPerfil extends StatelessWidget {
       if (!esAlumno || usuario.tienePermiso(PermisoUsuario.personalizarAgenda))
         _Opcion(
           icono: Icons.tune_rounded,
+          pictograma: 'preferir',
           texto: 'Preferencias',
           color: const Color(0xFFE1BEE7),
           onTap: () => abrir((c) {
@@ -182,12 +188,14 @@ class _MenuPerfil extends StatelessWidget {
         ),
       _Opcion(
         icono: Icons.badge_outlined,
+        pictograma: 'datos personales',
         texto: 'Mis datos',
         color: const Color(0xFFC8E6C9),
         onTap: () => abrir(mostrarMisDatos),
       ),
       _Opcion(
         icono: Icons.logout,
+        pictograma: 'salir',
         texto: 'Salir',
         color: const Color(0xFFFFCDD2),
         onTap: () => abrir(confirmarCerrarSesion),
@@ -264,18 +272,24 @@ class _MenuPerfil extends StatelessWidget {
 class _Opcion {
   const _Opcion({
     required this.icono,
+    this.pictograma,
+    this.activa,
     required this.texto,
     required this.color,
     required this.onTap,
   });
 
   final IconData icono;
+  final String? pictograma;
+
+  /// Solo para opciones tipo interruptor (como «Semana»).
+  final bool? activa;
   final String texto;
   final Color color;
   final VoidCallback onTap;
 }
 
-/// Botón grande y cuadrado: dibujo arriba, palabra debajo.
+/// Botón grande y cuadrado: dibujo arriba, palabra debajo (o solo pictograma).
 class _BotonOpcion extends StatelessWidget {
   const _BotonOpcion({required this.opcion});
 
@@ -286,15 +300,88 @@ class _BotonOpcion extends StatelessWidget {
     final p = context.palette;
     final soloPicto = context.soloPictogramas;
     final lado = context.medida(150);
-    return Semantics(
+    final etiqueta = opcion.activa == null
+        ? opcion.texto
+        : '${opcion.texto}, ${opcion.activa! ? 'activada' : 'desactivada'}';
+
+    final usarPicto = soloPicto && opcion.pictograma != null;
+    final cuadro = lado * 0.78;
+    Widget visual = usarPicto
+        ? Container(
+            width: cuadro,
+            height: cuadro,
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: opcion.color,
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: PictogramaImagen(
+              consulta: opcion.pictograma,
+              size: lado * 0.62,
+              iconoReserva: opcion.icono,
+              decorativa: true,
+              opacidad: opcion.activa == false ? 0.5 : 1,
+            ),
+          )
+        : Container(
+            width: lado * (soloPicto ? 0.68 : 0.5),
+            height: lado * (soloPicto ? 0.68 : 0.5),
+            decoration: BoxDecoration(
+              color: opcion.color,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              opcion.icono,
+              size: lado * (soloPicto ? 0.38 : 0.28),
+              color: Colors.black87,
+            ),
+          );
+
+    if (soloPicto && opcion.activa != null) {
+      final insignia = lado * 0.22;
+      visual = Stack(
+        children: [
+          visual,
+          Positioned(
+            top: 2,
+            right: 2,
+            child: Container(
+              width: insignia,
+              height: insignia,
+              decoration: BoxDecoration(
+                color: opcion.activa! ? p.green : Colors.grey.shade700,
+                shape: BoxShape.circle,
+                border: Border.all(color: Colors.white, width: 2),
+              ),
+              child: Icon(
+                opcion.activa! ? Icons.check_rounded : Icons.close_rounded,
+                size: insignia * 0.68,
+                color: Colors.white,
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
+    final boton = Semantics(
       container: true,
       onTap: opcion.onTap,
       button: true,
-      label: opcion.texto,
+      toggled: opcion.activa,
+      label: etiqueta,
       excludeSemantics: true,
       child: Material(
         color: p.cardTint,
-        borderRadius: BorderRadius.circular(22),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(22),
+          side: soloPicto && opcion.activa != null
+              ? BorderSide(
+                  color: opcion.activa! ? p.green : p.divider,
+                  width: opcion.activa! ? 3.5 : 1.5,
+                )
+              : BorderSide.none,
+        ),
         child: InkWell(
           borderRadius: BorderRadius.circular(22),
           onTap: opcion.onTap,
@@ -309,19 +396,7 @@ class _BotonOpcion extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Container(
-                      width: lado * (soloPicto ? 0.68 : 0.5),
-                      height: lado * (soloPicto ? 0.68 : 0.5),
-                      decoration: BoxDecoration(
-                        color: opcion.color,
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        opcion.icono,
-                        size: lado * (soloPicto ? 0.38 : 0.28),
-                        color: Colors.black87,
-                      ),
-                    ),
+                    visual,
                     if (!soloPicto) ...[
                       const SizedBox(height: 10),
                       Text(
@@ -342,6 +417,11 @@ class _BotonOpcion extends StatelessWidget {
         ),
       ),
     );
+
+    if (soloPicto) {
+      return Tooltip(message: opcion.texto, child: boton);
+    }
+    return boton;
   }
 }
 
