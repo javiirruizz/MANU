@@ -72,11 +72,7 @@ class _FakeTareaRepository extends TareaRepository {
   ) {
     final dia = DateTime(lunes.year, lunes.month, lunes.day);
     return Stream.value({
-      dia: ValoracionTarea(
-        emocionId: 'preocupado',
-        estrellas: 3,
-        fecha: dia,
-      ),
+      dia: ValoracionTarea(emocionId: 'preocupado', estrellas: 3, fecha: dia),
     });
   }
 }
@@ -117,10 +113,11 @@ void main() {
         expect(find.text('Pendientes'), findsOneWidget);
         expect(find.text('Realizado'), findsOneWidget);
         expect(find.text('50%'), findsOneWidget);
-        expect(find.text('Emociones registradas'), findsOneWidget);
+        expect(find.text('Registro emocional semanal'), findsOneWidget);
+        // Ya no se valora cada tarea, solo cómo se siente cada día
         expect(
           find.textContaining('Tareas que le generan malestar:'),
-          findsOneWidget,
+          findsNothing,
         );
         expect(
           find.textContaining('Días que no se ha sentido bien:'),

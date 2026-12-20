@@ -392,26 +392,14 @@ class _SeguimientoPageState extends State<SeguimientoPage> {
         ? 0
         : (totalHechas * 100 / _historial.length).round();
 
-    // Emociones registradas (al terminar tareas y al terminar el día)
-    final conteo = <String, int>{};
-    final atencion = <Tarea>[];
-    for (final t in _historial) {
-      final v = t.valoraciones[alumno.id];
-      if (v == null) continue;
-      conteo[v.emocionId] = (conteo[v.emocionId] ?? 0) + 1;
-      if (v.requiereAtencion) atencion.add(t);
-    }
+    // Cómo se ha sentido cada día (al pulsar «Día completado»)
     final diasMalos = <DateTime>[];
     for (final e in _valoracionesDia.entries) {
-      conteo[e.value.emocionId] = (conteo[e.value.emocionId] ?? 0) + 1;
       if (e.value.requiereAtencion) diasMalos.add(e.key);
     }
     diasMalos.sort();
 
     final avisos = [
-      if (atencion.isNotEmpty)
-        'Tareas que le generan malestar: '
-            '${atencion.map((t) => t.nombre).toSet().join(', ')}',
       if (diasMalos.isNotEmpty)
         'Días que no se ha sentido bien: '
             '${diasMalos.map((d) => '${_dias[d.weekday - 1]} ${d.day}').join(', ')}',
@@ -482,7 +470,7 @@ class _SeguimientoPageState extends State<SeguimientoPage> {
       ],
       const SizedBox(height: 20),
       Text(
-        'Emociones registradas',
+        'Registro emocional semanal',
         style: TextStyle(
           fontSize: context.letra(Letra.normal),
           fontWeight: FontWeight.w800,
@@ -490,44 +478,7 @@ class _SeguimientoPageState extends State<SeguimientoPage> {
         ),
       ),
       const SizedBox(height: 8),
-      if (conteo.isEmpty)
-        Text(
-          'Esta semana todavía no ha registrado ninguna emoción.',
-          style: TextStyle(
-            fontSize: context.letra(Letra.detalle),
-            color: p.textSoft,
-          ),
-        )
-      else
-        Wrap(
-          spacing: 10,
-          runSpacing: 10,
-          children: [
-            for (final e in conteo.entries)
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: p.cardTint,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    PictogramaImagen(consulta: e.key, size: 56),
-                    const SizedBox(width: 10),
-                    Text(
-                      '${ValoracionTarea.etiquetaEmocion(e.key)}  ×${e.value}',
-                      style: TextStyle(
-                        fontSize: context.letra(Letra.detalle),
-                        fontWeight: FontWeight.w800,
-                        color: p.textDark,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-          ],
-        ),
+      _registroSemanal(p),
       const SizedBox(height: 20),
       Text(
         'Tareas de la semana',
@@ -548,6 +499,83 @@ class _SeguimientoPageState extends State<SeguimientoPage> {
         ),
       ..._filasHistorial(p, alumno.id),
     ]);
+  }
+
+  /// Un hueco por día de la semana con el pictograma de cómo se sintió
+  /// al terminar el día; vacío si ese día no lo dijo.
+  Widget _registroSemanal(AppPalette p) {
+    return Row(
+      children: [
+        for (var i = 0; i < 7; i++)
+          Expanded(
+            child: Builder(
+              builder: (context) {
+                final dia = _lunes.add(Duration(days: i));
+                final v =
+                    _valoracionesDia[DateTime(dia.year, dia.month, dia.day)];
+                return Semantics(
+                  label: v == null
+                      ? '${_dias[i]}: sin registrar'
+                      : '${_dias[i]}: ${v.emocionEtiqueta}',
+                  excludeSemantics: true,
+                  child: Container(
+                    margin: const EdgeInsets.symmetric(horizontal: 3),
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    decoration: BoxDecoration(
+                      color: v != null && v.requiereAtencion
+                          ? p.orangeSoft
+                          : p.background,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Column(
+                      children: [
+                        Text(
+                          _dias[i].substring(0, 3),
+                          style: TextStyle(
+                            fontSize: context.letra(Letra.detalle),
+                            fontWeight: FontWeight.w700,
+                            color: p.textSoft,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        SizedBox(
+                          height: 52,
+                          child: v == null
+                              ? Center(
+                                  child: Text(
+                                    '–',
+                                    style: TextStyle(
+                                      fontSize: context.letra(Letra.detalle),
+                                      color: p.textSoft,
+                                    ),
+                                  ),
+                                )
+                              : PictogramaImagen(
+                                  consulta: v.emocionId,
+                                  size: 52,
+                                ),
+                        ),
+                        if (v != null) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            v.emocionEtiqueta,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: context.letra(Letra.detalle) * 0.8,
+                              color: p.textDark,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+      ],
+    );
   }
 
   /// HU 28: quien ha iniciado sesión, si es tutor o familia.
@@ -593,7 +621,6 @@ class _SeguimientoPageState extends State<SeguimientoPage> {
       final d = DateTime(t.fecha.year, t.fecha.month, t.fecha.day);
       if (diaActual != d) {
         diaActual = d;
-        final vDia = _valoracionesDia[d];
         final mes = d.month.toString().padLeft(2, '0');
         filas.add(
           Padding(
@@ -608,10 +635,6 @@ class _SeguimientoPageState extends State<SeguimientoPage> {
                     color: p.primary,
                   ),
                 ),
-                if (vDia != null) ...[
-                  const SizedBox(width: 12),
-                  _ValoracionDiaChip(v: vDia),
-                ],
               ],
             ),
           ),
@@ -628,47 +651,6 @@ class _SeguimientoPageState extends State<SeguimientoPage> {
       );
     }
     return filas;
-  }
-}
-
-/// Cómo dijo el alumno que le fue el día (botón "¡Día completado!").
-class _ValoracionDiaChip extends StatelessWidget {
-  const _ValoracionDiaChip({required this.v});
-
-  final ValoracionTarea v;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: v.requiereAtencion ? p.orangeSoft : p.greenSoft,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          PictogramaImagen(consulta: v.emocionId, size: 30),
-          const SizedBox(width: 6),
-          Text(
-            'Día: ${v.emocionEtiqueta}',
-            style: TextStyle(
-              fontSize: context.letra(Letra.detalle),
-              fontWeight: FontWeight.w800,
-              color: p.textDark,
-            ),
-          ),
-          const SizedBox(width: 6),
-          for (var i = 1; i <= 5; i++)
-            Icon(
-              i <= v.estrellas ? Icons.star : Icons.star_border,
-              size: 16,
-              color: p.amber,
-            ),
-        ],
-      ),
-    );
   }
 }
 
@@ -741,14 +723,13 @@ class _FilaTarea extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final hecha = tarea.estaFinalizadaPara(alumnoId, DateTime.now());
-    final v = tarea.valoraciones[alumnoId];
     final planB = tarea.propuestaPlanBPara(alumnoId);
 
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: (v?.requiereAtencion ?? false) ? p.orangeSoft : p.background,
+        color: p.background,
         borderRadius: BorderRadius.circular(14),
       ),
       child: Row(
@@ -823,37 +804,6 @@ class _FilaTarea extends StatelessWidget {
               ],
             ),
           ),
-          if (v != null) ...[
-            PictogramaImagen(consulta: v.emocionId, size: 52),
-            const SizedBox(width: 8),
-            SizedBox(
-              width: 110,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    v.emocionEtiqueta,
-                    style: TextStyle(
-                      fontSize: context.letra(Letra.detalle),
-                      fontWeight: FontWeight.w800,
-                      color: p.textDark,
-                    ),
-                  ),
-                  Row(
-                    children: [
-                      for (var i = 1; i <= 5; i++)
-                        Icon(
-                          i <= v.estrellas ? Icons.star : Icons.star_border,
-                          size: 18,
-                          color: p.amber,
-                        ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-          ],
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
