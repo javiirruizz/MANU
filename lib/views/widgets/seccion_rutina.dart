@@ -14,7 +14,6 @@ import '../../viewmodels/auth_view_model.dart';
 import 'barra_progreso_tarea.dart';
 import '../alumno/mi_tiempo_libre_page.dart';
 import '../tarea_detalle_page.dart';
-import '../valoracion_tarea_page.dart';
 import 'crear_tarea_dialog.dart';
 import 'hora_pictograma.dart';
 import 'seccion_menu.dart';
@@ -432,15 +431,9 @@ class _SeccionRutinaState extends State<SeccionRutina> {
     return '${partes.join(' ')} Te quedan $quedan tareas por hacer hoy.';
   }
 
-  /// HU 40: en una actividad de ocio, "hecha" abre la pantalla para decir cómo
-  /// se ha sentido (que además la deja hecha). En el resto, solo la marca.
-  void _alPulsarHecha(AgendaViewModel vm, Tarea t) {
-    if (vm.debePedirValoracion(t)) {
-      abrirValoracionTarea(context, vm: vm, tarea: t);
-    } else {
-      vm.toggleTask(t.id);
-    }
-  }
+  /// Solo marca la tarea: cómo se siente se dice una vez al día, en
+  /// «Día completado», no en cada actividad.
+  void _alPulsarHecha(AgendaViewModel vm, Tarea t) => vm.toggleTask(t.id);
 
   Widget _tarjeta(AgendaViewModel vm, Tarea t, int indice) {
     // Plan de la tarde de tiempo libre: sin pasos ni valoración; al pulsarlo

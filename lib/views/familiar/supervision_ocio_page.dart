@@ -7,7 +7,6 @@ import '../../data/tarea_repository.dart';
 import '../../data/usuario_repository.dart';
 import '../../models/tarea.dart';
 import '../../models/usuario.dart';
-import '../../models/valoracion.dart';
 import '../../viewmodels/auth_view_model.dart';
 import '../widgets/avatar_usuario.dart';
 import '../widgets/pictograma_imagen.dart';
@@ -97,56 +96,6 @@ class _SupervisionOcioPageState extends State<SupervisionOcioPage> {
     final dia = f.day.toString().padLeft(2, '0');
     final mes = f.month.toString().padLeft(2, '0');
     return '$dia/$mes/${f.year}';
-  }
-
-  ({IconData icono, Color fondo, Color color, String emoji}) _estiloEmocion(
-    String emocionId,
-    AppPalette p,
-  ) {
-    switch (emocionId.toLowerCase()) {
-      case 'contento':
-        return (
-          icono: Icons.sentiment_very_satisfied,
-          fondo: p.greenSoft,
-          color: p.greenDark,
-          emoji: '😄',
-        );
-      case 'tranquilo':
-        return (
-          icono: Icons.sentiment_satisfied_alt,
-          fondo: p.cardTint,
-          color: p.primary,
-          emoji: '😌',
-        );
-      case 'cansado':
-        return (
-          icono: Icons.bedtime_outlined,
-          fondo: p.badge,
-          color: p.primary,
-          emoji: '😴',
-        );
-      case 'preocupado':
-        return (
-          icono: Icons.sentiment_dissatisfied,
-          fondo: p.orangeSoft,
-          color: p.orange,
-          emoji: '😟',
-        );
-      case 'enfadado':
-        return (
-          icono: Icons.sentiment_very_dissatisfied,
-          fondo: Colors.red.shade50,
-          color: Colors.red.shade700,
-          emoji: '😠',
-        );
-      default:
-        return (
-          icono: Icons.mood,
-          fondo: p.cardTint,
-          color: p.primary,
-          emoji: '🙂',
-        );
-    }
   }
 
   // ------------------------------------------------------------------ UI
@@ -387,94 +336,8 @@ class _SupervisionOcioPageState extends State<SupervisionOcioPage> {
     );
   }
 
-  Widget _bloqueValoracionEmocional(ValoracionTarea? val, AppPalette p) {
-    if (val == null || val.emocionId.isEmpty) {
-      return Container(
-        margin: const EdgeInsets.only(top: 10),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        decoration: BoxDecoration(
-          color: p.background,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Row(
-          children: [
-            Icon(Icons.sentiment_neutral, size: 20, color: p.textSoft),
-            const SizedBox(width: 8),
-            Text(
-              'Sin valoración emocional registrada',
-              style: TextStyle(
-                fontSize: context.letra(Letra.detalle),
-                fontStyle: FontStyle.italic,
-                color: p.textSoft,
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
-    final estilo = _estiloEmocion(val.emocionId, p);
-    final alerta = val.requiereAtencion;
-
-    return Container(
-      margin: const EdgeInsets.only(top: 10),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: estilo.fondo,
-        borderRadius: BorderRadius.circular(14),
-        border: alerta ? Border.all(color: estilo.color, width: 1.5) : null,
-      ),
-      child: Row(
-        children: [
-          Text(
-            estilo.emoji,
-            style: TextStyle(fontSize: context.letra(Letra.normal)),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Se sintió: ${val.emocionEtiqueta}',
-                  style: TextStyle(
-                    fontSize: context.letra(Letra.detalle),
-                    fontWeight: FontWeight.w800,
-                    color: estilo.color,
-                  ),
-                ),
-                if (alerta)
-                  Text(
-                    'Conviene conversar con calma sobre cómo fue esta actividad.',
-                    style: TextStyle(
-                      fontSize: context.letra(Letra.detalle),
-                      fontWeight: FontWeight.w600,
-                      color: p.textDark,
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          if (val.estrellas > 0)
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: List.generate(
-                5,
-                (i) => Icon(
-                  i < val.estrellas ? Icons.star : Icons.star_border,
-                  size: 18,
-                  color: i < val.estrellas ? Colors.amber.shade700 : p.textSoft,
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-
   Widget _tarjetaActividadOcio(Tarea tarea, String alumnoId, AppPalette p) {
     final t = tarea.paraAlumno(alumnoId);
-    final val = t.valoraciones[alumnoId];
     final completada = t.estaCompletadaPor(alumnoId);
 
     return Container(
@@ -571,7 +434,6 @@ class _SupervisionOcioPageState extends State<SupervisionOcioPage> {
               ),
             ],
           ),
-          _bloqueValoracionEmocional(val, p),
         ],
       ),
     );
