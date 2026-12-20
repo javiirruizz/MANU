@@ -64,7 +64,8 @@ class AdminHomePage extends StatelessWidget {
       if (user.tienePermiso(PermisoUsuario.gestionarTareas))
         AccesoPanel(
           titulo: 'Planificar tareas',
-          destacada: true,
+          seccion: 'Día a día',
+          icono: Icons.event_note_outlined,
           onTap: () {
             final vm = GestorTareasViewModel(
               tareaRepo: TareaRepository(),
@@ -83,6 +84,8 @@ class AdminHomePage extends StatelessWidget {
       if (user.tienePermiso(PermisoUsuario.gestionarPlanesB))
         AccesoPanel(
           titulo: 'Incidencias',
+          seccion: 'Día a día',
+          icono: Icons.report_outlined,
           onTap: () => Navigator.of(
             context,
           ).push(MaterialPageRoute(builder: (_) => const IncidenciasPage())),
@@ -92,6 +95,8 @@ class AdminHomePage extends StatelessWidget {
       if (user.tienePermiso(PermisoUsuario.gestionarUsuarios))
         AccesoPanel(
           titulo: 'Usuarios',
+          seccion: 'Centro',
+          icono: Icons.people_outline,
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute(
               builder: (_) => ChangeNotifierProvider(
@@ -108,6 +113,8 @@ class AdminHomePage extends StatelessWidget {
           user.tienePermiso(PermisoUsuario.gestionarAulas))
         AccesoPanel(
           titulo: 'Crear clase',
+          seccion: 'Centro',
+          icono: Icons.meeting_room_outlined,
           onTap: () => showDialog<void>(
             context: context,
             builder: (_) => const CrearClaseDialog(),
@@ -118,6 +125,8 @@ class AdminHomePage extends StatelessWidget {
       if (user.tienePermiso(PermisoUsuario.gestionarRolesYPermisos))
         AccesoPanel(
           titulo: 'Roles y permisos',
+          seccion: 'Centro',
+          icono: Icons.admin_panel_settings_outlined,
           onTap: () => showDialog<void>(
             context: context,
             builder: (_) => GestionRolesDialog(
@@ -131,6 +140,8 @@ class AdminHomePage extends StatelessWidget {
       if (user.tienePermiso(PermisoUsuario.gestionarMenu))
         AccesoPanel(
           titulo: 'Menú',
+          seccion: 'Día a día',
+          icono: Icons.restaurant_menu,
           onTap: () => showDialog<void>(
             context: context,
             builder: (_) => GestionMenuDialog(repository: MenuRepository()),
@@ -141,6 +152,8 @@ class AdminHomePage extends StatelessWidget {
       if (user.tienePermiso(PermisoUsuario.gestionarTareas))
         AccesoPanel(
           titulo: 'Enviar aviso',
+          seccion: 'Alumnos',
+          icono: Icons.campaign_outlined,
           onTap: () => showDialog<void>(
             context: context,
             builder: (_) => EnviarNotificacionDialog(
@@ -154,6 +167,8 @@ class AdminHomePage extends StatelessWidget {
       if (user.tienePermiso(PermisoUsuario.verSeguimiento))
         AccesoPanel(
           titulo: 'Seguimiento',
+          seccion: 'Alumnos',
+          icono: Icons.insights_outlined,
           onTap: () => Navigator.of(
             context,
           ).push(MaterialPageRoute(builder: (_) => const SeguimientoPage())),
@@ -163,6 +178,8 @@ class AdminHomePage extends StatelessWidget {
       if (user.puedeGestionarRedTiempoLibre)
         AccesoPanel(
           titulo: 'Mi tiempo libre',
+          seccion: 'Alumnos',
+          icono: Icons.diversity_3_outlined,
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute(
               builder: (_) => RedTiempoLibrePage(solicitante: user),
@@ -174,6 +191,8 @@ class AdminHomePage extends StatelessWidget {
       if (user.esAdministrador)
         AccesoPanel(
           titulo: 'Privacidad',
+          seccion: 'Familias',
+          icono: Icons.privacy_tip_outlined,
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute(
               builder: (_) => ConsentimientosPage(solicitante: user),
@@ -185,6 +204,8 @@ class AdminHomePage extends StatelessWidget {
       if (user.esAdministrador)
         AccesoPanel(
           titulo: 'Copias de seguridad',
+          seccion: 'Centro',
+          icono: Icons.backup_outlined,
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute(
               builder: (_) => CopiasSeguridadPage(solicitante: user),
@@ -195,6 +216,8 @@ class AdminHomePage extends StatelessWidget {
       if (user.rol == RolUsuario.profesor)
         AccesoPanel(
           titulo: 'Mensajes',
+          seccion: 'Familias',
+          icono: Icons.chat_bubble_outline,
           insignia: () => ChatRepository().streamNoLeidos(user.id),
           onTap: () => Navigator.of(
             context,
@@ -205,6 +228,8 @@ class AdminHomePage extends StatelessWidget {
       if (user.rol == RolUsuario.profesor || user.esAdministrador)
         AccesoPanel(
           titulo: 'Asistencia',
+          seccion: 'Día a día',
+          icono: Icons.how_to_reg_outlined,
           insignia: () => AsistenciaRepository().streamAusentes(DateTime.now()),
           etiquetaInsignia: 'ausencias hoy',
           onTap: () => Navigator.of(
@@ -215,17 +240,26 @@ class AdminHomePage extends StatelessWidget {
       if (user.tienePermiso(PermisoUsuario.gestionarTareas))
         AccesoPanel(
           titulo: 'Pasar lista',
+          seccion: 'Día a día',
+          icono: Icons.fact_check_outlined,
           onTap: () => Navigator.of(
             context,
           ).push(MaterialPageRoute(builder: (_) => const EncargadoListaPage())),
         ),
 
       // --- Mi perfil (HU 06) ---
-      AccesoPanel(titulo: 'Mi perfil', onTap: () => mostrarPerfil(context)),
+      AccesoPanel(
+        titulo: 'Mi perfil',
+        seccion: 'Mi cuenta',
+        icono: Icons.account_circle_outlined,
+        onTap: () => mostrarPerfil(context),
+      ),
 
       // --- Ver la Agenda ---
       AccesoPanel(
         titulo: 'Ver agenda',
+        seccion: 'Alumnos',
+        icono: Icons.visibility_outlined,
         onTap: () => Navigator.of(
           context,
         ).push(MaterialPageRoute(builder: (_) => const AgendaPage())),
@@ -266,7 +300,16 @@ class AdminHomePage extends StatelessWidget {
                           : 'Profesorado',
                     ),
                     const SizedBox(height: 20),
-                    CuadriculaAccesos(accesos: accesos),
+                    ListaAccesos(
+                      accesos: accesos,
+                      orden: const [
+                        'Día a día',
+                        'Alumnos',
+                        'Familias',
+                        'Centro',
+                        'Mi cuenta',
+                      ],
+                    ),
                   ],
                 ),
               ),

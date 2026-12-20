@@ -33,37 +33,55 @@ class FamiliarHomePage extends StatelessWidget {
     final accesos = <AccesoPanel>[
       AccesoPanel(
         titulo: 'Agenda',
-        destacada: true,
+        seccion: 'Mi hijo o hija',
+        icono: Icons.calendar_today_outlined,
         onTap: () => abrir(const AgendaFamiliarPage()),
       ),
       AccesoPanel(
         titulo: 'Progreso',
+        seccion: 'Mi hijo o hija',
+        icono: Icons.insights_outlined,
         onTap: () => abrir(ProgresoFamiliarPage(alumnoIds: familiar.alumnoIds)),
       ),
       AccesoPanel(
         titulo: 'Tiempo libre',
+        seccion: 'Mi hijo o hija',
+        icono: Icons.diversity_3_outlined,
         onTap: () => abrir(const SupervisionOcioPage()),
       ),
       AccesoPanel(
         titulo: 'Privacidad',
+        seccion: 'Ajustes',
+        icono: Icons.privacy_tip_outlined,
         onTap: () => abrir(const PrivacidadFamiliarPage()),
       ),
       AccesoPanel(
         titulo: 'Menú',
+        seccion: 'Comunicación',
+        icono: Icons.restaurant_menu,
         onTap: () => abrirMenuFamilia(context, familiar),
       ),
       AccesoPanel(
         titulo: 'Mensajes',
+        seccion: 'Comunicación',
+        icono: Icons.chat_bubble_outline,
         insignia: () => ChatRepository().streamNoLeidos(familiar.id),
         onTap: () => abrir(const ConversacionesPage()),
       ),
       AccesoPanel(
         titulo: 'Avisos',
+        seccion: 'Comunicación',
+        icono: Icons.notifications_none,
         envolver: (tarjeta) =>
             _InsigniaAvisos(familiarId: familiar.id, child: tarjeta),
         onTap: () => abrir(BuzonFamiliarPage(familiar: familiar)),
       ),
-      AccesoPanel(titulo: 'Mi perfil', onTap: () => mostrarPerfil(context)),
+      AccesoPanel(
+        titulo: 'Mi perfil',
+        seccion: 'Ajustes',
+        icono: Icons.account_circle_outlined,
+        onTap: () => mostrarPerfil(context),
+      ),
     ];
 
     return Scaffold(
@@ -87,7 +105,7 @@ class FamiliarHomePage extends StatelessWidget {
               children: [
                 CabeceraPanel(user: familiar, etiqueta: 'Familia'),
                 const SizedBox(height: 20),
-                CuadriculaAccesos(accesos: accesos),
+                ListaAccesos(accesos: accesos),
               ],
             ),
           ),

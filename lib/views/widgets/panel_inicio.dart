@@ -9,43 +9,75 @@ import 'perfil_dialog.dart';
 
 /// Piezas comunes de los paneles de inicio (profesorado y familias).
 
-/// Tarjetas en 1, 2 o 3 columnas según el ancho.
-class CuadriculaAccesos extends StatelessWidget {
-  const CuadriculaAccesos({super.key, required this.accesos});
+/// Opciones del panel en una lista hacia abajo, agrupadas por secciones,
+/// como los ajustes del móvil: cada sección es un bloque blanco con su
+/// título encima y una fila por opción.
+class ListaAccesos extends StatelessWidget {
+  const ListaAccesos({super.key, required this.accesos, this.orden = const []});
 
   final List<AccesoPanel> accesos;
 
+  /// Orden de las secciones; las que no estén aquí van al final.
+  final List<String> orden;
+
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, c) {
-        const hueco = 14.0;
-        final columnas = c.maxWidth >= 760 ? 3 : (c.maxWidth >= 480 ? 2 : 1);
-        final ancho = (c.maxWidth - hueco * (columnas - 1)) / columnas;
-        return Wrap(
-          spacing: hueco,
-          runSpacing: hueco,
-          children: [
-            for (final a in accesos)
-              SizedBox(
-                width: ancho,
-                height: context.medida(96),
-                child: TarjetaAcceso(acceso: a),
+    final p = context.palette;
+    // Secciones en el orden en que aparece su primera opción
+    final secciones = <String, List<AccesoPanel>>{};
+    for (final a in accesos) {
+      secciones.putIfAbsent(a.seccion, () => []).add(a);
+    }
+    int pos(String s) {
+      final i = orden.indexOf(s);
+      return i < 0 ? orden.length : i;
+    }
+
+    final ordenadas = secciones.entries.toList()
+      ..sort((a, b) => pos(a.key).compareTo(pos(b.key)));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final s in ordenadas) ...[
+          if (s.key.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 20, 12, 8),
+              child: Text(
+                s.key.toUpperCase(),
+                style: TextStyle(
+                  fontSize: context.letra(Letra.detalle) * 0.8,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.8,
+                  color: p.textSoft,
+                ),
               ),
-          ],
-        );
-      },
+            ),
+          Material(
+            color: p.surface,
+            borderRadius: BorderRadius.circular(18),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              children: [
+                for (var i = 0; i < s.value.length; i++) ...[
+                  if (i > 0) Divider(height: 1, indent: 56, color: p.divider),
+                  TarjetaAcceso(acceso: s.value[i]),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ],
     );
   }
 }
 
-/// Datos de una tarjeta del panel de inicio: solo el nombre de la opción,
-/// como los botones de la agenda del alumno.
+/// Datos de una opción del panel de inicio.
 class AccesoPanel {
   const AccesoPanel({
     required this.titulo,
     required this.onTap,
-    this.destacada = false,
+    this.icono,
+    this.seccion = '',
     this.insignia,
     this.etiquetaInsignia = 'sin leer',
     this.envolver,
@@ -53,12 +85,17 @@ class AccesoPanel {
 
   final String titulo;
   final VoidCallback onTap;
-  final bool destacada;
+
+  /// Icono pequeño a la izquierda del nombre.
+  final IconData? icono;
+
+  /// Título de la sección en la que va (p. ej. "Alumnos").
+  final String seccion;
   final Stream<int> Function()? insignia;
   final String etiquetaInsignia;
 
-  /// Para poner encima de la tarjeta otro aviso (p. ej. avisos sin leer).
-  final Widget Function(Widget tarjeta)? envolver;
+  /// Para poner otro aviso junto a la flecha (p. ej. avisos sin leer).
+  final Widget Function(Widget flecha)? envolver;
 }
 
 /// Arriba del panel: avatar (se pulsa para cambiar la foto), saludo y rol.
@@ -129,6 +166,8 @@ class CabeceraPanel extends StatelessWidget {
   }
 }
 
+/// Una fila de la lista: icono pequeño, nombre y flecha. Si hay avisos sin
+/// leer, el número sale junto a la flecha.
 class TarjetaAcceso extends StatelessWidget {
   const TarjetaAcceso({super.key, required this.acceso});
 
@@ -137,46 +176,54 @@ class TarjetaAcceso extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    // Igual que los botones de la agenda del alumno: fondo suave, esquinas
-    // redondeadas y el nombre en grande y centrado
-    final tarjeta = Material(
-      color: acceso.destacada ? p.primary : p.badge,
-      borderRadius: BorderRadius.circular(18),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(18),
-        onTap: acceso.onTap,
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-            child: Text(
-              acceso.titulo,
-              textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: context.letra(Letra.normal),
-                height: 1.15,
-                fontWeight: FontWeight.w800,
-                color: acceso.destacada ? Colors.white : p.textDark,
+    final colorIcono = AppTheme.colorLegible(p.primary, [p.surface]);
+
+    Widget flecha = SizedBox(
+      width: 32,
+      height: 32,
+      child: Icon(Icons.chevron_right, color: p.textSoft),
+    );
+    final crear = acceso.insignia;
+    if (crear != null) {
+      flecha = InsigniaContador(
+        crear: crear,
+        etiqueta: acceso.etiquetaInsignia,
+        child: flecha,
+      );
+    }
+    final envolver = acceso.envolver;
+    if (envolver != null) flecha = envolver(flecha);
+
+    return InkWell(
+      onTap: acceso.onTap,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: context.medida(64)),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          child: Row(
+            children: [
+              SizedBox(
+                width: 28,
+                child: acceso.icono == null
+                    ? null
+                    : Icon(acceso.icono, size: 22, color: colorIcono),
               ),
-            ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  acceso.titulo,
+                  style: TextStyle(
+                    fontSize: context.letra(Letra.normal),
+                    fontWeight: FontWeight.w700,
+                    color: p.textDark,
+                  ),
+                ),
+              ),
+              flecha,
+            ],
           ),
         ),
       ),
     );
-
-    final crear = acceso.insignia;
-    Widget resultado = crear == null
-        ? tarjeta
-        : InsigniaContador(
-            crear: crear,
-            etiqueta: acceso.etiquetaInsignia,
-            child: tarjeta,
-          );
-    final envolver = acceso.envolver;
-    if (envolver != null) {
-      resultado = envolver(resultado);
-    }
-    return resultado;
   }
 }
