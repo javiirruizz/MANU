@@ -364,7 +364,7 @@ class _CrearTareaDialogState extends State<_CrearTareaDialog> {
               Row(
                 children: [
                   PictogramaImagen(
-                    consulta: 'añadir',
+                    consulta: 'actividad',
                     size: context.medida(48),
                     iconoReserva: Icons.add_circle_outline,
                     decorativa: true,
