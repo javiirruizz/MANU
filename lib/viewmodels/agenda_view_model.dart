@@ -7,7 +7,6 @@ import '../data/avisos_tareas_service.dart';
 import '../data/tarea_repository.dart';
 import '../data/usuario_repository.dart';
 import '../models/franja_dia.dart';
-import '../models/meal_item.dart';
 import '../models/opcion_animo.dart';
 import '../models/paso.dart';
 import '../models/resultado_favorita.dart';
@@ -40,7 +39,6 @@ class AgendaViewModel extends ChangeNotifier {
        _audioService = audioService ?? AudioService(),
        _vistaSemanalHabilitada = vistaSemanalHabilitada,
        _now = today ?? DateTime.now(),
-       _meals = repository.getMeals(),
        _animos = repository.getAnimos(),
        _reminder = repository.getReminder() {
     _franja = FranjaDia.de(_now);
@@ -103,7 +101,6 @@ class AgendaViewModel extends ChangeNotifier {
   DateTime _now;
   List<Tarea> _tareas = [];
   List<Tarea> _todasDesdeHoy = [];
-  final List<MealItem> _meals;
   final List<OpcionAnimo> _animos;
   final String _reminder;
 
@@ -135,7 +132,6 @@ class AgendaViewModel extends ChangeNotifier {
   // ---- Datos para la vista ----
   List<Tarea> get tasks =>
       List.unmodifiable(_tareas.where(_cumpleFiltro).where(_esDeLaFranja));
-  List<MealItem> get meals => List.unmodifiable(_meals);
   List<OpcionAnimo> get animos => List.unmodifiable(_animos);
   String get reminder => _reminder;
   String? get error => _error;

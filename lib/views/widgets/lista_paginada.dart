@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_theme.dart';
 import '../../core/tamanos.dart';
-import 'routine_section.dart' show FlechaPagina, PuntosPagina;
+import 'seccion_rutina.dart' show FlechaPagina, PuntosPagina;
 
 /// Un elemento de una [ListaPaginada] con la altura que se calcula que ocupa.
 /// Si en realidad ocupa más, se encoge lo justo para caber (nunca se sale).

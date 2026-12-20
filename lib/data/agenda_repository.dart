@@ -1,6 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import '../core/app_colors.dart';
-import '../models/meal_item.dart';
 import '../models/opcion_animo.dart';
 
 /// Fuente de datos de la agenda.
@@ -10,33 +8,6 @@ import '../models/opcion_animo.dart';
 /// ViewModel ni las vistas.
 
 class AgendaRepository {
-  List<MealItem> getMeals() => const [
-    MealItem(
-      label: '1º PLATO',
-      name: 'Lentejas con verduras',
-      pictograma: 'lentejas',
-      icon: Icons.restaurant_menu,
-      iconColor: AppColors.orange,
-      iconBackground: AppColors.orangeSoft,
-    ),
-    MealItem(
-      label: '2º PLATO',
-      name: 'Pechuga con patatas',
-      pictograma: 'pollo',
-      icon: Icons.dinner_dining,
-      iconColor: AppColors.primary,
-      iconBackground: AppColors.badge,
-    ),
-    MealItem(
-      label: 'POSTRE',
-      name: 'Plátano de Canarias',
-      pictograma: 'plátano',
-      icon: Icons.eco,
-      iconColor: AppColors.green,
-      iconBackground: AppColors.greenSoft,
-    ),
-  ];
-
   String getReminder() =>
       'Traer el estuche de colores y agua fresca para el patio.';
 

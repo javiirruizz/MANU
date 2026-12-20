@@ -10,10 +10,10 @@ import '../models/usuario.dart';
 import '../viewmodels/agenda_view_model.dart';
 import '../viewmodels/auth_view_model.dart';
 import '../core/tamanos.dart';
-import 'widgets/date_bar.dart';
+import 'widgets/barra_fecha.dart';
 import 'widgets/pictograma_imagen.dart';
-import 'widgets/routine_section.dart';
-import 'widgets/top_bar.dart';
+import 'widgets/seccion_rutina.dart';
+import 'widgets/barra_superior.dart';
 import 'widgets/vista_semanal.dart';
 import '../models/franja_dia.dart';
 import 'alumno/galeria_page.dart';
@@ -108,7 +108,7 @@ class AgendaPage extends StatelessWidget {
                       ),
                       const SizedBox(height: 8),
                     ],
-                    TopBar(tareaRepository: tareaRepository),
+                    BarraSuperior(tareaRepository: tareaRepository),
                     const SizedBox(height: 10),
 
                     if (semanal)
@@ -116,7 +116,7 @@ class AgendaPage extends StatelessWidget {
                     else ...[
                       Row(
                         children: [
-                          const Expanded(child: DateBar()),
+                          const Expanded(child: BarraFecha()),
                           // Por la tarde, su galería. Pasar lista ya no va
                           // aquí: sale dentro de la tarea "Pasar lista".
                           if (tardeLibre) ...[
@@ -136,7 +136,7 @@ class AgendaPage extends StatelessWidget {
                         ],
                       ),
                       const SizedBox(height: 12),
-                      const Expanded(child: RoutineSection()),
+                      const Expanded(child: SeccionRutina()),
                     ],
                   ],
                 ),

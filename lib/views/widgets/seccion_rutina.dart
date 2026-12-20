@@ -17,7 +17,7 @@ import '../tarea_detalle_page.dart';
 import '../valoracion_tarea_page.dart';
 import 'crear_tarea_dialog.dart';
 import 'hora_pictograma.dart';
-import 'menu_section.dart';
+import 'seccion_menu.dart';
 import 'pictograma_imagen.dart';
 import 'propuesta_plan_b_dialog.dart';
 import 'reproductor_audio.dart';
@@ -26,14 +26,14 @@ import 'tarea_ocio_dialog.dart';
 import 'valoracion_dialog.dart';
 
 /// Horario del día: es la parte principal de la pantalla.
-class RoutineSection extends StatefulWidget {
-  const RoutineSection({super.key});
+class SeccionRutina extends StatefulWidget {
+  const SeccionRutina({super.key});
 
   @override
-  State<RoutineSection> createState() => _RoutineSectionState();
+  State<SeccionRutina> createState() => _SeccionRutinaState();
 }
 
-class _RoutineSectionState extends State<RoutineSection> {
+class _SeccionRutinaState extends State<SeccionRutina> {
   static const _separacion = 12.0;
 
   static const _vacios = {
@@ -453,7 +453,7 @@ class _RoutineSectionState extends State<RoutineSection> {
     final esPlanBAceptado = t.tienePlanBAceptadoPara(vm.alumnoId);
     final tienePropuestaPendiente = t.tienePlanBPropuestoPara(vm.alumnoId);
 
-    return TareaCard(
+    return TarjetaTarea(
       key: ValueKey('${t.id}_${esPlanBAceptado ? 'planb' : 'orig'}'),
       tarea: t,
       indice: indice,
@@ -738,8 +738,8 @@ class PuntosPagina extends StatelessWidget {
 
 /// Una tarea en vertical: dibujo arriba, hora y nombre en el centro y el
 /// botón de "hecha" abajo.
-class TareaCard extends StatelessWidget {
-  const TareaCard({
+class TarjetaTarea extends StatelessWidget {
+  const TarjetaTarea({
     super.key,
     required this.tarea,
     required this.indice,

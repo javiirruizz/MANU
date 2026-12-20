@@ -7,8 +7,8 @@ import '../../core/tamanos.dart';
 /// Con [expand] = true (por defecto) el [child] ocupa todo el espacio restante;
 /// con false, la tarjeta solo ocupa lo que necesita su contenido.
 /// [accion] es un widget opcional a la derecha de la cabecera.
-class SectionCard extends StatelessWidget {
-  const SectionCard({
+class TarjetaSeccion extends StatelessWidget {
+  const TarjetaSeccion({
     super.key,
     required this.icon,
     required this.title,

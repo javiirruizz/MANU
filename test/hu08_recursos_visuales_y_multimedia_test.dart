@@ -15,7 +15,7 @@ import 'package:manu/viewmodels/agenda_view_model.dart';
 import 'package:manu/viewmodels/auth_view_model.dart';
 import 'package:manu/viewmodels/gestor_tareas_view_model.dart';
 import 'package:manu/views/widgets/pictograma_imagen.dart';
-import 'package:manu/views/widgets/routine_section.dart';
+import 'package:manu/views/widgets/seccion_rutina.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -184,7 +184,7 @@ void main() {
       agenda.dispose();
     });
 
-    testWidgets('TareaCard muestra PictogramaImagen y botones de vídeo/enlace cuando hay URLs', (tester) async {
+    testWidgets('TarjetaTarea muestra PictogramaImagen y botones de vídeo/enlace cuando hay URLs', (tester) async {
       final conExtras = Tarea(
         id: 't1',
         nombre: 'Ciencias',
@@ -221,7 +221,7 @@ void main() {
                   SizedBox(
                     width: 300,
                     height: 520,
-                    child: TareaCard(
+                    child: TarjetaTarea(
                       tarea: conExtras,
                       indice: 0,
                       actual: false,
@@ -232,7 +232,7 @@ void main() {
                   SizedBox(
                     width: 300,
                     height: 520,
-                    child: TareaCard(
+                    child: TarjetaTarea(
                       tarea: sinExtras,
                       indice: 1,
                       actual: false,

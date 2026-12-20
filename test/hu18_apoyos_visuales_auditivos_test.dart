@@ -12,7 +12,7 @@ import 'package:manu/viewmodels/agenda_view_model.dart';
 import 'package:manu/viewmodels/auth_view_model.dart';
 import 'package:manu/views/tarea_detalle_page.dart';
 import 'package:manu/views/widgets/pictograma_imagen.dart';
-import 'package:manu/views/widgets/routine_section.dart';
+import 'package:manu/views/widgets/seccion_rutina.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -129,7 +129,7 @@ void main() {
       vm.dispose();
     });
 
-    testWidgets('RoutineSection y TareaDetallePage muestran pictogramas y leen pasos en voz alta', (tester) async {
+    testWidgets('SeccionRutina y TareaDetallePage muestran pictogramas y leen pasos en voz alta', (tester) async {
       tester.view.physicalSize = const Size(1280, 900);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
@@ -144,7 +144,7 @@ void main() {
         today: hoy,
       );
 
-      // 1. Botón escuchar en RoutineSection
+      // 1. Botón escuchar en SeccionRutina
       await tester.pumpWidget(
         MultiProvider(
           providers: [
@@ -153,7 +153,7 @@ void main() {
           ],
           child: MaterialApp(
             theme: AppTheme.build(tema: TemaColor.azul),
-            home: const Scaffold(body: RoutineSection()),
+            home: const Scaffold(body: SeccionRutina()),
           ),
         ),
       );

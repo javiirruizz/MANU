@@ -11,8 +11,8 @@ import 'package:manu/models/tarea.dart';
 import 'package:manu/models/usuario.dart';
 import 'package:manu/viewmodels/agenda_view_model.dart';
 import 'package:manu/viewmodels/auth_view_model.dart';
-import 'package:manu/views/widgets/date_bar.dart';
-import 'package:manu/views/widgets/routine_section.dart';
+import 'package:manu/views/widgets/barra_fecha.dart';
+import 'package:manu/views/widgets/seccion_rutina.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -191,7 +191,7 @@ void main() {
       vm.dispose();
     });
 
-    testWidgets('DateBar y RoutineSection resaltan tarea actual y ocultan hechas al filtrar Pendientes', (tester) async {
+    testWidgets('BarraFecha y SeccionRutina resaltan tarea actual y ocultan hechas al filtrar Pendientes', (tester) async {
       tester.view.physicalSize = const Size(1280, 900);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
@@ -220,8 +220,8 @@ void main() {
             home: const Scaffold(
               body: Column(
                 children: [
-                  DateBar(),
-                  Expanded(child: RoutineSection()),
+                  BarraFecha(),
+                  Expanded(child: SeccionRutina()),
                 ],
               ),
             ),

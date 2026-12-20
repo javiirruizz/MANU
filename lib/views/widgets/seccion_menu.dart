@@ -7,15 +7,15 @@ import '../../core/tamanos.dart';
 import '../../data/audio_service.dart';
 import '../../data/menu_repository.dart';
 import '../../models/menu.dart';
-import 'date_bar.dart';
+import 'barra_fecha.dart';
 import 'pictograma_imagen.dart';
-import 'section_card.dart';
+import 'tarjeta_seccion.dart';
 
 /// Menú del comedor: tiempo real con Firestore y pictogramas.
 /// El menú de hoy ocupa todo el hueco disponible (sin scroll); el semanal
 /// se abre en una ventana aparte.
-class MenuSection extends StatefulWidget {
-  const MenuSection({
+class SeccionMenu extends StatefulWidget {
+  const SeccionMenu({
     super.key,
     this.comedorId = 'comedor_principal',
     this.repository,
@@ -29,10 +29,10 @@ class MenuSection extends StatefulWidget {
   final AudioService? audioService;
 
   @override
-  State<MenuSection> createState() => _MenuSectionState();
+  State<SeccionMenu> createState() => _SeccionMenuState();
 }
 
-class _MenuSectionState extends State<MenuSection> {
+class _SeccionMenuState extends State<SeccionMenu> {
   late final _repo = widget.repository ?? MenuRepository();
   late final Stream<Menu?> _hoy = _repo.watchMenuDeHoy(widget.comedorId);
   AudioService? _audioOwned;
@@ -65,7 +65,7 @@ class _MenuSectionState extends State<MenuSection> {
   Widget build(BuildContext context) {
     final p = context.palette;
     final soloPicto = context.soloPictogramas;
-    return SectionCard(
+    return TarjetaSeccion(
       icon: Icons.restaurant,
       title: soloPicto ? '' : 'MENÚ',
       badge: soloPicto ? null : 'Hoy',
@@ -817,7 +817,7 @@ Future<void> mostrarMenuComedor(BuildContext context) {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Expanded(child: MenuSection()),
+              const Expanded(child: SeccionMenu()),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                 child: soloPicto

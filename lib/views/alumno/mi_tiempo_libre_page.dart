@@ -19,7 +19,7 @@ import '../widgets/avatar_usuario.dart';
 import '../widgets/invitar_amigos_dialog.dart';
 import '../widgets/lista_paginada.dart';
 import '../widgets/pictograma_imagen.dart';
-import '../widgets/routine_section.dart';
+import '../widgets/seccion_rutina.dart';
 import '../widgets/tarea_ocio_dialog.dart';
 import 'galeria_page.dart';
 import 'subir_foto_page.dart';

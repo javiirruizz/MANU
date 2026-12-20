@@ -5,7 +5,7 @@ import 'package:manu/core/app_theme.dart';
 import 'package:manu/data/menu_repository.dart';
 import 'package:manu/models/menu.dart';
 import 'package:manu/views/widgets/gestion_menu_dialog.dart';
-import 'package:manu/views/widgets/menu_section.dart';
+import 'package:manu/views/widgets/seccion_menu.dart';
 import 'package:material_ui/material_ui.dart';
 
 class _FakeMenuRepository extends MenuRepository {
@@ -88,8 +88,8 @@ void main() {
     });
   });
 
-  group('HU 12 - MenuSection y GestionMenuDialog', () {
-    testWidgets('MenuSection muestra estado vacío cuando no hay menú publicado',
+  group('HU 12 - SeccionMenu y GestionMenuDialog', () {
+    testWidgets('SeccionMenu muestra estado vacío cuando no hay menú publicado',
         (tester) async {
       final repo = _FakeMenuRepository()..menuDeHoy = null;
 
@@ -100,7 +100,7 @@ void main() {
             body: SizedBox(
               width: 420,
               height: 480,
-              child: MenuSection(repository: repo),
+              child: SeccionMenu(repository: repo),
             ),
           ),
         ),
@@ -112,7 +112,7 @@ void main() {
     });
 
     testWidgets(
-      'MenuSection muestra los tres platos de hoy y abre el diálogo semanal',
+      'SeccionMenu muestra los tres platos de hoy y abre el diálogo semanal',
       (tester) async {
         tester.view.physicalSize = const Size(1280, 900);
         tester.view.devicePixelRatio = 1.0;
@@ -138,7 +138,7 @@ void main() {
               body: SizedBox(
                 width: 480,
                 height: 520,
-                child: MenuSection(repository: repo),
+                child: SeccionMenu(repository: repo),
               ),
             ),
           ),

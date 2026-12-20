@@ -10,7 +10,7 @@ import 'package:manu/models/tarea.dart';
 import 'package:manu/models/usuario.dart';
 import 'package:manu/viewmodels/agenda_view_model.dart';
 import 'package:manu/views/profesor/red_tiempo_libre_page.dart';
-import 'package:manu/views/widgets/date_bar.dart';
+import 'package:manu/views/widgets/barra_fecha.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -162,7 +162,7 @@ void main() {
     testWidgets('el botón Mañana / Tarde solo sale a quien tiene acceso', (tester) async {
       Future<AgendaViewModel> mostrar(UsuarioRepository repo) async {
         final vm = crearVm(repo);
-        await tester.pumpWidget(ChangeNotifierProvider.value(value: vm, child: const MaterialApp(home: Scaffold(body: DateBar()))));
+        await tester.pumpWidget(ChangeNotifierProvider.value(value: vm, child: const MaterialApp(home: Scaffold(body: BarraFecha()))));
         await tester.pump();
         await tester.pump();
         return vm;

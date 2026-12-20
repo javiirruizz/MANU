@@ -19,7 +19,7 @@ import 'package:manu/viewmodels/auth_view_model.dart';
 import 'package:manu/views/agenda_page.dart';
 import 'package:manu/views/alumno/mi_tiempo_libre_page.dart';
 import 'package:manu/views/widgets/boton_tiempo_libre.dart';
-import 'package:manu/views/widgets/routine_section.dart';
+import 'package:manu/views/widgets/seccion_rutina.dart';
 import 'package:manu/views/widgets/tarea_ocio_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';

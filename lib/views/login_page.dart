@@ -16,7 +16,7 @@ import '../viewmodels/auth_view_model.dart';
 import 'widgets/avatar_usuario.dart';
 import 'widgets/pictograma_imagen.dart';
 import 'widgets/pictograma_password_pad.dart';
-import 'widgets/routine_section.dart';
+import 'widgets/seccion_rutina.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key, this.authRepository, this.audioService});

@@ -13,7 +13,7 @@ import 'valoracion_tarea_page.dart';
 import 'widgets/boton_favorita.dart';
 import 'widgets/hora_pictograma.dart';
 import 'widgets/pictograma_imagen.dart';
-import 'widgets/routine_section.dart';
+import 'widgets/seccion_rutina.dart';
 
 /// Abre la tarea a pantalla completa. La pantalla nueva no ve los providers
 /// de la agenda, así que se le pasa el ViewModel.
@@ -134,7 +134,7 @@ class _TareaDetalleState extends State<TareaDetalle> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Expanded(
-                child: TareaCard(
+                child: TarjetaTarea(
                   tarea: tarea,
                   indice: 0,
                   actual: vm.esActual(tarea),

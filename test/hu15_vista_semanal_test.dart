@@ -8,8 +8,8 @@ import 'package:manu/models/tarea.dart';
 import 'package:manu/models/usuario.dart';
 import 'package:manu/viewmodels/agenda_view_model.dart';
 import 'package:manu/viewmodels/auth_view_model.dart';
-import 'package:manu/views/widgets/routine_section.dart';
-import 'package:manu/views/widgets/top_bar.dart';
+import 'package:manu/views/widgets/seccion_rutina.dart';
+import 'package:manu/views/widgets/barra_superior.dart';
 import 'package:manu/views/widgets/vista_semanal.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -274,7 +274,7 @@ void main() {
                       VistaAgenda.semanal;
                   return Column(
                     children: [
-                      const TopBar(),
+                      const BarraSuperior(),
                       Expanded(
                         child: semanal
                             ? const VistaSemanal()
@@ -323,7 +323,7 @@ void main() {
       await tester.tap(find.text('Vie'));
       await tester.pump();
       expect(find.text('Viernes 27'), findsOneWidget);
-      expect(find.byType(TareaCard), findsNWidgets(2));
+      expect(find.byType(TarjetaTarea), findsNWidgets(2));
       expect(find.text('Tarea viernes_1'), findsOneWidget);
       expect(find.text('Tarea viernes_2'), findsOneWidget);
 

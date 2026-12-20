@@ -7,7 +7,7 @@ import 'package:manu/models/paso.dart';
 import 'package:manu/models/tarea.dart';
 import 'package:manu/viewmodels/agenda_view_model.dart';
 import 'package:manu/views/tarea_detalle_page.dart';
-import 'package:manu/views/widgets/routine_section.dart';
+import 'package:manu/views/widgets/seccion_rutina.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -306,7 +306,7 @@ void main() {
               body: SizedBox(
                 width: 300,
                 height: 480,
-                child: TareaCard(
+                child: TarjetaTarea(
                   tarea: manos(),
                   indice: 0,
                   actual: false,
@@ -339,7 +339,7 @@ void main() {
             body: SizedBox(
               width: 300,
               height: 480,
-              child: TareaCard(
+              child: TarjetaTarea(
                 tarea: recreo(),
                 indice: 0,
                 actual: false,

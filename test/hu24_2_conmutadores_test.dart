@@ -12,7 +12,7 @@ import 'package:manu/models/usuario.dart';
 import 'package:manu/viewmodels/agenda_view_model.dart';
 import 'package:manu/viewmodels/auth_view_model.dart';
 import 'package:manu/views/widgets/barrido_conmutador.dart';
-import 'package:manu/views/widgets/routine_section.dart';
+import 'package:manu/views/widgets/seccion_rutina.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -308,7 +308,7 @@ void main() {
                     tamano: TamanoBotones.muyGrande,
                     botonesIzquierda: izquierda,
                   ),
-                  child: const RoutineSection(),
+                  child: const SeccionRutina(),
                 ),
               ),
             ),

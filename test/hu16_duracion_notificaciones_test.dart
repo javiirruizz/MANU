@@ -6,7 +6,7 @@ import 'package:manu/data/avisos_tareas_service.dart';
 import 'package:manu/data/tarea_repository.dart';
 import 'package:manu/models/tarea.dart';
 import 'package:manu/viewmodels/agenda_view_model.dart';
-import 'package:manu/views/widgets/routine_section.dart';
+import 'package:manu/views/widgets/seccion_rutina.dart';
 import 'package:material_ui/material_ui.dart';
 
 class _FakeNotificationService extends AvisosTareasService {
@@ -132,7 +132,7 @@ void main() {
       expect(fakeNoti.cancelarTodosLlamado, isTrue);
     });
 
-    testWidgets('TareaCard muestra claramente el tramo horario de inicio y fin', (tester) async {
+    testWidgets('TarjetaTarea muestra claramente el tramo horario de inicio y fin', (tester) async {
       final t = Tarea(
         id: 't1',
         nombre: 'Música',
@@ -152,7 +152,7 @@ void main() {
             body: SizedBox(
               width: 300,
               height: 480,
-              child: TareaCard(
+              child: TarjetaTarea(
                 tarea: t,
                 indice: 0,
                 actual: false,

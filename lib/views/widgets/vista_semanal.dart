@@ -6,10 +6,10 @@ import 'package:provider/provider.dart';
 import '../../core/app_theme.dart';
 import '../../core/tamanos.dart';
 import '../../viewmodels/agenda_view_model.dart';
-import 'date_bar.dart';
+import 'barra_fecha.dart';
 import 'hora_pictograma.dart';
 import 'pictograma_imagen.dart';
-import 'routine_section.dart';
+import 'seccion_rutina.dart';
 
 /// Los 7 días de la semana arriba y, debajo, las tareas del día pulsado.
 class VistaSemanal extends StatelessWidget {
@@ -423,7 +423,7 @@ class _ListaDiaState extends State<_ListaDia> {
                         if (i > 0) const SizedBox(width: _separacion),
                         Expanded(
                           child: i < visibles.length
-                              ? TareaCard(
+                              ? TarjetaTarea(
                                   key: ValueKey(visibles[i].id),
                                   tarea: visibles[i],
                                   indice: inicio + i,

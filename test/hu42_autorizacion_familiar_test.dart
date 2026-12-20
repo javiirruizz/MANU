@@ -16,7 +16,7 @@ import 'package:manu/viewmodels/auth_view_model.dart';
 import 'package:manu/viewmodels/gestor_tareas_view_model.dart';
 import 'package:manu/views/familiar/buzon_familiar_page.dart';
 import 'package:manu/views/profesor/gestor_tareas_page.dart';
-import 'package:manu/views/widgets/routine_section.dart';
+import 'package:manu/views/widgets/seccion_rutina.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -525,7 +525,7 @@ void main() {
               ChangeNotifierProvider<AgendaViewModel>.value(value: vm),
             ],
             child: const MaterialApp(
-              home: Scaffold(body: RoutineSection()),
+              home: Scaffold(body: SeccionRutina()),
             ),
           ),
         );

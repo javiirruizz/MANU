@@ -8,8 +8,8 @@ import 'selector_franja.dart';
 
 /// La fecha de hoy en un solo recuadro con su pictograma, o la tira visual
 /// de la semana y el día en modo «Solo pictogramas».
-class DateBar extends StatelessWidget {
-  const DateBar({super.key});
+class BarraFecha extends StatelessWidget {
+  const BarraFecha({super.key});
 
   @override
   Widget build(BuildContext context) {

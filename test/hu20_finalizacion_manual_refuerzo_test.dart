@@ -8,7 +8,7 @@ import 'package:manu/models/tarea.dart';
 import 'package:manu/models/usuario.dart';
 import 'package:manu/viewmodels/agenda_view_model.dart';
 import 'package:manu/viewmodels/auth_view_model.dart';
-import 'package:manu/views/widgets/routine_section.dart';
+import 'package:manu/views/widgets/seccion_rutina.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -162,7 +162,7 @@ void main() {
           ],
           child: MaterialApp(
             theme: AppTheme.build(tema: TemaColor.azul),
-            home: const Scaffold(body: RoutineSection()),
+            home: const Scaffold(body: SeccionRutina()),
           ),
         ),
       );

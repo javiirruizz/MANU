@@ -8,7 +8,7 @@ import 'package:manu/models/solicitud_amistad.dart';
 import 'package:manu/models/tarea.dart';
 import 'package:manu/models/usuario.dart';
 import 'package:manu/views/widgets/invitar_amigos_dialog.dart';
-import 'package:manu/views/widgets/routine_section.dart';
+import 'package:manu/views/widgets/seccion_rutina.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {

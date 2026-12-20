@@ -32,14 +32,14 @@ import 'package:manu/views/alumno/mi_tiempo_libre_page.dart';
 import 'package:manu/views/notificaciones_page.dart';
 import 'package:manu/views/valoracion_tarea_page.dart';
 import 'package:manu/views/widgets/crear_tarea_dialog.dart';
-import 'package:manu/views/widgets/date_bar.dart';
+import 'package:manu/views/widgets/barra_fecha.dart';
 import 'package:manu/views/widgets/invitar_amigos_dialog.dart';
 import 'package:manu/views/widgets/menu_perfil.dart';
-import 'package:manu/views/widgets/menu_section.dart';
+import 'package:manu/views/widgets/seccion_menu.dart';
 import 'package:manu/views/widgets/preferencias_dialog.dart';
 import 'package:manu/views/widgets/proponer_alternativa_dialog.dart';
 import 'package:manu/views/widgets/responder_aviso_dialog.dart';
-import 'package:manu/views/widgets/routine_section.dart';
+import 'package:manu/views/widgets/seccion_rutina.dart';
 import 'package:manu/views/widgets/tarea_ocio_dialog.dart';
 import 'package:manu/views/widgets/vista_semanal.dart';
 import 'package:material_ui/material_ui.dart';
@@ -303,7 +303,7 @@ void main() {
       expect(guardado?.soloPictogramas, isTrue);
     });
 
-    testWidgets('DateBar en Solo pictogramas muestra L-D, número y ya no estación ni clima', (
+    testWidgets('BarraFecha en Solo pictogramas muestra L-D, número y ya no estación ni clima', (
       tester,
     ) async {
       tester.view.physicalSize = const Size(1280, 800);
@@ -327,7 +327,7 @@ void main() {
             theme: AppTheme.build(tema: TemaColor.azul),
             home: const SoloPictogramasScope(
               activo: true,
-              child: Scaffold(body: DateBar()),
+              child: Scaffold(body: BarraFecha()),
             ),
           ),
         ),
@@ -354,7 +354,7 @@ void main() {
       vm.dispose();
     });
 
-    testWidgets('TareaCard en Solo pictogramas oculta textos, mantiene semántica y lee en voz alta', (
+    testWidgets('TarjetaTarea en Solo pictogramas oculta textos, mantiene semántica y lee en voz alta', (
       tester,
     ) async {
       final tarea = _tareasDeEjemplo().first;
@@ -370,7 +370,7 @@ void main() {
               body: SizedBox(
                 width: 280,
                 height: 380,
-                child: TareaCard(
+                child: TarjetaTarea(
                   tarea: tarea,
                   indice: 0,
                   actual: true,
@@ -511,7 +511,7 @@ void main() {
     });
 
     testWidgets(
-      'MenuSection y menú semanal en Solo pictogramas muestran categorías 1º/2º/postre, días EBO y audio',
+      'SeccionMenu y menú semanal en Solo pictogramas muestran categorías 1º/2º/postre, días EBO y audio',
       (tester) async {
         tester.view.physicalSize = const Size(1280, 800);
         tester.view.devicePixelRatio = 1;
@@ -545,7 +545,7 @@ void main() {
             home: SoloPictogramasScope(
               activo: true,
               child: Scaffold(
-                body: MenuSection(repository: repo, audioService: audio),
+                body: SeccionMenu(repository: repo, audioService: audio),
               ),
             ),
           ),

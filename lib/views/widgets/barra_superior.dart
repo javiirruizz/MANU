@@ -11,8 +11,8 @@ import '../../core/tamanos.dart';
 import '../../data/tarea_repository.dart';
 
 /// Barra superior: pestañas Hoy / Semana, el botón de avisos y el de "Mi espacio".
-class TopBar extends StatelessWidget {
-  const TopBar({super.key, this.tareaRepository});
+class BarraSuperior extends StatelessWidget {
+  const BarraSuperior({super.key, this.tareaRepository});
 
   final TareaRepository? tareaRepository;
 
@@ -74,7 +74,7 @@ class TopBar extends StatelessWidget {
           ],
 
           // Mi tiempo libre (HU 37.2) ya no va aquí: ocupa la tarde de la
-          // agenda (RoutineSection)
+          // agenda (SeccionRutina)
 
           // Un único botón: avatar y nombre. Dentro están el avatar, los
           // avisos, los colores, mis datos y salir.

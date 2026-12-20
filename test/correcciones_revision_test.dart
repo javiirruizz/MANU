@@ -24,7 +24,7 @@ import 'package:manu/views/widgets/boton_avisos.dart';
 import 'package:manu/views/widgets/foco_aviso.dart';
 import 'package:manu/views/widgets/panel_inicio.dart';
 import 'package:manu/views/widgets/reproductor_video.dart';
-import 'package:manu/views/widgets/routine_section.dart';
+import 'package:manu/views/widgets/seccion_rutina.dart';
 import 'package:material_ui/material_ui.dart';
 
 class _AvisosFalsos extends NotificacionRepository {
@@ -73,7 +73,7 @@ void main() {
   );
 
   group('Accesibilidad teclado/pulsador y contraste WCAG', () {
-    testWidgets('TareaCard recibe foco de teclado y se abre con Enter', (
+    testWidgets('TarjetaTarea recibe foco de teclado y se abre con Enter', (
       tester,
     ) async {
       var abierta = false;
@@ -97,7 +97,7 @@ void main() {
             body: SizedBox(
               width: 320,
               height: 500,
-              child: TareaCard(
+              child: TarjetaTarea(
                 tarea: tarea,
                 indice: 0,
                 actual: false,
@@ -112,12 +112,12 @@ void main() {
       await tester.pump();
 
       final ink = find.descendant(
-        of: find.byType(TareaCard),
+        of: find.byType(TarjetaTarea),
         matching: find.byType(InkWell),
       );
       expect(ink, findsWidgets);
 
-      FocusScope.of(tester.element(find.byType(TareaCard))).nextFocus();
+      FocusScope.of(tester.element(find.byType(TarjetaTarea))).nextFocus();
       await tester.pump();
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.pump();
