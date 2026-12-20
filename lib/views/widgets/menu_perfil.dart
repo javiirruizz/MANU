@@ -29,7 +29,7 @@ class BotonPerfil extends StatelessWidget {
     final soloPicto = context.soloPictogramas;
     final nombre = usuario.nombre.trim().split(' ').first;
 
-    return Semantics(
+    final boton = Semantics(
       container: true,
       onTap: () => mostrarMenuPerfil(context),
       button: true,
@@ -74,6 +74,11 @@ class BotonPerfil extends StatelessWidget {
         ),
       ),
     );
+
+    if (soloPicto) {
+      return Tooltip(message: 'Mi espacio', child: boton);
+    }
+    return boton;
   }
 }
 
@@ -102,6 +107,7 @@ class _MenuPerfil extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    final soloPicto = context.soloPictogramas;
     final usuario = context.watch<AuthViewModel>().usuario;
     if (usuario == null) return const SizedBox.shrink();
     final esAlumno = usuario.tieneAgenda;
@@ -191,7 +197,9 @@ class _MenuPerfil extends StatelessWidget {
         pictograma: 'datos personales',
         texto: 'Mis datos',
         color: const Color(0xFFC8E6C9),
-        onTap: () => abrir(mostrarMisDatos),
+        onTap: () => abrir(
+          (c) => mostrarMisDatos(c, soloPictogramas: soloPicto),
+        ),
       ),
       _Opcion(
         icono: Icons.logout,
@@ -218,7 +226,7 @@ class _MenuPerfil extends StatelessWidget {
                     fotoUrl: usuario.fotoUrl,
                     size: context.medida(84),
                   ),
-                  if (context.soloPictogramas)
+                  if (soloPicto)
                     const Spacer()
                   else ...[
                     const SizedBox(width: 16),
@@ -426,93 +434,221 @@ class _BotonOpcion extends StatelessWidget {
 }
 
 /// "Mis datos": información básica del usuario, solo para ver.
-Future<void> mostrarMisDatos(BuildContext context) {
+Future<void> mostrarMisDatos(BuildContext context, {bool? soloPictogramas}) {
   final usuario = context.read<AuthViewModel>().usuario;
   if (usuario == null) return Future.value();
   final p = context.palette;
+  final soloPicto = soloPictogramas ?? context.soloPictogramas;
   final nac = usuario.fechaNacimiento;
 
-  final filas = <(IconData, String, String)>[
-    (Icons.person_outline, 'Me llamo', usuario.nombre),
-    (Icons.account_circle_outlined, 'Mi usuario', usuario.nombreUsuario),
+  final filas = <(IconData, String, String, String)>[
+    (Icons.person_outline, 'nombre', 'Me llamo', usuario.nombre),
+    (
+      Icons.account_circle_outlined,
+      'usuario',
+      'Mi usuario',
+      usuario.nombreUsuario,
+    ),
     if (nac != null)
       (
         Icons.cake_outlined,
+        'cumpleaños',
         'Mi cumpleaños',
         '${nac.day}/${nac.month}/${nac.year}',
       ),
     if ((usuario.telefonoContacto ?? '').isNotEmpty)
-      (Icons.phone_outlined, 'Teléfono de casa', usuario.telefonoContacto!),
+      (
+        Icons.phone_outlined,
+        'teléfono',
+        'Teléfono de casa',
+        usuario.telefonoContacto!,
+      ),
     if ((usuario.email ?? '').isNotEmpty)
-      (Icons.mail_outline, 'Correo', usuario.email!),
+      (Icons.mail_outline, 'correo', 'Correo', usuario.email!),
   ];
 
   return showDialog<void>(
     context: context,
-    builder: (ctx) => AlertDialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-      title: Row(
-        children: [
-          Icon(Icons.badge_outlined, color: p.primary, size: ctx.medida(36)),
-          const SizedBox(width: 10),
-          Text(
-            'Mis datos',
-            style: TextStyle(
-              fontSize: ctx.letra(Letra.destacado),
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-        ],
-      ),
-      content: SizedBox(
-        width: ctx.medida(520),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (final (icono, etiqueta, valor) in filas)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Row(
-                  children: [
-                    Icon(icono, color: p.primary, size: ctx.medida(30)),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            etiqueta,
-                            style: TextStyle(
-                              fontSize: ctx.letra(Letra.detalle),
-                              color: p.textSoft,
-                            ),
-                          ),
-                          Text(
-                            valor,
-                            style: TextStyle(
-                              fontSize: ctx.letra(Letra.normal),
-                              fontWeight: FontWeight.w800,
-                              color: p.textDark,
-                            ),
-                          ),
-                        ],
+    builder: (ctx) => SoloPictogramasScope(
+      activo: soloPicto,
+      child: soloPicto
+          ? AlertDialog(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(24),
+              ),
+              title: Row(
+                children: [
+                  Tooltip(
+                    message: 'Mis datos',
+                    child: Semantics(
+                      header: true,
+                      label: 'Mis datos',
+                      excludeSemantics: true,
+                      child: PictogramaImagen(
+                        consulta: 'datos personales',
+                        size: ctx.medida(48),
+                        iconoReserva: Icons.badge_outlined,
+                        decorativa: true,
                       ),
                     ),
+                  ),
+                  const Spacer(),
+                  IconButton(
+                    tooltip: 'Cerrar',
+                    iconSize: ctx.medida(32),
+                    onPressed: () => Navigator.of(ctx).pop(),
+                    icon: Icon(Icons.close, color: p.textSoft),
+                  ),
+                ],
+              ),
+              content: SizedBox(
+                width: ctx.medida(520),
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (final (icono, pictograma, etiqueta, valor) in filas)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          child: Tooltip(
+                            message: etiqueta,
+                            child: Semantics(
+                              container: true,
+                              label: '$etiqueta: $valor',
+                              excludeSemantics: true,
+                              child: Row(
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.all(6),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white,
+                                      borderRadius: BorderRadius.circular(14),
+                                      border: Border.all(
+                                        color: p.divider,
+                                        width: 1.5,
+                                      ),
+                                    ),
+                                    child: PictogramaImagen(
+                                      consulta: pictograma,
+                                      size: ctx.medida(52),
+                                      iconoReserva: icono,
+                                      decorativa: true,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 14),
+                                  Expanded(
+                                    child: Text(
+                                      valor,
+                                      style: TextStyle(
+                                        fontSize: ctx.letra(Letra.normal),
+                                        fontWeight: FontWeight.w800,
+                                        color: p.textDark,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              actions: [
+                Tooltip(
+                  message: 'Vale',
+                  child: Semantics(
+                    container: true,
+                    button: true,
+                    label: 'Vale',
+                    excludeSemantics: true,
+                    onTap: () => Navigator.of(ctx).pop(),
+                    child: FilledButton(
+                      onPressed: () => Navigator.of(ctx).pop(),
+                      style: FilledButton.styleFrom(
+                        minimumSize: Size(ctx.medida(96), ctx.medida(54)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      child: Icon(Icons.check_rounded, size: ctx.medida(32)),
+                    ),
+                  ),
+                ),
+              ],
+            )
+          : AlertDialog(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(24),
+              ),
+              title: Row(
+                children: [
+                  Icon(
+                    Icons.badge_outlined,
+                    color: p.primary,
+                    size: ctx.medida(36),
+                  ),
+                  const SizedBox(width: 10),
+                  Text(
+                    'Mis datos',
+                    style: TextStyle(
+                      fontSize: ctx.letra(Letra.destacado),
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ],
+              ),
+              content: SizedBox(
+                width: ctx.medida(520),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (final (icono, _, etiqueta, valor) in filas)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Row(
+                          children: [
+                            Icon(icono, color: p.primary, size: ctx.medida(30)),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    etiqueta,
+                                    style: TextStyle(
+                                      fontSize: ctx.letra(Letra.detalle),
+                                      color: p.textSoft,
+                                    ),
+                                  ),
+                                  Text(
+                                    valor,
+                                    style: TextStyle(
+                                      fontSize: ctx.letra(Letra.normal),
+                                      fontWeight: FontWeight.w800,
+                                      color: p.textDark,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                   ],
                 ),
               ),
-          ],
-        ),
-      ),
-      actions: [
-        FilledButton(
-          onPressed: () => Navigator.of(ctx).pop(),
-          child: Text(
-            'Vale',
-            style: TextStyle(fontSize: ctx.letra(Letra.normal)),
-          ),
-        ),
-      ],
+              actions: [
+                FilledButton(
+                  onPressed: () => Navigator.of(ctx).pop(),
+                  child: Text(
+                    'Vale',
+                    style: TextStyle(fontSize: ctx.letra(Letra.normal)),
+                  ),
+                ),
+              ],
+            ),
     ),
   );
 }
