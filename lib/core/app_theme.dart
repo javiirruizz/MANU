@@ -508,6 +508,12 @@ class AppTheme {
           color: Color.lerp(palette.textSoft, palette.surface, 0.45),
           fontWeight: FontWeight.w400,
         ),
+        // Las explicaciones debajo de los campos, también en gris clarito
+        helperStyle: TextStyle(
+          fontSize: Letra.detalle,
+          color: Color.lerp(palette.textSoft, palette.surface, 0.3),
+        ),
+        helperMaxLines: 3,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
           borderSide: BorderSide(color: palette.divider),
@@ -572,7 +578,7 @@ class AppTheme {
           ),
           textStyle: const TextStyle(
             fontSize: Letra.detalle,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
           ),
           side: BorderSide(
             color: altoContraste ? Colors.black : colorTextoAccion,
@@ -587,6 +593,36 @@ class AppTheme {
           selectedBackgroundColor: colorTextoAccion,
           minimumSize: minimoPulsable,
         ),
+      ),
+
+      // Mismo tamaño de letra en listas, chips, pestañas y desplegables;
+      // las explicaciones (subtítulos) en gris clarito
+      listTileTheme: ListTileThemeData(
+        titleTextStyle: TextStyle(
+          fontSize: Letra.detalle,
+          color: palette.textDark,
+          fontWeight: altoContraste ? FontWeight.w700 : FontWeight.w600,
+        ),
+        subtitleTextStyle: TextStyle(
+          fontSize: Letra.detalle,
+          color: altoContraste
+              ? palette.textSoft
+              : Color.lerp(palette.textSoft, palette.surface, 0.3),
+        ),
+      ),
+      chipTheme: ChipThemeData(
+        labelStyle: TextStyle(
+          fontSize: Letra.detalle,
+          color: palette.textDark,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+      tabBarTheme: const TabBarThemeData(
+        labelStyle: TextStyle(
+          fontSize: Letra.detalle,
+          fontWeight: FontWeight.w700,
+        ),
+        unselectedLabelStyle: TextStyle(fontSize: Letra.detalle),
       ),
 
       // Tipografía adaptada
@@ -605,10 +641,11 @@ class AppTheme {
           color: palette.textSoft,
           fontWeight: altoContraste ? FontWeight.w600 : FontWeight.normal,
         ),
+        // Es la letra de los desplegables: igual que la de los campos
         titleMedium: TextStyle(
-          fontSize: Letra.normal,
+          fontSize: Letra.detalle,
           color: palette.textDark,
-          fontWeight: altoContraste ? FontWeight.w800 : FontWeight.w600,
+          fontWeight: altoContraste ? FontWeight.w600 : FontWeight.normal,
         ),
       ),
     );

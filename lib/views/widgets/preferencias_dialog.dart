@@ -704,7 +704,7 @@ class _Interruptor extends StatelessWidget {
             color: p.textDark,
           ),
         ),
-        subtitle: Text(ayuda, style: TextStyle(color: p.textSoft)),
+        subtitle: Text(ayuda),
       ),
     );
   }
