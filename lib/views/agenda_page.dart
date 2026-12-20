@@ -11,6 +11,7 @@ import '../viewmodels/agenda_view_model.dart';
 import '../viewmodels/auth_view_model.dart';
 import '../core/tamanos.dart';
 import 'widgets/date_bar.dart';
+import 'widgets/pictograma_imagen.dart';
 import 'widgets/routine_section.dart';
 import 'widgets/top_bar.dart';
 import 'widgets/vista_semanal.dart';
@@ -132,11 +133,13 @@ class AgendaPage extends StatelessWidget {
                               child: tardeLibre
                                   ? _BotonCabecera(
                                       icono: Icons.photo_library_outlined,
+                                      pictograma: 'fotos',
                                       texto: 'Mi galería',
                                       destino: (_) => GaleriaPage(yo: usuario),
                                     )
                                   : _BotonCabecera(
                                       icono: Icons.fact_check_outlined,
+                                      pictograma: 'pasar lista',
                                       texto: 'Pasar lista',
                                       destino: (_) =>
                                           PasarListaPage(yo: usuario),
@@ -163,11 +166,13 @@ class AgendaPage extends StatelessWidget {
 class _BotonCabecera extends StatelessWidget {
   const _BotonCabecera({
     required this.icono,
+    this.pictograma,
     required this.texto,
     required this.destino,
   });
 
   final IconData icono;
+  final String? pictograma;
   final String texto;
   final WidgetBuilder destino;
 
@@ -180,7 +185,7 @@ class _BotonCabecera extends StatelessWidget {
             SoloPictogramasScope(activo: soloPicto, child: destino(context)),
       ),
     );
-    if (context.soloPictogramas) {
+    if (soloPicto) {
       return Tooltip(
         message: texto,
         child: Semantics(
@@ -192,34 +197,60 @@ class _BotonCabecera extends StatelessWidget {
           child: FilledButton(
             onPressed: abrir,
             style: FilledButton.styleFrom(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 18),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               minimumSize: const Size(0, 64),
               tapTargetSize: MaterialTapTargetSize.padded,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
               ),
             ),
-            child: Icon(icono, size: 30),
+            child: pictograma != null
+                ? PictogramaImagen(
+                    consulta: pictograma,
+                    size: context.medida(52),
+                    iconoReserva: icono,
+                    decorativa: true,
+                  )
+                : Icon(icono, size: 30),
           ),
         ),
       );
     }
 
-    return FilledButton.icon(
+    return FilledButton(
       onPressed: abrir,
-      icon: Icon(icono, size: 25),
-      label: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Text(
-          texto,
-          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
-        ),
-      ),
       style: FilledButton.styleFrom(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 18),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         minimumSize: const Size(0, 64),
         tapTargetSize: MaterialTapTargetSize.padded,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          if (pictograma != null)
+            PictogramaImagen(
+              consulta: pictograma,
+              size: context.medida(44),
+              iconoReserva: icono,
+              decorativa: true,
+            )
+          else
+            Icon(icono, size: 25),
+          const SizedBox(width: 8),
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                texto,
+                style: const TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
