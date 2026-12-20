@@ -105,13 +105,6 @@ class _GestionRolesDialogState extends State<GestionRolesDialog> {
                         color: AppColors.textDark,
                       ),
                     ),
-                    Text(
-                      'Gestión de perfiles de usuario y privacidad de la información',
-                      style: TextStyle(
-                        fontSize: context.letra(Letra.detalle),
-                        color: AppColors.textSoft,
-                      ),
-                    ),
                   ],
                 ),
               ),

@@ -504,18 +504,10 @@ class _IncidenciasPageState extends State<IncidenciasPage> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         const Text(
-                          'Actividad alternativa (Plan B de respaldo)',
+                          'Plan B',
                           style: TextStyle(
                             fontWeight: FontWeight.w800,
                             color: AppColors.primary,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          'Si una tarea afectada ya tiene su propio Plan B preventivo (HU 25), se usará ese; para el resto se aplicará este.',
-                          style: TextStyle(
-                            fontSize: context.letra(Letra.detalle),
-                            color: AppColors.textSoft,
                           ),
                         ),
                         const SizedBox(height: 10),
@@ -532,7 +524,7 @@ class _IncidenciasPageState extends State<IncidenciasPage> {
                         TextField(
                           controller: _planBDescCtrl,
                           decoration: const InputDecoration(
-                            labelText: 'Instrucciones breves (opcional)',
+                            labelText: 'Instrucciones breves',
                             filled: true,
                             fillColor: Colors.white,
                             border: OutlineInputBorder(),
@@ -545,7 +537,7 @@ class _IncidenciasPageState extends State<IncidenciasPage> {
                               child: TextField(
                                 controller: _paso1Ctrl,
                                 decoration: const InputDecoration(
-                                  labelText: 'Paso 1 (opcional)',
+                                  labelText: 'Paso 1',
                                   filled: true,
                                   fillColor: Colors.white,
                                   border: OutlineInputBorder(),
@@ -557,7 +549,7 @@ class _IncidenciasPageState extends State<IncidenciasPage> {
                               child: TextField(
                                 controller: _paso2Ctrl,
                                 decoration: const InputDecoration(
-                                  labelText: 'Paso 2 (opcional)',
+                                  labelText: 'Paso 2',
                                   filled: true,
                                   fillColor: Colors.white,
                                   border: OutlineInputBorder(),

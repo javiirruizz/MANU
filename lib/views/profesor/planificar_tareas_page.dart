@@ -137,8 +137,6 @@ class _PlanificarTareasPageState extends State<PlanificarTareasPage> {
             await widget.viewModel.cambiarFecha(nuevaFecha);
           },
           onObtenerTareasSemana: widget.viewModel.obtenerTareasSemana,
-          onAvisarMenuFamilias: (mes) =>
-              widget.viewModel.avisarMenuFamilias(mes, widget.profesorId),
           onObtenerMenusSemana: (comedorId, lunes) => _menuRepo.getMenus(
             comedorId,
             desde: lunes,

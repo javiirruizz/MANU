@@ -221,7 +221,6 @@ class _CopiasSeguridadPageState extends State<CopiasSeguridadPage> {
             padding: const EdgeInsets.all(20),
             children: [
               Text(
-                'La copia automática se hace cada $dias días, cuando entra un administrador. Las copias con más de un año se borran solas. '
                 'Contienen datos personales de menores: guarda los archivos descargados solo en equipos del centro.',
                 style: TextStyle(color: p.textSoft),
               ),
@@ -262,11 +261,6 @@ class _CopiasSeguridadPageState extends State<CopiasSeguridadPage> {
                   fontWeight: FontWeight.w800,
                   color: p.textDark,
                 ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'Si se pierden o se estropean datos, vuelve a dejarlos como estaban en una copia.',
-                style: TextStyle(color: p.textSoft),
               ),
               const SizedBox(height: 8),
               Wrap(

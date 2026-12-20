@@ -673,7 +673,7 @@ class _AltaUsuarioPageState extends State<AltaUsuarioPage> {
                     controller: _usuarioCtrl,
                     autocorrect: false,
                     decoration: const InputDecoration(
-                      labelText: 'Nombre de usuario * (ej. lucas.gomez)',
+                      labelText: 'Nombre de usuario *',
                       border: OutlineInputBorder(),
                     ),
                   ),
@@ -706,7 +706,7 @@ class _AltaUsuarioPageState extends State<AltaUsuarioPage> {
                   DropdownButtonFormField<ModoLogin>(
                     value: _modoLogin,
                     decoration: const InputDecoration(
-                      labelText: 'Modo de inicio de sesión (preferencia)',
+                      labelText: 'Modo de inicio de sesión',
                       prefixIcon: Icon(Icons.login_outlined),
                       border: OutlineInputBorder(),
                     ),
@@ -803,7 +803,7 @@ class _AltaUsuarioPageState extends State<AltaUsuarioPage> {
                     DropdownButtonFormField<String?>(
                       value: _claseSeleccionadaId,
                       decoration: const InputDecoration(
-                        labelText: 'Clase asignada (opcional)',
+                        labelText: 'Clase asignada',
                         prefixIcon: Icon(Icons.school_outlined),
                         border: OutlineInputBorder(),
                       ),
@@ -885,7 +885,7 @@ class _AltaUsuarioPageState extends State<AltaUsuarioPage> {
                   TextField(
                     controller: _dniCtrl,
                     decoration: const InputDecoration(
-                      labelText: 'DNI (opcional)',
+                      labelText: 'DNI',
                       border: OutlineInputBorder(),
                     ),
                   ),
@@ -894,7 +894,7 @@ class _AltaUsuarioPageState extends State<AltaUsuarioPage> {
                     controller: _telefonoCtrl,
                     keyboardType: TextInputType.phone,
                     decoration: const InputDecoration(
-                      labelText: 'Teléfono de contacto (opcional)',
+                      labelText: 'Teléfono de contacto',
                       border: OutlineInputBorder(),
                     ),
                   ),
@@ -904,9 +904,7 @@ class _AltaUsuarioPageState extends State<AltaUsuarioPage> {
                     keyboardType: TextInputType.emailAddress,
                     autocorrect: false,
                     decoration: const InputDecoration(
-                      labelText: 'Correo de recuperación (opcional)',
-                      helperText:
-                          'Necesario para poder restablecer la contraseña por correo.',
+                      labelText: 'Correo de recuperación',
                       helperMaxLines: 2,
                       border: OutlineInputBorder(),
                     ),
@@ -917,7 +915,7 @@ class _AltaUsuarioPageState extends State<AltaUsuarioPage> {
                     icon: const Icon(Icons.cake_outlined),
                     label: Text(
                       _fechaNacimiento == null
-                          ? 'Fecha de nacimiento (opcional)'
+                          ? 'Fecha de nacimiento'
                           : '${_fechaNacimiento!.day}/${_fechaNacimiento!.month}/${_fechaNacimiento!.year}',
                     ),
                   ),
@@ -1093,7 +1091,7 @@ class _EditarUsuarioDialogState extends State<_EditarUsuarioDialog> {
                 initialValue: widget.usuario.nombreUsuario,
                 enabled: false,
                 decoration: const InputDecoration(
-                  labelText: 'Nombre de usuario (no editable)',
+                  labelText: 'Nombre de usuario',
                   border: OutlineInputBorder(),
                 ),
               ),
@@ -1101,7 +1099,7 @@ class _EditarUsuarioDialogState extends State<_EditarUsuarioDialog> {
               TextField(
                 controller: _dniCtrl,
                 decoration: const InputDecoration(
-                  labelText: 'DNI (opcional)',
+                  labelText: 'DNI',
                   border: OutlineInputBorder(),
                 ),
               ),
@@ -1110,7 +1108,7 @@ class _EditarUsuarioDialogState extends State<_EditarUsuarioDialog> {
                 controller: _telefonoCtrl,
                 keyboardType: TextInputType.phone,
                 decoration: const InputDecoration(
-                  labelText: 'Teléfono de contacto (opcional)',
+                  labelText: 'Teléfono de contacto',
                   border: OutlineInputBorder(),
                 ),
               ),
@@ -1123,7 +1121,7 @@ class _EditarUsuarioDialogState extends State<_EditarUsuarioDialog> {
                       icon: const Icon(Icons.cake_outlined),
                       label: Text(
                         _fechaNacimiento == null
-                            ? 'Fecha de nacimiento (opcional)'
+                            ? 'Fecha de nacimiento'
                             : '${_fechaNacimiento!.day}/${_fechaNacimiento!.month}/${_fechaNacimiento!.year}',
                       ),
                     ),
@@ -1269,7 +1267,7 @@ class _SelectorAvatarInicial extends StatelessWidget {
             children: [
               const Expanded(
                 child: Text(
-                  'Avatar para el inicio de sesión (opcional)',
+                  'Avatar para el inicio de sesión',
                   style: TextStyle(
                     fontWeight: FontWeight.w700,
                     color: AppColors.primary,

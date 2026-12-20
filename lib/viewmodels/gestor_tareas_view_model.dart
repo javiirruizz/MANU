@@ -1,5 +1,4 @@
 import 'package:flutter/foundation.dart';
-import '../data/menu_mensual_pdf.dart';
 
 import '../data/notificacion_repository.dart';
 import '../data/tarea_repository.dart';
@@ -287,45 +286,6 @@ class GestorTareasViewModel extends ChangeNotifier {
 
       await _notificacionService.guardarNotificacionEnBD(aviso);
     }
-  }
-
-  /// Avisa a las familias de los alumnos de que ya está el menú de [mes]
-  /// para que lo vean o lo descarguen. Devuelve a cuántas ha avisado.
-  Future<int> avisarMenuFamilias(DateTime mes, String profesorId) async {
-    final alumnoIds = _alumnos.map((a) => a.id).toSet();
-    final usuarios = await _usuarioRepo.listarUsuarios();
-    final familiares = usuarios
-        .where(
-          (u) =>
-              u.rol == RolUsuario.familiar &&
-              u.estado == EstadoCuenta.activa &&
-              u.alumnoIds.any(alumnoIds.contains),
-        )
-        .map((u) => u.id)
-        .toList();
-    if (familiares.isEmpty) return 0;
-    final emisor = usuarios.where((u) => u.id == profesorId).firstOrNull;
-    final nombreMes = MenuMensualPdf.nombreMes(mes);
-    final ahora = DateTime.now();
-    await _notificacionService.guardarNotificacionEnBD(
-      Notificacion(
-        idNotificacion: '',
-        idTarea: '',
-        idAlumnos: const [],
-        idFamiliares: familiares,
-        fecha: ahora,
-        hora: ahora,
-        titulo: 'Menú del comedor de $nombreMes',
-        mensaje:
-            'Ya está el menú del comedor de $nombreMes. Puedes verlo y '
-            'descargarlo en "Menú".',
-        emisorId: profesorId,
-        emisorNombre: emisor?.nombre ?? 'Profesorado',
-        urgente: false,
-        tipo: Notificacion.tipoMenuMensual,
-      ),
-    );
-    return familiares.length;
   }
 
   Future<bool> actualizarPasos(String tareaId, List<Paso> pasos) async {

@@ -238,7 +238,7 @@ class _CrearClaseDialogState extends State<CrearClaseDialog> {
                         controller: _descripcionCtrl,
                         maxLines: 2,
                         decoration: InputDecoration(
-                          labelText: 'Descripción / Observaciones (opcional)',
+                          labelText: 'Descripción / Observaciones',
                           hintText:
                               'Ej. Grupo de mañana, tutoría de primaria...',
                           prefixIcon: const Icon(Icons.description_outlined),
@@ -254,13 +254,6 @@ class _CrearClaseDialogState extends State<CrearClaseDialog> {
                         style: TextStyle(
                           fontWeight: FontWeight.bold,
                           color: AppColors.textDark,
-                        ),
-                      ),
-                      Text(
-                        'Solo para clases: los alumnos no pueden ponérselo de avatar.',
-                        style: TextStyle(
-                          fontSize: context.letra(Letra.detalle),
-                          color: AppColors.textSoft,
                         ),
                       ),
                       const SizedBox(height: 6),

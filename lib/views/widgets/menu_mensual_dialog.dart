@@ -6,7 +6,7 @@ import '../../data/usuario_repository.dart';
 import '../../models/usuario.dart';
 
 /// Qué se quiere hacer con el menú del mes.
-enum AccionMenuMensual { guardarPdf, imprimir, avisarFamilias }
+enum AccionMenuMensual { guardarPdf, imprimir }
 
 /// Mes elegido y qué hacer con su menú.
 class EleccionMenuMensual {
@@ -17,12 +17,8 @@ class EleccionMenuMensual {
 }
 
 /// Ventana "Menú del mes": se elige este mes o el que viene y si se guarda
-/// en PDF o se imprime. Con [conAvisoFamilias] sale también el botón para
-/// avisar a las familias (solo el profesorado).
-Future<EleccionMenuMensual?> elegirMenuMensual(
-  BuildContext context, {
-  bool conAvisoFamilias = false,
-}) {
+/// en PDF o se imprime./
+Future<EleccionMenuMensual?> elegirMenuMensual(BuildContext context) {
   final hoy = DateTime.now();
   final meses = [
     DateTime(hoy.year, hoy.month),
@@ -63,12 +59,6 @@ Future<EleccionMenuMensual?> elegirMenuMensual(
               onPressed: () => Navigator.pop(ctx),
               child: const Text('Cancelar'),
             ),
-            if (conAvisoFamilias)
-              OutlinedButton.icon(
-                onPressed: () => elegir(AccionMenuMensual.avisarFamilias),
-                icon: const Icon(Icons.campaign_outlined),
-                label: const Text('Avisar a las familias'),
-              ),
             OutlinedButton.icon(
               onPressed: () => elegir(AccionMenuMensual.guardarPdf),
               icon: const Icon(Icons.picture_as_pdf_outlined),

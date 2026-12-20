@@ -201,7 +201,7 @@ void main() {
         await tester.enterText(
           find.widgetWithText(
             TextFormField,
-            'Descripción / Observaciones (opcional)',
+            'Descripción / Observaciones',
           ),
           'Grupo de mañana',
         );

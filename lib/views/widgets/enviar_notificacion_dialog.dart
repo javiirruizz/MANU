@@ -258,7 +258,7 @@ class _EnviarNotificacionDialogState extends State<EnviarNotificacionDialog> {
                       initialValue: _alumnoSeleccionadoId,
                       decoration: InputDecoration(
                         labelText: esParaFamiliares
-                            ? 'Alumno (se enviará a sus familiares) *'
+                            ? 'Alumno *'
                             : 'Alumno destinatario *',
                         border: const OutlineInputBorder(),
                         prefixIcon: const Icon(Icons.person),

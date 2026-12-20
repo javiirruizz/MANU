@@ -100,23 +100,6 @@ class _EncargadoListaPageState extends State<EncargadoListaPage> {
                 : ListView(
                     padding: const EdgeInsets.all(16),
                     children: [
-                      Container(
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: p.cardTint,
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: Text(
-                          'Activa a los alumnos que saben pasar lista. Solo a '
-                          'ellos se les puede asignar la tarea «Pasar lista»; '
-                          'el botón para pasarla les sale dentro de esa tarea.',
-                          style: TextStyle(
-                            fontSize: context.letra(Letra.detalle),
-                            color: p.textDark,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
                       for (final a in _alumnos) ...[
                         _fila(a, p),
                         const SizedBox(height: 10),

@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../core/tamanos.dart';
+import 'profesor/menu_page.dart';
 
 import '../core/app_theme.dart';
-import '../data/menu_repository.dart';
 import '../data/tarea_repository.dart';
 import '../data/usuario_repository.dart';
 import '../models/usuario.dart';
@@ -23,7 +23,6 @@ import 'alta_usuario_page.dart';
 import 'profesor/planificar_tareas_page.dart';
 import 'widgets/enviar_notificacion_dialog.dart';
 import 'widgets/crear_clase_dialog.dart';
-import 'widgets/gestion_menu_dialog.dart';
 import 'widgets/gestion_roles_dialog.dart';
 import 'familiar/conversaciones_page.dart';
 import 'widgets/panel_inicio.dart';
@@ -142,10 +141,9 @@ class AdminHomePage extends StatelessWidget {
           titulo: 'Menú',
           seccion: 'Día a día',
           icono: Icons.restaurant_menu,
-          onTap: () => showDialog<void>(
-            context: context,
-            builder: (_) => GestionMenuDialog(repository: MenuRepository()),
-          ),
+          onTap: () => Navigator.of(
+            context,
+          ).push(MaterialPageRoute(builder: (_) => const MenuPage())),
         ),
 
       // --- Enviar Aviso Push Personalizado (HU 35) ---

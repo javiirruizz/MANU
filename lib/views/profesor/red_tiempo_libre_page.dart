@@ -127,11 +127,6 @@ class _RedTiempoLibrePageState extends State<RedTiempoLibrePage> {
         child: ListView(
           padding: const EdgeInsets.all(20),
           children: [
-            Text(
-              'A quien tenga acceso le aparecerá el botón Mañana / Tarde en su agenda: la tarde es su tiempo libre.',
-              style: TextStyle(color: context.palette.textSoft),
-            ),
-            const SizedBox(height: 16),
             _titulo(context, 'Con acceso (${conAcceso.length})'),
             if (conAcceso.isEmpty)
               const Padding(

@@ -219,7 +219,7 @@ class _AgendaFamiliarPageState extends State<AgendaFamiliarPage> {
                       controller: descCtrl,
                       maxLines: 2,
                       style: TextStyle(fontSize: context.letra(Letra.detalle)),
-                      decoration: _deco(p, 'Indicaciones (opcional)'),
+                      decoration: _deco(p, 'Indicaciones'),
                     ),
                     const SizedBox(height: 16),
                     Text(

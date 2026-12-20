@@ -215,7 +215,7 @@ class _ValoracionPlanBDialogState extends State<_ValoracionPlanBDialog> {
                 maxLines: 3,
                 style: TextStyle(fontSize: context.letra(Letra.detalle)),
                 decoration: InputDecoration(
-                  labelText: '¿Cómo se adaptó al cambio? (opcional)',
+                  labelText: '¿Cómo se adaptó al cambio?',
                   hintText:
                       'Ej. Al principio le costó, pero con el pictograma lo entendió',
                   border: OutlineInputBorder(

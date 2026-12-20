@@ -203,7 +203,7 @@ void main() {
       await tester.pump();
       await tester.pump();
 
-      expect(find.text('Gestión del Menú Semanal'), findsOneWidget);
+      expect(find.text('Menú del mes'), findsOneWidget);
       expect(find.text('Sopa'), findsOneWidget);
 
       await tester.enterText(

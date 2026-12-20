@@ -5,7 +5,6 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/app_colors.dart';
 import '../../data/clase_repository.dart';
 import '../../models/clase.dart';
 import '../../models/paso.dart';
@@ -20,7 +19,6 @@ import '../../models/plan_b.dart';
 import '../../models/tarea_predefinida.dart';
 import '../../data/menu_mensual_pdf.dart';
 import '../widgets/formulario_tarea.dart';
-import '../widgets/menu_mensual_dialog.dart';
 
 enum TipoAsignacion { individual, grupal, clase, recurrente }
 
@@ -58,7 +56,6 @@ class GestorTareasPage extends StatefulWidget {
     this.onSubirAudio,
     this.onObtenerMenusSemana,
     this.onObtenerTareasSemana,
-    this.onAvisarMenuFamilias,
   });
 
   final List<Usuario> alumnos;
@@ -71,10 +68,6 @@ class GestorTareasPage extends StatefulWidget {
   final Future<List<Menu>> Function(String comedorId, DateTime lunes)?
   onObtenerMenusSemana;
   final Future<List<Tarea>> Function(DateTime lunes)? onObtenerTareasSemana;
-
-  /// Avisa a las familias de que ya está el menú del mes. Devuelve a
-  /// cuántas ha avisado.
-  final Future<int> Function(DateTime mes)? onAvisarMenuFamilias;
 
   final FutureOr<dynamic> Function(
     Tarea nuevaTarea,
@@ -162,92 +155,6 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
     final id = t.pictogramaId;
     if (id == null || id.isEmpty) return null;
     return 'https://static.arasaac.org/pictograms/$id/${id}_300.png';
-  }
-
-  /// Menú del comedor de un mes entero para imprimirlo o guardarlo en PDF
-  /// y avisar a las familias de que ya pueden verlo.
-  Future<void> _menuDelMes() async {
-    final eleccion = await elegirMenuMensual(
-      context,
-      conAvisoFamilias: widget.onAvisarMenuFamilias != null,
-    );
-    if (eleccion == null || !mounted) return;
-    final mes = eleccion.mes;
-    if (eleccion.accion == AccionMenuMensual.avisarFamilias) {
-      await _avisarMenuFamilias(mes);
-      return;
-    }
-    final imprimir = eleccion.accion == AccionMenuMensual.imprimir;
-
-    final messenger = ScaffoldMessenger.of(context);
-    final comedorId =
-        widget.alumnos
-            .where((a) => a.id == _filtroAlumnoId)
-            .map((a) => a.comedorId)
-            .firstOrNull ??
-        'comedor_principal';
-
-    // Se piden los menús semana a semana, desde el lunes de la primera
-    final platos = <DateTime, List<PlatoPdf>>{};
-    final ultimo = DateTime(mes.year, mes.month + 1, 0);
-    var lunes = _lunesDe(mes);
-    while (!lunes.isAfter(ultimo) && widget.onObtenerMenusSemana != null) {
-      try {
-        for (final m in await widget.onObtenerMenusSemana!(comedorId, lunes)) {
-          platos[DateTime(m.fecha.year, m.fecha.month, m.fecha.day)] =
-              MenuMensualPdf.platosPdf(m);
-        }
-      } catch (e) {
-        debugPrint('Menú de la semana $lunes no cargado: $e');
-      }
-      lunes = DateTime(lunes.year, lunes.month, lunes.day + 7);
-    }
-
-    messenger.showSnackBar(
-      const SnackBar(content: Text('Preparando el menú...')),
-    );
-
-    // Platos sin pictograma: se buscan por su nombre, como en la pantalla,
-    // para que lo entiendan también los que aún no leen
-    final encontrados = await MenuMensualPdf.pictosPorNombre([
-      for (final lista in platos.values) ...lista,
-    ]);
-    platos.updateAll(
-      (_, lista) => [
-        for (final p in lista) MenuMensualPdf.conPicto(p, encontrados),
-      ],
-    );
-    try {
-      final servicio = AgendaPdfService();
-      final bytes = await servicio.generarMenuMensual(mes: mes, platos: platos);
-      final archivo = MenuMensualPdf.nombreArchivo(mes);
-      if (imprimir) {
-        await servicio.imprimir(bytes, archivo);
-      } else {
-        await servicio.compartir(bytes, archivo);
-      }
-    } catch (e, st) {
-      debugPrint('Error PDF menú: $e\n$st');
-      messenger.showSnackBar(
-        SnackBar(content: Text('No se pudo generar el menú: $e')),
-      );
-    }
-  }
-
-  /// Avisa a las familias de los alumnos de que ya está el menú de [mes].
-  Future<void> _avisarMenuFamilias(DateTime mes) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final avisadas = await widget.onAvisarMenuFamilias!(mes);
-    if (!mounted) return;
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text(
-          avisadas == 0
-              ? 'No hay familias a las que avisar.'
-              : 'Avisadas $avisadas familias del menú de ${MenuMensualPdf.nombreMes(mes)}.',
-        ),
-      ),
-    );
   }
 
   Future<void> _exportar({required bool imprimir}) async {
@@ -659,11 +566,6 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
             ),
             tooltip: 'Guardar PDF',
             onPressed: () => _exportar(imprimir: false),
-          ),
-          IconButton(
-            icon: Icon(Icons.restaurant_menu, color: p.primary, size: 28),
-            tooltip: 'Imprimir el menú del mes',
-            onPressed: _menuDelMes,
           ),
           IconButton(
             icon: Icon(
@@ -1308,7 +1210,7 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
               ),
               if (!esEdicion) ...[
                 const SizedBox(height: 16),
-                etiqueta('Tareas del centro (ya tienen sus pasos):'),
+                etiqueta('Tareas del centro:'),
                 Wrap(
                   spacing: 10,
                   runSpacing: 10,
@@ -1371,18 +1273,6 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
                 },
               ),
               const SizedBox(height: 16),
-              if (_esPasarLista)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Text(
-                    'Solo salen los alumnos que saben pasar lista (se eligen en '
-                    '«Pasar lista» del panel).',
-                    style: TextStyle(
-                      fontSize: context.letra(Letra.detalle),
-                      color: p.textSoft,
-                    ),
-                  ),
-                ),
               _buildSelectorAlumnos(),
               const SizedBox(height: 16),
               if (_tipoAsignacion == TipoAsignacion.recurrente) ...[
@@ -1397,19 +1287,19 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
                   items: const [
                     DropdownMenuItem(
                       value: FrecuenciaRecurrencia.diario,
-                      child: Text('Diario (Todos los días)'),
+                      child: Text('Todos los días'),
                     ),
                     DropdownMenuItem(
                       value: FrecuenciaRecurrencia.diasLectivos,
-                      child: Text('Días lectivos (Lunes a Viernes)'),
+                      child: Text('De lunes a viernes'),
                     ),
                     DropdownMenuItem(
                       value: FrecuenciaRecurrencia.semanal,
-                      child: Text('Semanal (Mismo día cada semana)'),
+                      child: Text('Cada semana'),
                     ),
                     DropdownMenuItem(
                       value: FrecuenciaRecurrencia.diasConcretos,
-                      child: Text('Días sueltos (Elegir qué días)'),
+                      child: Text('Días sueltos'),
                     ),
                   ],
                   onChanged: (val) => setState(() => _frecuencia = val!),
@@ -1488,15 +1378,12 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
                       fontWeight: FontWeight.w700,
                     ),
                   ),
-                  subtitle: const Text(
-                    'Se da por terminada al acabar su hora, sin que el alumno la marque.',
-                  ),
                 ),
               ),
               const SizedBox(height: 20),
 
               // ---- PLAN B PREVENTIVO (HU 25) ----
-              etiqueta('Plan B, por si algo falla (Opcional):'),
+              etiqueta('Plan B:'),
               TextFormField(
                 controller: _planBNombreCtrl,
                 style: TextStyle(fontSize: context.letra(Letra.detalle)),
@@ -1521,13 +1408,13 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
               const SizedBox(height: 20),
 
               // ---- SECCIÓN MULTIMEDIA (HU 08.2) ----
-              etiqueta('Recursos Multimedia (Opcional):'),
+              etiqueta('Recursos multimedia:'),
               TextFormField(
                 controller: _enlaceWebCtrl,
                 style: TextStyle(fontSize: context.letra(Letra.detalle)),
                 decoration: _deco(
                   p,
-                  'Enlace web (YouTube, Drive, recurso externo...)',
+                  'Enlace web',
                   hint: 'https://...',
                   icono: Icons.link,
                 ),
@@ -1822,7 +1709,7 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Lista de verificación / Paso a paso (Opcional):',
+          'Pasos:',
           style: TextStyle(
             fontSize: context.letra(Letra.detalle),
             fontWeight: FontWeight.w800,
@@ -1857,7 +1744,7 @@ class _GestorTareasPageState extends State<GestorTareasPage> {
         const SizedBox(height: 10),
         if (_pasos.isEmpty)
           Text(
-            'Sin pasos. Añade pasos y ordénalos para guiar al alumno.',
+            'Sin pasos.',
             style: TextStyle(
               fontSize: context.letra(Letra.detalle),
               color: p.textSoft,

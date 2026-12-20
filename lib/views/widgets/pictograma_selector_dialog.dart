@@ -49,7 +49,7 @@ class _PictogramaSelectorDialogState extends State<PictogramaSelectorDialog> {
       animation: _vm,
       builder: (context, _) {
         return AlertDialog(
-          title: const Text('Biblioteca de Pictogramas (ARASAAC)'),
+          title: const Text('Pictogramas'),
           content: SizedBox(
             width: 600,
             height: 450,
