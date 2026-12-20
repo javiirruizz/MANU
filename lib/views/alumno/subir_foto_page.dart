@@ -117,10 +117,16 @@ class _SubirFotoPageState extends State<SubirFotoPage> {
       if (ids.isEmpty) return;
       final todos = await _usuarios.streamUsuariosConAgenda().first;
       final candidatos = <Usuario>[];
-      for (final u in todos) {
-        if (ids.contains(u.id) &&
-            await _galeria.puedeEtiquetar(autor: widget.yo, amigo: u)) {
-          candidatos.add(u);
+      for (final u in todos.where((u) => ids.contains(u.id))) {
+        // Si falla la comprobación de un amigo, los demás siguen saliendo
+        try {
+          if (await _galeria.puedeEtiquetar(autor: widget.yo, amigo: u)) {
+            candidatos.add(u);
+          } else {
+            debugPrint('No se puede etiquetar a ${u.nombre}');
+          }
+        } catch (e) {
+          debugPrint('No se pudo comprobar a ${u.nombre}: $e');
         }
       }
       candidatos.sort((a, b) => a.nombre.compareTo(b.nombre));
