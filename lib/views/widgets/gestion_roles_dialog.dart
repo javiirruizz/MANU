@@ -150,18 +150,22 @@ class _GestionRolesDialogState extends State<GestionRolesDialog> {
                         child: Row(
                           children: [
                             ChoiceChip(
-                              label: const Text(
+                              label: Text(
                                 'Todos',
-                                style: TextStyle(fontSize: 11),
+                                style: TextStyle(
+                                  fontSize: context.letra(Letra.detalle) * 0.8,
+                                ),
                               ),
                               selected: _vm.filtroRol == null,
                               onSelected: (_) => _vm.filtrarPorRol(null),
                             ),
                             const SizedBox(width: 4),
                             ChoiceChip(
-                              label: const Text(
+                              label: Text(
                                 'Admin',
-                                style: TextStyle(fontSize: 11),
+                                style: TextStyle(
+                                  fontSize: context.letra(Letra.detalle) * 0.8,
+                                ),
                               ),
                               selected:
                                   _vm.filtroRol == RolUsuario.administrador,
@@ -170,9 +174,11 @@ class _GestionRolesDialogState extends State<GestionRolesDialog> {
                             ),
                             const SizedBox(width: 4),
                             ChoiceChip(
-                              label: const Text(
+                              label: Text(
                                 'Profesores',
-                                style: TextStyle(fontSize: 11),
+                                style: TextStyle(
+                                  fontSize: context.letra(Letra.detalle) * 0.8,
+                                ),
                               ),
                               selected: _vm.filtroRol == RolUsuario.profesor,
                               onSelected: (_) =>
@@ -180,9 +186,11 @@ class _GestionRolesDialogState extends State<GestionRolesDialog> {
                             ),
                             const SizedBox(width: 4),
                             ChoiceChip(
-                              label: const Text(
+                              label: Text(
                                 'Familiares',
-                                style: TextStyle(fontSize: 11),
+                                style: TextStyle(
+                                  fontSize: context.letra(Letra.detalle) * 0.8,
+                                ),
                               ),
                               selected: _vm.filtroRol == RolUsuario.familiar,
                               onSelected: (_) =>
@@ -190,9 +198,11 @@ class _GestionRolesDialogState extends State<GestionRolesDialog> {
                             ),
                             const SizedBox(width: 4),
                             ChoiceChip(
-                              label: const Text(
+                              label: Text(
                                 'Alumnos',
-                                style: TextStyle(fontSize: 11),
+                                style: TextStyle(
+                                  fontSize: context.letra(Letra.detalle) * 0.8,
+                                ),
                               ),
                               selected: _vm.filtroRol == RolUsuario.alumno,
                               onSelected: (_) =>
@@ -268,8 +278,12 @@ class _GestionRolesDialogState extends State<GestionRolesDialog> {
                                                 ),
                                                 Text(
                                                   'Usuario: ${u.nombreUsuario}',
-                                                  style: const TextStyle(
-                                                    fontSize: 11,
+                                                  style: TextStyle(
+                                                    fontSize:
+                                                        context.letra(
+                                                          Letra.detalle,
+                                                        ) *
+                                                        0.8,
                                                     color: AppColors.textSoft,
                                                   ),
                                                 ),
@@ -292,7 +306,11 @@ class _GestionRolesDialogState extends State<GestionRolesDialog> {
                                               u.rol.name.toUpperCase(),
                                               style: TextStyle(
                                                 color: rolColor,
-                                                fontSize: 10,
+                                                fontSize:
+                                                    context.letra(
+                                                      Letra.detalle,
+                                                    ) *
+                                                    0.8,
                                                 fontWeight: FontWeight.bold,
                                               ),
                                             ),
@@ -441,10 +459,12 @@ class _GestionRolesDialogState extends State<GestionRolesDialog> {
                                   Column(
                                     crossAxisAlignment: CrossAxisAlignment.end,
                                     children: [
-                                      const Text(
+                                      Text(
                                         'Rol',
                                         style: TextStyle(
-                                          fontSize: 11,
+                                          fontSize:
+                                              context.letra(Letra.detalle) *
+                                              0.8,
                                           fontWeight: FontWeight.bold,
                                           color: AppColors.textSoft,
                                         ),
@@ -558,8 +578,9 @@ class _GestionRolesDialogState extends State<GestionRolesDialog> {
                                     ),
                                     subtitle: Text(
                                       permiso.descripcion,
-                                      style: const TextStyle(
-                                        fontSize: 11,
+                                      style: TextStyle(
+                                        fontSize:
+                                            context.letra(Letra.detalle) * 0.8,
                                         color: AppColors.textSoft,
                                       ),
                                     ),

@@ -647,287 +647,284 @@ class _AltaUsuarioPageState extends State<AltaUsuarioPage> {
   Widget _buildTabAlta(UsuarioViewModel vm) {
     final error = _errorLocal ?? vm.mensajeError;
 
+    // Como los ajustes del móvil: cada grupo en su bloque blanco
+    Widget bloque(List<Widget> hijos) => Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: hijos,
+      ),
+    );
+
     return Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 520),
-          child: Card(
-            color: AppColors.surface,
-            elevation: 0,
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  TextField(
-                    controller: _nombreCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'Nombre completo *',
-                    ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TituloSeccion('Cuenta'),
+              bloque([
+                TextField(
+                  controller: _nombreCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Nombre completo *',
                   ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: _usuarioCtrl,
-                    autocorrect: false,
-                    decoration: const InputDecoration(
-                      labelText: 'Nombre de usuario *',
-                    ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _usuarioCtrl,
+                  autocorrect: false,
+                  decoration: const InputDecoration(
+                    labelText: 'Nombre de usuario *',
                   ),
-                  const SizedBox(height: 12),
-                  DropdownButtonFormField<RolUsuario>(
-                    initialValue: _rol,
-                    decoration: const InputDecoration(labelText: 'Perfil *'),
-                    items: [
-                      for (final r in RolUsuario.values)
-                        DropdownMenuItem(value: r, child: Text(_nombreRol(r))),
-                    ],
-                    onChanged: (r) => setState(() {
-                      _rol = r ?? _rol;
-                      if (_rol != RolUsuario.familiar) {
-                        _alumnosSeleccionadosIds.clear();
-                      }
-                      if (_rol != RolUsuario.alumno) {
-                        _claseSeleccionadaId = null;
-                      }
-                      if (!Usuario.esRolConAgenda(_rol)) {
-                        _fotoUrl = null;
-                        _soloPictogramas = false;
-                      }
-                    }),
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<RolUsuario>(
+                  initialValue: _rol,
+                  decoration: const InputDecoration(labelText: 'Perfil *'),
+                  items: [
+                    for (final r in RolUsuario.values)
+                      DropdownMenuItem(value: r, child: Text(_nombreRol(r))),
+                  ],
+                  onChanged: (r) => setState(() {
+                    _rol = r ?? _rol;
+                    if (_rol != RolUsuario.familiar) {
+                      _alumnosSeleccionadosIds.clear();
+                    }
+                    if (_rol != RolUsuario.alumno) {
+                      _claseSeleccionadaId = null;
+                    }
+                    if (!Usuario.esRolConAgenda(_rol)) {
+                      _fotoUrl = null;
+                      _soloPictogramas = false;
+                    }
+                  }),
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<ModoLogin>(
+                  value: _modoLogin,
+                  decoration: const InputDecoration(
+                    labelText: 'Modo de inicio de sesión',
+                    prefixIcon: Icon(Icons.login_outlined),
                   ),
-                  const SizedBox(height: 12),
-                  DropdownButtonFormField<ModoLogin>(
-                    value: _modoLogin,
-                    decoration: const InputDecoration(
-                      labelText: 'Modo de inicio de sesión',
-                      prefixIcon: Icon(Icons.login_outlined),
-                    ),
-                    items: [
-                      for (final m in ModoLogin.values)
-                        DropdownMenuItem(value: m, child: Text(m.etiqueta)),
-                    ],
-                    onChanged: (m) => setState(() {
-                      _modoLogin = m ?? ModoLogin.texto;
-                      if (_modoLogin == ModoLogin.pictogramas) {
+                  items: [
+                    for (final m in ModoLogin.values)
+                      DropdownMenuItem(value: m, child: Text(m.etiqueta)),
+                  ],
+                  onChanged: (m) => setState(() {
+                    _modoLogin = m ?? ModoLogin.texto;
+                    if (_modoLogin == ModoLogin.pictogramas) {
+                      if (_secuenciaInicial.isEmpty) {
+                        _secuenciaInicial =
+                            PictogramaClave.generarSecuenciaAleatoria();
+                      }
+                      if (Usuario.esRolConAgenda(_rol)) {
+                        _soloPictogramas = true;
+                      }
+                    }
+                  }),
+                ),
+                if (Usuario.esRolConAgenda(_rol))
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: _soloPictogramas,
+                    onChanged: (v) => setState(() {
+                      _soloPictogramas = v;
+                      if (v) {
+                        _modoLogin = ModoLogin.pictogramas;
                         if (_secuenciaInicial.isEmpty) {
                           _secuenciaInicial =
                               PictogramaClave.generarSecuenciaAleatoria();
                         }
-                        if (Usuario.esRolConAgenda(_rol)) {
-                          _soloPictogramas = true;
-                        }
                       }
                     }),
+                    title: const Text('Agenda solo con pictogramas'),
+                    subtitle: Text(
+                      'Activa el modo visual sin texto y la entrada con 4 pictogramas.',
+                      style: TextStyle(fontSize: context.letra(Letra.detalle)),
+                    ),
                   ),
-                  if (Usuario.esRolConAgenda(_rol))
-                    SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      value: _soloPictogramas,
-                      onChanged: (v) => setState(() {
-                        _soloPictogramas = v;
-                        if (v) {
-                          _modoLogin = ModoLogin.pictogramas;
-                          if (_secuenciaInicial.isEmpty) {
-                            _secuenciaInicial =
-                                PictogramaClave.generarSecuenciaAleatoria();
-                          }
-                        }
-                      }),
-                      title: const Text('Agenda solo con pictogramas'),
-                      subtitle: Text(
-                        'Activa el modo visual sin texto y la entrada con 4 pictogramas.',
-                        style: TextStyle(
-                          fontSize: context.letra(Letra.detalle),
-                        ),
-                      ),
-                    ),
-                  if (_modoLogin == ModoLogin.pictogramas) ...[
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: TituloSeccion(
-                            'Pictogramas de entrada',
-                            margen: EdgeInsets.zero,
-                          ),
-                        ),
-                        TextButton.icon(
-                          onPressed: () => setState(() {
-                            _secuenciaInicial =
-                                PictogramaClave.generarSecuenciaAleatoria();
-                          }),
-                          icon: const Icon(Icons.refresh, size: 18),
-                          label: const Text('Generar otra'),
-                        ),
-                      ],
-                    ),
-                    PictogramaPasswordPad(
-                      compacto: true,
-                      secuencia: _secuenciaInicial,
-                      onChanged: (s) => setState(() => _secuenciaInicial = s),
-                    ),
-                    CheckboxListTile(
-                      contentPadding: EdgeInsets.zero,
-                      value: _pedirCambioPrimerAcceso,
-                      onChanged: (v) =>
-                          setState(() => _pedirCambioPrimerAcceso = v ?? true),
-                      title: Text(
-                        'El alumno elegirá sus propios pictogramas en el primer acceso',
-                        style: TextStyle(
-                          fontSize: context.letra(Letra.detalle),
-                        ),
-                      ),
-                    ),
-                  ],
-                  if (Usuario.esRolConAgenda(_rol)) ...[
-                    const SizedBox(height: 12),
-                    _SelectorAvatarInicial(
-                      valorActual: _fotoUrl,
-                      onChanged: (v) => setState(() => _fotoUrl = v),
-                    ),
-                  ],
-                  if (_rol == RolUsuario.alumno) ...[
-                    const SizedBox(height: 12),
-                    DropdownButtonFormField<String?>(
-                      value: _claseSeleccionadaId,
-                      decoration: const InputDecoration(
-                        labelText: 'Clase asignada',
-                        prefixIcon: Icon(Icons.school_outlined),
-                      ),
-                      items: [
-                        const DropdownMenuItem(
-                          value: null,
-                          child: Text('Sin clase asignada'),
-                        ),
-                        ..._clases.map(
-                          (c) => DropdownMenuItem(
-                            value: c.id,
-                            child: Text(c.nombre),
-                          ),
-                        ),
-                      ],
-                      onChanged: (val) =>
-                          setState(() => _claseSeleccionadaId = val),
-                    ),
-                  ],
-                  if (_rol == RolUsuario.familiar) ...[
-                    const SizedBox(height: 12),
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: AppColors.cardBlue,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(
-                          color: AppColors.primary.withAlpha(60),
-                        ),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'Alumno(s) vinculados a este familiar *',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.primary,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          if (vm.alumnos.isEmpty)
-                            Text(
-                              'No hay alumnos registrados todavía. Crea primero la cuenta del alumno.',
-                              style: TextStyle(
-                                fontSize: context.letra(Letra.detalle),
-                                color: AppColors.textSoft,
-                              ),
-                            )
-                          else
-                            Wrap(
-                              spacing: 8,
-                              runSpacing: 6,
-                              children: vm.alumnos.map((alumno) {
-                                final seleccionado = _alumnosSeleccionadosIds
-                                    .contains(alumno.id);
-                                return FilterChip(
-                                  label: Text(alumno.nombre),
-                                  selected: seleccionado,
-                                  onSelected: (val) {
-                                    setState(() {
-                                      if (val) {
-                                        _alumnosSeleccionadosIds.add(alumno.id);
-                                      } else {
-                                        _alumnosSeleccionadosIds.remove(
-                                          alumno.id,
-                                        );
-                                      }
-                                    });
-                                  },
-                                );
-                              }).toList(),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ],
+                if (_modoLogin == ModoLogin.pictogramas) ...[
                   const SizedBox(height: 12),
-                  TextField(
-                    controller: _dniCtrl,
-                    decoration: const InputDecoration(labelText: 'DNI'),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TituloSeccion(
+                          'Pictogramas de entrada',
+                          margen: EdgeInsets.zero,
+                        ),
+                      ),
+                      TextButton.icon(
+                        onPressed: () => setState(() {
+                          _secuenciaInicial =
+                              PictogramaClave.generarSecuenciaAleatoria();
+                        }),
+                        icon: const Icon(Icons.refresh, size: 18),
+                        label: const Text('Generar otra'),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: _telefonoCtrl,
-                    keyboardType: TextInputType.phone,
-                    decoration: const InputDecoration(
-                      labelText: 'Teléfono de contacto',
-                    ),
+                  PictogramaPasswordPad(
+                    compacto: true,
+                    secuencia: _secuenciaInicial,
+                    onChanged: (s) => setState(() => _secuenciaInicial = s),
                   ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: _emailCtrl,
-                    keyboardType: TextInputType.emailAddress,
-                    autocorrect: false,
-                    decoration: const InputDecoration(
-                      labelText: 'Correo de recuperación',
-                      helperMaxLines: 2,
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: _pedirCambioPrimerAcceso,
+                    onChanged: (v) =>
+                        setState(() => _pedirCambioPrimerAcceso = v ?? true),
+                    title: Text(
+                      'El alumno elegirá sus propios pictogramas en el primer acceso',
+                      style: TextStyle(fontSize: context.letra(Letra.detalle)),
                     ),
-                  ),
-                  const SizedBox(height: 12),
-                  OutlinedButton.icon(
-                    onPressed: _elegirFecha,
-                    icon: const Icon(Icons.cake_outlined),
-                    label: Text(
-                      _fechaNacimiento == null
-                          ? 'Fecha de nacimiento'
-                          : '${_fechaNacimiento!.day}/${_fechaNacimiento!.month}/${_fechaNacimiento!.year}',
-                    ),
-                  ),
-                  if (error != null) ...[
-                    const SizedBox(height: 12),
-                    Text(
-                      error,
-                      style: const TextStyle(color: Colors.red),
-                      textAlign: TextAlign.center,
-                    ),
-                  ],
-                  const SizedBox(height: 16),
-                  FilledButton(
-                    onPressed: vm.cargando ? null : _crear,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.primary,
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                    ),
-                    child: vm.cargando
-                        ? const SizedBox(
-                            height: 20,
-                            width: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Text('Crear cuenta'),
                   ),
                 ],
+                if (Usuario.esRolConAgenda(_rol)) ...[
+                  const SizedBox(height: 12),
+                  _SelectorAvatarInicial(
+                    valorActual: _fotoUrl,
+                    onChanged: (v) => setState(() => _fotoUrl = v),
+                  ),
+                ],
+                if (_rol == RolUsuario.alumno) ...[
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<String?>(
+                    value: _claseSeleccionadaId,
+                    decoration: const InputDecoration(
+                      labelText: 'Clase asignada',
+                      prefixIcon: Icon(Icons.school_outlined),
+                    ),
+                    items: [
+                      const DropdownMenuItem(
+                        value: null,
+                        child: Text('Sin clase asignada'),
+                      ),
+                      ..._clases.map(
+                        (c) => DropdownMenuItem(
+                          value: c.id,
+                          child: Text(c.nombre),
+                        ),
+                      ),
+                    ],
+                    onChanged: (val) =>
+                        setState(() => _claseSeleccionadaId = val),
+                  ),
+                ],
+                if (_rol == RolUsuario.familiar) ...[
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    width: double.infinity,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        TituloSeccion(
+                          'Alumnos de este familiar *',
+                          margen: const EdgeInsets.only(bottom: 4),
+                        ),
+                        const SizedBox(height: 8),
+                        if (vm.alumnos.isEmpty)
+                          Text(
+                            'No hay alumnos registrados todavía. Crea primero la cuenta del alumno.',
+                            style: TextStyle(
+                              fontSize: context.letra(Letra.detalle),
+                              color: AppColors.textSoft,
+                            ),
+                          )
+                        else
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 6,
+                            children: vm.alumnos.map((alumno) {
+                              final seleccionado = _alumnosSeleccionadosIds
+                                  .contains(alumno.id);
+                              return FilterChip(
+                                label: Text(alumno.nombre),
+                                selected: seleccionado,
+                                onSelected: (val) {
+                                  setState(() {
+                                    if (val) {
+                                      _alumnosSeleccionadosIds.add(alumno.id);
+                                    } else {
+                                      _alumnosSeleccionadosIds.remove(
+                                        alumno.id,
+                                      );
+                                    }
+                                  });
+                                },
+                              );
+                            }).toList(),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ]),
+              TituloSeccion('Contacto'),
+              bloque([
+                TextField(
+                  controller: _dniCtrl,
+                  decoration: const InputDecoration(labelText: 'DNI'),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _telefonoCtrl,
+                  keyboardType: TextInputType.phone,
+                  decoration: const InputDecoration(
+                    labelText: 'Teléfono de contacto',
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _emailCtrl,
+                  keyboardType: TextInputType.emailAddress,
+                  autocorrect: false,
+                  decoration: const InputDecoration(
+                    labelText: 'Correo de recuperación',
+                    helperMaxLines: 2,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  onPressed: _elegirFecha,
+                  icon: const Icon(Icons.cake_outlined),
+                  label: Text(
+                    _fechaNacimiento == null
+                        ? 'Fecha de nacimiento'
+                        : '${_fechaNacimiento!.day}/${_fechaNacimiento!.month}/${_fechaNacimiento!.year}',
+                  ),
+                ),
+              ]),
+              if (error != null) ...[
+                const SizedBox(height: 12),
+                Text(
+                  error,
+                  style: const TextStyle(color: Colors.red),
+                  textAlign: TextAlign.center,
+                ),
+              ],
+              const SizedBox(height: 16),
+              FilledButton(
+                onPressed: vm.cargando ? null : _crear,
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                ),
+                child: vm.cargando
+                    ? const SizedBox(
+                        height: 20,
+                        width: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Text('Crear cuenta'),
               ),
-            ),
+            ],
           ),
         ),
       ),

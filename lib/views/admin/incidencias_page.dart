@@ -338,244 +338,217 @@ class _IncidenciasPageState extends State<IncidenciasPage> {
   }
 
   Widget _buildFormulario(Usuario user) {
+    // Como los ajustes del móvil: cada grupo en su bloque blanco con el
+    // título encima
+    Widget bloque(List<Widget> hijos) => Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: hijos,
+      ),
+    );
+
     return Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 640),
-          child: Card(
-            color: AppColors.surface,
-            elevation: 0,
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  TituloSeccion('Plantillas'),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final p in _plantillasRapidas)
-                        ActionChip(
-                          avatar: const Icon(Icons.bolt, size: 18),
-                          label: Text(p.titulo),
-                          onPressed: () => _aplicarPlantilla(p),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  TextField(
-                    controller: _tituloCtrl,
-                    onChanged: (v) {
-                      if (_pictogramaMotivoId == null && v.trim().isNotEmpty) {
-                        setState(() => _pictogramaMotivo = v.trim());
-                      }
-                    },
-                    decoration: const InputDecoration(
-                      labelText: 'Título de la incidencia *',
-                      hintText: 'Ej. Lluvia en el patio',
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: _motivoCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'Explicación tranquilizadora para el alumno *',
-                      hintText: 'Ej. Hoy llueve y no podemos salir al patio',
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  // Vista previa y selector del pictograma del motivo
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: AppColors.background,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: Colors.black12),
-                    ),
-                    child: Row(
-                      children: [
-                        PictogramaImagen(
-                          id: _pictogramaMotivoId,
-                          consulta: _pictogramaMotivo,
-                          size: 56,
-                          iconoReserva: Icons.warning_amber_rounded,
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                'Pictograma del motivo',
-                                style: TextStyle(fontWeight: FontWeight.w700),
-                              ),
-                              Text(
-                                _pictogramaMotivo,
-                                style: TextStyle(
-                                  fontSize: context.letra(Letra.detalle),
-                                  color: AppColors.textSoft,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        OutlinedButton.icon(
-                          onPressed: _seleccionarPictogramaMotivo,
-                          icon: const Icon(Icons.photo_library_outlined),
-                          label: const Text('Cambiar'),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  DropdownButtonFormField<AmbitoIncidencia>(
-                    value: _ambito,
-                    decoration: const InputDecoration(
-                      labelText: 'Ámbito afectado *',
-                      prefixIcon: Icon(Icons.apartment_outlined),
-                    ),
-                    items: [
-                      for (final a in AmbitoIncidencia.values)
-                        DropdownMenuItem(value: a, child: Text(a.etiqueta)),
-                    ],
-                    onChanged: (v) => setState(() {
-                      _ambito = v ?? AmbitoIncidencia.global;
-                      if (_ambito != AmbitoIncidencia.clase) _claseId = null;
-                    }),
-                  ),
-                  if (_ambito == AmbitoIncidencia.clase) ...[
-                    const SizedBox(height: 12),
-                    DropdownButtonFormField<String?>(
-                      value: _claseId,
-                      decoration: const InputDecoration(
-                        labelText: 'Clase afectada *',
-                        prefixIcon: Icon(Icons.school_outlined),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TituloSeccion('Plantillas'),
+              bloque([
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final p in _plantillasRapidas)
+                      ActionChip(
+                        label: Text(p.titulo),
+                        onPressed: () => _aplicarPlantilla(p),
                       ),
-                      items: [
-                        for (final c in _clases)
-                          DropdownMenuItem(value: c.id, child: Text(c.nombre)),
-                      ],
-                      onChanged: (v) => setState(() => _claseId = v),
-                    ),
                   ],
-                  const SizedBox(height: 12),
-                  Row(
+                ),
+              ]),
+              TituloSeccion('Qué pasa'),
+              bloque([
+                TextField(
+                  controller: _tituloCtrl,
+                  onChanged: (v) {
+                    if (_pictogramaMotivoId == null && v.trim().isNotEmpty) {
+                      setState(() => _pictogramaMotivo = v.trim());
+                    }
+                  },
+                  decoration: const InputDecoration(
+                    labelText: 'Título *',
+                    hintText: 'Ej. Lluvia en el patio',
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _motivoCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Qué le decimos al alumno *',
+                    hintText: 'Ej. Hoy llueve y no podemos salir al patio',
+                  ),
+                ),
+                const SizedBox(height: 12),
+                // Vista previa y selector del pictograma del motivo
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: AppColors.background,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
                     children: [
+                      PictogramaImagen(
+                        id: _pictogramaMotivoId,
+                        consulta: _pictogramaMotivo,
+                        size: 56,
+                        iconoReserva: Icons.warning_amber_rounded,
+                      ),
+                      const SizedBox(width: 12),
                       Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: _elegirFecha,
-                          icon: const Icon(Icons.calendar_today, size: 18),
-                          label: Text(
-                            '${_fecha.day}/${_fecha.month}/${_fecha.year}',
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  BotonesHora(
-                    inicio: _horaInicio,
-                    fin: _horaFinal,
-                    onElegir: _elegirHora,
-                  ),
-                  const SizedBox(height: 16),
-                  Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: AppColors.cardBlue,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: AppColors.primary.withAlpha(70),
-                      ),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        const Text(
-                          'Plan B',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.primary,
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        TextField(
-                          controller: _planBNombreCtrl,
-                          decoration: const InputDecoration(
-                            labelText: 'Nombre de la actividad alternativa *',
-                            filled: true,
-                            fillColor: Colors.white,
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        TextField(
-                          controller: _planBDescCtrl,
-                          decoration: const InputDecoration(
-                            labelText: 'Instrucciones breves',
-                            filled: true,
-                            fillColor: Colors.white,
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        Row(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Expanded(
-                              child: TextField(
-                                controller: _paso1Ctrl,
-                                decoration: const InputDecoration(
-                                  labelText: 'Paso 1',
-                                  filled: true,
-                                  fillColor: Colors.white,
-                                ),
-                              ),
+                            const Text(
+                              'Pictograma del motivo',
+                              style: TextStyle(fontWeight: FontWeight.w700),
                             ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: TextField(
-                                controller: _paso2Ctrl,
-                                decoration: const InputDecoration(
-                                  labelText: 'Paso 2',
-                                  filled: true,
-                                  fillColor: Colors.white,
-                                ),
+                            Text(
+                              _pictogramaMotivo,
+                              style: TextStyle(
+                                fontSize: context.letra(Letra.detalle),
+                                color: AppColors.textSoft,
                               ),
                             ),
                           ],
                         ),
-                      ],
-                    ),
-                  ),
-                  if (_error != null) ...[
-                    const SizedBox(height: 12),
-                    Text(
-                      _error!,
-                      style: const TextStyle(
-                        color: Colors.red,
-                        fontWeight: FontWeight.w600,
                       ),
-                      textAlign: TextAlign.center,
-                    ),
+                      OutlinedButton.icon(
+                        onPressed: _seleccionarPictogramaMotivo,
+                        icon: const Icon(Icons.photo_library_outlined),
+                        label: const Text('Cambiar'),
+                      ),
+                    ],
+                  ),
+                ),
+              ]),
+              TituloSeccion('Dónde y cuándo'),
+              bloque([
+                DropdownButtonFormField<AmbitoIncidencia>(
+                  value: _ambito,
+                  decoration: const InputDecoration(
+                    labelText: 'A quién afecta *',
+                    prefixIcon: Icon(Icons.apartment_outlined),
+                  ),
+                  items: [
+                    for (final a in AmbitoIncidencia.values)
+                      DropdownMenuItem(value: a, child: Text(a.etiqueta)),
                   ],
-                  const SizedBox(height: 16),
-                  FilledButton.icon(
-                    onPressed: _guardando ? null : () => _registrar(user),
-                    icon: const Icon(Icons.campaign_rounded),
-                    label: Text(
-                      _guardando
-                          ? 'Activando Plan B...'
-                          : 'Activar Plan B y notificar tutores',
+                  onChanged: (v) => setState(() {
+                    _ambito = v ?? AmbitoIncidencia.global;
+                    if (_ambito != AmbitoIncidencia.clase) _claseId = null;
+                  }),
+                ),
+                if (_ambito == AmbitoIncidencia.clase) ...[
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<String?>(
+                    value: _claseId,
+                    decoration: const InputDecoration(
+                      labelText: 'Clase afectada *',
+                      prefixIcon: Icon(Icons.school_outlined),
                     ),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.primary,
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                    ),
+                    items: [
+                      for (final c in _clases)
+                        DropdownMenuItem(value: c.id, child: Text(c.nombre)),
+                    ],
+                    onChanged: (v) => setState(() => _claseId = v),
                   ),
                 ],
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: _elegirFecha,
+                        icon: const Icon(Icons.calendar_today, size: 18),
+                        label: Text(
+                          '${_fecha.day}/${_fecha.month}/${_fecha.year}',
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                BotonesHora(
+                  inicio: _horaInicio,
+                  fin: _horaFinal,
+                  onElegir: _elegirHora,
+                ),
+              ]),
+              TituloSeccion('Plan B'),
+              bloque([
+                TextField(
+                  controller: _planBNombreCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Actividad alternativa *',
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: _planBDescCtrl,
+                  decoration: const InputDecoration(labelText: 'Instrucciones'),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _paso1Ctrl,
+                        decoration: const InputDecoration(labelText: 'Paso 1'),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: TextField(
+                        controller: _paso2Ctrl,
+                        decoration: const InputDecoration(labelText: 'Paso 2'),
+                      ),
+                    ),
+                  ],
+                ),
+              ]),
+              if (_error != null) ...[
+                const SizedBox(height: 12),
+                Text(
+                  _error!,
+                  style: const TextStyle(
+                    color: Colors.red,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ],
+              const SizedBox(height: 20),
+              FilledButton.icon(
+                onPressed: _guardando ? null : () => _registrar(user),
+                icon: const Icon(Icons.campaign_rounded),
+                label: Text(
+                  _guardando ? 'Activando Plan B...' : 'Activar Plan B',
+                ),
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                ),
               ),
-            ),
+            ],
           ),
         ),
       ),

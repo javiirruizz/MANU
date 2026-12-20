@@ -228,7 +228,8 @@ class _SeccionRutinaState extends State<SeccionRutina> {
           Expanded(
             child: _BotonLateral(
               icono: Icons.check_rounded,
-              pictograma: 'terminar',
+              // 5584: el tick verde de ARASAAC
+              pictograma: '5584',
               texto: 'Día completado',
               fondo: vm.dayCompleted ? p.greenSoft : p.cardTint,
               colorIcono: p.green,
@@ -551,7 +552,13 @@ class _BotonLateral extends StatelessWidget {
                       fit: BoxFit.scaleDown,
                       child: pictograma != null
                           ? PictogramaImagen(
-                              consulta: pictograma,
+                              // Un número es el id de ARASAAC; si no, se busca por palabra
+                              id: int.tryParse(pictograma!) != null
+                                  ? pictograma
+                                  : null,
+                              consulta: int.tryParse(pictograma!) == null
+                                  ? pictograma
+                                  : null,
                               size: ladoVisual,
                               iconoReserva: icono,
                             )
